@@ -8,7 +8,10 @@ import {
 
 export function initAudio() {
     if (state.audioCtx) return;
-    state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    // latencyHint: 'interactive' — просим браузер минимальный буфер,
+    // это критично для Bluetooth-наушников и вообще для низкой задержки.
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    state.audioCtx = new Ctx({ latencyHint: 'interactive' });
     state.masterGain = state.audioCtx.createGain();
     state.masterGain.gain.value = state.volume;
     state.masterGain.connect(state.audioCtx.destination);
@@ -32,9 +35,24 @@ export function initAudio() {
     state.sampleBuffers[15] = generatePerc(0.1, 1200, 600);
 }
 
+// Будим контекст один раз, на первом user gesture (touch/click).
+// Вызывается из main.js и из touchstart-обработчика.
+export function resumeAudio() {
+    if (!state.audioCtx) initAudio();
+    if (state.audioCtx.state === 'suspended') {
+        return state.audioCtx.resume();
+    }
+    return Promise.resolve();
+}
+
 export function playPad(padIndex, time) {
     if (!state.audioCtx) initAudio();
-    if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+    // Не дёргаем resume() в горячем пути: контекст уже разбужен в main.js/touch.js.
+    // Если вдруг он всё ещё suspended (iOS иногда), делаем fire-and-forget resume,
+    // но НЕ ждём его — иначе получим задержку звука.
+    if (state.audioCtx.state === 'suspended') {
+        state.audioCtx.resume();
+    }
 
     if (state.activeSources[padIndex]) {
         try { state.activeSources[padIndex].stop(); } catch(e) {}
@@ -60,7 +78,15 @@ export function playPad(padIndex, time) {
     source.buffer = buffer;
     source.playbackRate.value = Math.pow(2, totalPitch / 12);
     source.connect(state.masterGain);
-    source.start(time || 0);
+
+    // КЛЮЧЕВОЕ: start(currentTime), а не start(0).
+    // start(0) — это «с момента 0 в контексте», для давно запущенного контекста
+    // это уже прошлое, и браузер играет «как можно скорее», но с задержкой
+    // на планирование. start(currentTime) — «прямо сейчас».
+    const when = (typeof time === 'number' && time > 0)
+        ? time
+        : state.audioCtx.currentTime;
+    source.start(when);
 
     state.activeSources[padIndex] = source;
     source.onended = function() {
@@ -75,7 +101,7 @@ export function playPad(padIndex, time) {
             sampleIndex: sampleIndex,
             padPitch: padPitch,
             globalPitchShift: state.globalPitchShift,
-            time: (time || state.audioCtx.currentTime) - state.recordingStartTime
+            time: when - state.recordingStartTime
         });
     }
 }

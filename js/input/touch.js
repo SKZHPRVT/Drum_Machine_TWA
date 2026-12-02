@@ -2,7 +2,7 @@
 import { state } from '../state.js';
 import { el } from '../dom.js';
 import { LONG_PRESS_MS } from '../config.js';
-import { initAudio, playPad } from '../audio/engine.js';
+import { playPad, resumeAudio } from '../audio/engine.js';
 import { updatePadsDisplay, swapPads } from '../ui/pads.js';
 
 function getPadAtPoint(x, y) {
@@ -40,8 +40,10 @@ export function setupTouchHandlers() {
         }
 
         e.preventDefault();
-        if (!state.audioCtx) initAudio();
-        if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+
+        // Будим AudioContext один раз. resumeAudio() идемпотентен.
+        // Вызываем ДО playPad, но не ждём промис — playPad сам разберётся.
+        resumeAudio();
 
         for (let i = 0; i < e.changedTouches.length; i++) {
             const touch = e.changedTouches[i];
@@ -118,7 +120,16 @@ export function setupTouchHandlers() {
 
     document.addEventListener('contextmenu', function(e) { e.preventDefault(); });
 
-    document.addEventListener('touchstart', function() {
-        if (!state.audioCtx) initAudio();
-    }, { once: true });
+    // Ранний резюм контекста — на ПЕРВОМ touch/click по документу,
+    // до того как пользователь успел тапнуть по пэду.
+    // Это снимает основную часть задержки на iOS/Bluetooth.
+    const warmUp = () => {
+        resumeAudio();
+        document.removeEventListener('touchstart', warmUp);
+        document.removeEventListener('click', warmUp);
+        document.removeEventListener('keydown', warmUp);
+    };
+    document.addEventListener('touchstart', warmUp, { passive: true });
+    document.addEventListener('click', warmUp);
+    document.addEventListener('keydown', warmUp);
 }

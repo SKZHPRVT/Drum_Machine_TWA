@@ -3,7 +3,7 @@ import { state } from './state.js';
 import { el } from './dom.js';
 import { BUILTIN_NAMES, DEFAULT_LAYOUT, DEFAULT_PITCHES } from './config.js';
 import { openDB, loadAllSamplesFromDB, loadAllLayoutsFromDB } from './db.js';
-import { initAudio } from './audio/engine.js';
+import { initAudio, resumeAudio } from './audio/engine.js';
 import { buildSampleList, updatePadsDisplay } from './ui/pads.js';
 import { loadPreset, updatePresetButtons } from './ui/presets.js';
 import { setupSamplesUI } from './ui/samples.js';
@@ -17,6 +17,7 @@ async function init() {
 
     await openDB();
     initAudio();
+    resumeAudio();  // разбудить контекст сразу; на iOS окончательно — на первом тапе
 
     state.customSamples = await loadAllSamplesFromDB();
 
