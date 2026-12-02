@@ -11,13 +11,34 @@ import { setupTransportUI, setStatus } from './ui/transport.js';
 import { setupHeaderUI } from './ui/header.js';
 import { setupTouchHandlers } from './input/touch.js';
 
+const LAYOUT_MIGRATION_FLAG = '_layout_v3_migrated';
+
+async function runLayoutMigration() {
+    if (localStorage.getItem(LAYOUT_MIGRATION_FLAG)) return;
+    // Сбрасываем сохранённые раскладки, чтобы подхватился новый DEFAULT_LAYOUT.
+    // Сэмплы (store 'samples') НЕ трогаем.
+    localStorage.removeItem('drummachine_presets');
+    try {
+        const database = await openDB();
+        const tx = database.transaction('layouts', 'readwrite');
+        tx.objectStore('layouts').clear();
+        await new Promise(resolve => { tx.oncomplete = resolve; tx.onerror = resolve; });
+    } catch (e) {
+        console.warn('layout migration: clear failed', e);
+    }
+    localStorage.setItem(LAYOUT_MIGRATION_FLAG, '1');
+    console.log('layout migration: cleared saved layouts, new DEFAULT_LAYOUT applied');
+}
+
 async function init() {
     const tg = window.Telegram && window.Telegram.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
 
     await openDB();
+    await runLayoutMigration();
+
     initAudio();
-    resumeAudio();  // разбудить контекст сразу; на iOS окончательно — на первом тапе
+    resumeAudio();
 
     state.customSamples = await loadAllSamplesFromDB();
 
