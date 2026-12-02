@@ -1,0 +1,124 @@
+// ============ ОБРАБОТКА КАСАНИЙ / DRAG&DROP ============
+import { state } from '../state.js';
+import { el } from '../dom.js';
+import { LONG_PRESS_MS } from '../config.js';
+import { initAudio, playPad } from '../audio/engine.js';
+import { updatePadsDisplay, swapPads } from '../ui/pads.js';
+
+function getPadAtPoint(x, y) {
+    const elt = document.elementFromPoint(x, y);
+    if (elt) return elt.closest('.pad');
+    return null;
+}
+
+export function setupTouchHandlers() {
+    el.padsGrid.addEventListener('touchstart', function(e) {
+        if (state.editMode || state.sampleSelectMode) {
+            e.preventDefault();
+            const touch = e.changedTouches[0];
+            const pad = getPadAtPoint(touch.clientX, touch.clientY);
+            if (!pad) return;
+
+            if (state.sampleSelectMode) {
+                document.querySelectorAll('.pad.selected-pad').forEach(p => p.classList.remove('selected-pad'));
+                pad.classList.add('selected-pad');
+                state.selectedPadIndex = parseInt(pad.dataset.pad);
+                updatePadsDisplay();
+                return;
+            }
+
+            if (state.editMode) {
+                state.dragPadIndex = parseInt(pad.dataset.pad);
+                state.longPressTimer = setTimeout(function() {
+                    state.longPressActive = true;
+                    pad.classList.add('dragging');
+                    if (navigator.vibrate) navigator.vibrate(10);
+                }, LONG_PRESS_MS);
+                return;
+            }
+            return;
+        }
+
+        e.preventDefault();
+        if (!state.audioCtx) initAudio();
+        if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+
+        for (let i = 0; i < e.changedTouches.length; i++) {
+            const touch = e.changedTouches[i];
+            if (state.activeTouches.has(touch.identifier)) continue;
+            const pad = getPadAtPoint(touch.clientX, touch.clientY);
+            if (pad) {
+                const idx = parseInt(pad.dataset.pad);
+                state.activeTouches.set(touch.identifier, idx);
+                pad.classList.add('active');
+                playPad(idx);
+            }
+        }
+    }, { passive: false });
+
+    el.padsGrid.addEventListener('touchmove', function(e) {
+        if (state.editMode && state.longPressActive && state.dragPadIndex !== null) {
+            e.preventDefault();
+            const touch = e.changedTouches[0];
+            const pad = getPadAtPoint(touch.clientX, touch.clientY);
+            document.querySelectorAll('.pad.drag-over').forEach(p => p.classList.remove('drag-over'));
+            if (pad && parseInt(pad.dataset.pad) !== state.dragPadIndex) {
+                pad.classList.add('drag-over');
+            }
+        }
+    }, { passive: false });
+
+    el.padsGrid.addEventListener('touchend', function(e) {
+        if (state.editMode || state.sampleSelectMode) {
+            if (state.longPressTimer) clearTimeout(state.longPressTimer);
+
+            if (state.longPressActive && state.dragPadIndex !== null) {
+                const touch = e.changedTouches[0];
+                const pad = getPadAtPoint(touch.clientX, touch.clientY);
+                document.querySelectorAll('.pad.dragging, .pad.drag-over').forEach(p => {
+                    p.classList.remove('dragging');
+                    p.classList.remove('drag-over');
+                });
+                if (pad) {
+                    const targetIndex = parseInt(pad.dataset.pad);
+                    if (targetIndex !== state.dragPadIndex) swapPads(state.dragPadIndex, targetIndex);
+                }
+            }
+
+            state.longPressActive = false;
+            state.dragPadIndex = null;
+            return;
+        }
+
+        for (let i = 0; i < e.changedTouches.length; i++) {
+            const touch = e.changedTouches[i];
+            if (state.activeTouches.has(touch.identifier)) {
+                const idx = state.activeTouches.get(touch.identifier);
+                state.activeTouches.delete(touch.identifier);
+                const pad = document.querySelector('.pad[data-pad="' + idx + '"]');
+                if (pad) pad.classList.remove('active');
+            }
+        }
+    });
+
+    document.addEventListener('touchcancel', function() {
+        if (state.longPressTimer) clearTimeout(state.longPressTimer);
+        state.longPressActive = false;
+        state.dragPadIndex = null;
+        document.querySelectorAll('.pad.dragging, .pad.drag-over').forEach(p => {
+            p.classList.remove('dragging');
+            p.classList.remove('drag-over');
+        });
+        state.activeTouches.forEach(function(idx) {
+            const pad = document.querySelector('.pad[data-pad="' + idx + '"]');
+            if (pad) pad.classList.remove('active');
+        });
+        state.activeTouches.clear();
+    });
+
+    document.addEventListener('contextmenu', function(e) { e.preventDefault(); });
+
+    document.addEventListener('touchstart', function() {
+        if (!state.audioCtx) initAudio();
+    }, { once: true });
+}

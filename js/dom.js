@@ -1,0 +1,35 @@
+// ============ КЭШ DOM-ЭЛЕМЕНТОВ ============
+// Импортируется как `el.padsGrid`, `el.recordBtn` и т.д.
+
+export const el = {
+    padsGrid: document.getElementById('padsGrid'),
+    recordBtn: document.getElementById('recordBtn'),
+    playBtn: document.getElementById('playBtn'),
+    stopBtn: document.getElementById('stopBtn'),
+    clearBtn: document.getElementById('clearBtn'),
+    volumeSlider: document.getElementById('volumeSlider'),
+    volNum: document.getElementById('volNum'),
+    bpmValue: document.getElementById('bpmValue'),
+    bpmDown: document.getElementById('bpmDown'),
+    bpmUp: document.getElementById('bpmUp'),
+    statusDot: document.getElementById('statusDot'),
+    statusLabel: document.getElementById('statusLabel'),
+    editBtn: document.getElementById('editBtn'),
+    sampleBtn: document.getElementById('sampleBtn'),
+    sampleListContainer: document.getElementById('sampleListContainer'),
+    sampleListEl: document.getElementById('sampleList'),
+    sampleSearch: document.getElementById('sampleSearch'),
+    assignSampleBtn: document.getElementById('assignSampleBtn'),
+    deleteSampleBtn: document.getElementById('deleteSampleBtn'),
+    fileInput: document.getElementById('fileInput'),
+    presetBar: document.getElementById('presetBar'),
+    savePresetBtn: document.getElementById('savePresetBtn'),
+    bankIndicator: document.getElementById('bankIndicator'),
+    bankPrev: document.getElementById('bankPrev'),
+    bankNext: document.getElementById('bankNext'),
+    globalPitchUpBtn: document.getElementById('globalPitchUpBtn'),
+    globalPitchDownBtn: document.getElementById('globalPitchDownBtn'),
+    padPitchValue: document.getElementById('padPitchValue'),
+    padPitchUp: document.getElementById('padPitchUp'),
+    padPitchDown: document.getElementById('padPitchDown')
+};

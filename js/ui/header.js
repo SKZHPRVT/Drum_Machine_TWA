@@ -1,0 +1,69 @@
+// ============ КНОПКИ ШАПКИ: EDIT, SAMPLE, GLOBAL PITCH, BANK NAV, PRESET BAR ============
+import { state } from '../state.js';
+import { el } from '../dom.js';
+import { PITCH_MIN, PITCH_MAX } from '../config.js';
+import { updatePadsDisplay } from './pads.js';
+import { loadPreset, saveCurrentPreset, updatePresetButtons, resetRecordingOnBankSwitch } from './presets.js';
+import { toggleSampleList } from './samples.js';
+import { setStatus } from './transport.js';
+
+export function shiftGlobalPitch(semitones) {
+    state.globalPitchShift = Math.max(PITCH_MIN, Math.min(PITCH_MAX, state.globalPitchShift + semitones));
+    el.globalPitchUpBtn.style.color = state.globalPitchShift > 0 ? '#f1c40f' : '#aaa';
+    el.globalPitchDownBtn.style.color = state.globalPitchShift < 0 ? '#f1c40f' : '#aaa';
+    setStatus('ready', 'GLOBAL: ' + (state.globalPitchShift >= 0 ? '+' : '') + state.globalPitchShift);
+    setTimeout(() => {
+        if (el.statusLabel.textContent.startsWith('GLOBAL')) setStatus('ready', 'READY');
+    }, 1500);
+}
+
+export function setupHeaderUI() {
+    el.editBtn.addEventListener('click', function() {
+        if (state.sampleSelectMode) toggleSampleList();
+        state.editMode = !state.editMode;
+        if (state.editMode) {
+            el.editBtn.classList.add('active');
+            setStatus('editing', 'EDIT MODE');
+        } else {
+            el.editBtn.classList.remove('active');
+            setStatus('ready', 'READY');
+        }
+        updatePadsDisplay();
+    });
+
+    el.sampleBtn.addEventListener('click', toggleSampleList);
+
+    el.globalPitchUpBtn.addEventListener('click', () => shiftGlobalPitch(1));
+    el.globalPitchDownBtn.addEventListener('click', () => shiftGlobalPitch(-1));
+
+    el.bankPrev.addEventListener('click', async () => {
+        const newPreset = (state.currentPreset - 1 + 4) % 4;
+        await loadPreset(newPreset);
+        resetRecordingOnBankSwitch();
+        setStatus('ready');
+    });
+
+    el.bankNext.addEventListener('click', async () => {
+        const newPreset = (state.currentPreset + 1) % 4;
+        await loadPreset(newPreset);
+        resetRecordingOnBankSwitch();
+        setStatus('ready');
+    });
+
+    el.presetBar.addEventListener('click', async (e) => {
+        const btn = e.target.closest('.preset-btn');
+        if (!btn) return;
+
+        if (btn === el.savePresetBtn) {
+            await saveCurrentPreset();
+            btn.style.color = '#2ecc71';
+            setTimeout(() => { btn.style.color = '#555'; }, 500);
+            return;
+        }
+
+        const presetIndex = parseInt(btn.dataset.preset);
+        await loadPreset(presetIndex);
+        resetRecordingOnBankSwitch();
+        setStatus('ready');
+    });
+}

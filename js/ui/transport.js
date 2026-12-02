@@ -1,0 +1,127 @@
+// ============ ТРАНСПОРТ: REC/PLAY/STOP/CLR, BPM, VOLUME ============
+import { state } from '../state.js';
+import { el } from '../dom.js';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js';
+import { initAudio, playPad, stopAllSources } from '../audio/engine.js';
+import { registerStopPlayback } from './presets.js';
+
+export function setStatus(mode, label) {
+    el.statusDot.className = 'status-dot ' + mode;
+    el.statusLabel.textContent = label || mode.toUpperCase();
+}
+
+export function stopPlayback() {
+    state.isPlaying = false;
+    el.playBtn.disabled = false;
+    el.stopBtn.disabled = true;
+    el.recordBtn.disabled = false;
+    el.clearBtn.disabled = false;
+    setStatus('ready');
+
+    if (state.playbackTimeout) {
+        clearTimeout(state.playbackTimeout);
+        state.playbackTimeout = null;
+    }
+    stopAllSources();
+}
+
+registerStopPlayback(stopPlayback);
+
+export function startPlayback() {
+    if (state.recordedEvents.length === 0) return;
+
+    state.isPlaying = true;
+    el.playBtn.disabled = true;
+    el.stopBtn.disabled = false;
+    el.recordBtn.disabled = true;
+    el.clearBtn.disabled = true;
+    setStatus('playing');
+
+    const now = state.audioCtx.currentTime;
+    const savedPitches = [...state.currentPitches];
+    const savedGlobal = state.globalPitchShift;
+
+    state.recordedEvents.forEach(function(e) {
+        if (e.padIndex !== undefined) state.currentPitches[e.padIndex] = e.padPitch || 0;
+        state.globalPitchShift = e.globalPitchShift || 0;
+        if (e.padIndex !== undefined) playPad(e.padIndex, now + e.time);
+    });
+
+    for (let i = 0; i < 16; i++) state.currentPitches[i] = savedPitches[i];
+    state.globalPitchShift = savedGlobal;
+
+    const lastEventTime = Math.max(...state.recordedEvents.map(e => e.time));
+    state.playbackTimeout = setTimeout(stopPlayback, (lastEventTime + 0.5) * 1000);
+}
+
+let bpmInterval = null;
+
+export function setupTransportUI() {
+    el.recordBtn.addEventListener('click', function() {
+        if (state.editMode || state.sampleSelectMode) return;
+        if (!state.audioCtx) initAudio();
+        if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+
+        if (!state.isRecording) {
+            state.isRecording = true;
+            state.recordedEvents = [];
+            state.recordingStartTime = state.audioCtx.currentTime;
+            el.recordBtn.classList.add('recording');
+            el.recordBtn.textContent = '⏺ REC ●';
+            el.playBtn.disabled = false;
+            el.stopBtn.disabled = true;
+            setStatus('recording');
+            if (state.isPlaying) stopPlayback();
+        } else {
+            state.isRecording = false;
+            el.recordBtn.classList.remove('recording');
+            el.recordBtn.textContent = '⏺ REC';
+            setStatus('ready');
+            if (state.recordedEvents.length === 0) el.playBtn.disabled = true;
+        }
+    });
+
+    el.playBtn.addEventListener('click', function() {
+        if (state.editMode || state.sampleSelectMode) return;
+        if (!state.audioCtx) initAudio();
+        if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+        startPlayback();
+    });
+
+    el.stopBtn.addEventListener('click', stopPlayback);
+
+    el.clearBtn.addEventListener('click', function() {
+        state.recordedEvents = [];
+        el.playBtn.disabled = true;
+        el.stopBtn.disabled = true;
+        if (state.isPlaying) stopPlayback();
+        setStatus('ready');
+    });
+
+    el.volumeSlider.addEventListener('input', function() {
+        state.volume = parseInt(el.volumeSlider.value) / 100;
+        el.volNum.textContent = el.volumeSlider.value;
+        if (state.masterGain) {
+            state.masterGain.gain.setValueAtTime(state.volume, state.audioCtx.currentTime);
+        }
+    });
+
+    const startBPMChange = (delta) => {
+        state.bpm = Math.max(BPM_MIN, Math.min(BPM_MAX, state.bpm + delta));
+        el.bpmValue.textContent = state.bpm;
+        bpmInterval = setInterval(() => {
+            state.bpm = Math.max(BPM_MIN, Math.min(BPM_MAX, state.bpm + delta));
+            el.bpmValue.textContent = state.bpm;
+        }, BPM_HOLD_INTERVAL);
+    };
+    const stopBPMChange = () => {
+        if (bpmInterval) { clearInterval(bpmInterval); bpmInterval = null; }
+    };
+
+    el.bpmDown.addEventListener('pointerdown', () => startBPMChange(-1));
+    el.bpmDown.addEventListener('pointerup', stopBPMChange);
+    el.bpmDown.addEventListener('pointerleave', stopBPMChange);
+    el.bpmUp.addEventListener('pointerdown', () => startBPMChange(1));
+    el.bpmUp.addEventListener('pointerup', stopBPMChange);
+    el.bpmUp.addEventListener('pointerleave', stopBPMChange);
+}
