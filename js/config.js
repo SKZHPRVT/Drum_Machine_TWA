@@ -12,7 +12,24 @@ export const BUILTIN_NAMES = [
 
 export const BANK_NAMES = ['BANK A', 'BANK B', 'BANK C', 'BANK D'];
 
-export const DEFAULT_LAYOUT = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+// Дефолтная раскладка пэдов (сверху вниз, слева направо):
+//   CRASH   | CLAP    | PERC 1 | PERC 2
+//   TOM LO  | TOM MID | TOM HI | RIM
+//   KICK 2  | SNARE 2 | RIDE   | HH OP
+//   KICK 1  | SNARE 1 | SHAKER | HH CL
+//
+// Значения — индексы в BUILTIN_NAMES:
+//   0=KICK 1, 1=KICK 2, 2=SNARE 1, 3=SNARE 2,
+//   4=HH CL, 5=HH OP, 6=TOM HI, 7=TOM MID,
+//   8=TOM LO, 9=CLAP, 10=RIM, 11=SHAKER,
+//   12=CRASH, 13=RIDE, 14=PERC 1, 15=PERC 2
+export const DEFAULT_LAYOUT = [
+    12, 9, 14, 15,
+    8, 7, 6, 10,
+    1, 3, 13, 5,
+    0, 2, 11, 4
+];
+
 export const DEFAULT_PITCHES = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
 export const BPM_MIN = 40;
