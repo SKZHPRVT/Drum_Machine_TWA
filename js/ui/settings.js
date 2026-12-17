@@ -5,7 +5,7 @@ import { THEMES, PAD_COLORS } from '../config.js';
 import { applyCurrentTheme, resetCustom, saveThemeToStorage, getEffectiveTheme } from './theme.js';
 import { setStatus } from './transport.js';
 
-const BTN_SHAPE_KEY = 'drummachine_btn_shape';
+const PAD_SHAPE_KEY = 'drummachine_pad_shape';
 
 function luminance(hex) {
     if (!hex || typeof hex !== 'string') return 0;
@@ -36,25 +36,18 @@ function defaultPadColor(t) {
     return PAD_COLORS[0][0];
 }
 
-function applyBtnShape(shape) {
+function applyPadShape(shape) {
     const root = document.documentElement;
-    if (shape === 'square') {
-        root.style.setProperty('--btn-radius', '6px');
-        root.style.setProperty('--btn-radius-pill', '6px');
-    } else {
-        root.style.setProperty('--btn-radius', '50%');
-        root.style.setProperty('--btn-radius-pill', '14px');
-    }
+    root.style.setProperty('--pad-radius', shape === 'square' ? '4px' : '12px');
 }
 
-function loadBtnShape() {
-    try {
-        return localStorage.getItem(BTN_SHAPE_KEY) || 'round';
-    } catch(e) { return 'round'; }
+function loadPadShape() {
+    try { return localStorage.getItem(PAD_SHAPE_KEY) || 'round'; }
+    catch(e) { return 'round'; }
 }
 
-function saveBtnShape(shape) {
-    try { localStorage.setItem(BTN_SHAPE_KEY, shape); } catch(e) {}
+function savePadShape(shape) {
+    try { localStorage.setItem(PAD_SHAPE_KEY, shape); } catch(e) {}
 }
 
 function renderSettingsPanel() {
@@ -67,7 +60,7 @@ function renderSettingsPanel() {
     const padCol = toHex(
         (state.customPads && state.customPads[0]) || defaultPadColor(t)
     );
-    const btnShape = loadBtnShape();
+    const padShape = loadPadShape();
 
     let html = '';
 
@@ -81,10 +74,10 @@ function renderSettingsPanel() {
     html += '<button class="theme-chip' + customActive + '" data-theme="custom">Custom</button>';
     html += '</div></div>';
 
-    // Форма кнопок
-    html += '<div class="settings-section"><div class="settings-title">Форма кнопок</div><div class="theme-chips">';
-    html += '<button class="theme-chip' + (btnShape === 'round' ? ' active' : '') + '" data-shape="round">Круглые</button>';
-    html += '<button class="theme-chip' + (btnShape === 'square' ? ' active' : '') + '" data-shape="square">Квадратные</button>';
+    // Форма ПЭДОВ
+    html += '<div class="settings-section"><div class="settings-title">Форма пэдов</div><div class="theme-chips">';
+    html += '<button class="theme-chip' + (padShape === 'round' ? ' active' : '') + '" data-padshape="round">Закруглённые</button>';
+    html += '<button class="theme-chip' + (padShape === 'square' ? ' active' : '') + '" data-padshape="square">Квадратные</button>';
     html += '</div></div>';
 
     // Фон приложения
@@ -190,14 +183,14 @@ function renderSettingsPanel() {
         });
     });
 
-    // Чипы формы кнопок
-    panel.querySelectorAll('.theme-chip[data-shape]').forEach(btn => {
+    // Чипы формы пэдов
+    panel.querySelectorAll('.theme-chip[data-padshape]').forEach(btn => {
         btn.addEventListener('click', () => {
-            const shape = btn.dataset.shape;
-            saveBtnShape(shape);
-            applyBtnShape(shape);
+            const shape = btn.dataset.padshape;
+            savePadShape(shape);
+            applyPadShape(shape);
             renderSettingsPanel();
-            setStatus('ready', 'SHAPE: ' + shape.toUpperCase());
+            setStatus('ready', 'PADS: ' + shape.toUpperCase());
         });
     });
 }
@@ -207,7 +200,7 @@ export function toggleSettings() {
     if (state.settingsOpen) {
         el.settingsPanel.classList.add('visible');
         el.settingsBtn.classList.add('active');
-        applyBtnShape(loadBtnShape());
+        applyPadShape(loadPadShape());
         renderSettingsPanel();
     } else {
         el.settingsPanel.classList.remove('visible');
@@ -218,6 +211,5 @@ export function toggleSettings() {
 export function setupSettingsUI() {
     if (!el.settingsBtn) return;
     el.settingsBtn.addEventListener('click', toggleSettings);
-    // Применить сохранённую форму при старте
-    applyBtnShape(loadBtnShape());
+    applyPadShape(loadPadShape());
 }
