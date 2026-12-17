@@ -83,6 +83,20 @@ async function init() {
     loadThemeFromStorage();
     applyCurrentTheme();
 
+    // Применить сохранённые размер/форму пэдов (на случай, если настройки ещё не открывались)
+    try {
+        const SIZES = {
+            s:  'min(100%, 80vw, 380px)',
+            m:  'min(100%, 92vw, 460px)',
+            l:  'min(100%, 96vw, 540px)',
+            xl: 'min(100%, 100vw, 640px)'
+        };
+        const sz = localStorage.getItem('drummachine_pads_size') || 'm';
+        document.documentElement.style.setProperty('--pads-size', SIZES[sz] || SIZES.m);
+        const sh = localStorage.getItem('drummachine_pad_shape') || 'round';
+        document.documentElement.style.setProperty('--pad-radius', sh === 'square' ? '4px' : '12px');
+    } catch(e) {}
+
     await openDB();
     await runLayoutMigration();
 
