@@ -12,6 +12,17 @@ export const BUILTIN_NAMES = [
 
 export const BANK_NAMES = ['BANK A', 'BANK B', 'BANK C', 'BANK D'];
 
+// Дефолтная раскладка пэдов (сверху вниз, слева направо):
+//   CRASH   | CLAP    | PERC 1 | PERC 2
+//   TOM LO  | TOM MID | TOM HI | RIM
+//   KICK 2  | SNARE 2 | RIDE   | HH OP
+//   KICK 1  | SNARE 1 | SHAKER | HH CL
+//
+// Значения — индексы в BUILTIN_NAMES:
+//   0=KICK 1, 1=KICK 2, 2=SNARE 1, 3=SNARE 2,
+//   4=HH CL, 5=HH OP, 6=TOM HI, 7=TOM MID,
+//   8=TOM LO, 9=CLAP, 10=RIM, 11=SHAKER,
+//   12=CRASH, 13=RIDE, 14=PERC 1, 15=PERC 2
 export const DEFAULT_LAYOUT = [
     12, 9, 14, 15,
     8, 7, 6, 10,
@@ -37,45 +48,77 @@ export const LONG_PRESS_MS = 400;
 export const PRESET_COUNT = 4;
 export const PAD_COUNT = 16;
 
-// ============ ТЕМА ПО УМОЛЧАНИЮ (как было изначально) ============
-// Каждый пэд — пара цветов [тёмный, светлый] для градиента 135deg.
-export const DEFAULT_PAD_GRADIENTS = [
-    ['#b71c1c', '#f44336'], // 0 KICK 1
-    ['#e65100', '#ff9800'], // 1 KICK 2
-    ['#f9a825', '#fdd835'], // 2 SNARE 1
-    ['#33691e', '#8bc34a'], // 3 SNARE 2
-    ['#0d47a1', '#42a5f5'], // 4 HH CL
-    ['#4a148c', '#ab47bc'], // 5 HH OP
-    ['#004d40', '#26a69a'], // 6 TOM HI
-    ['#880e4f', '#ec407a'], // 7 TOM MID
-    ['#bf360c', '#ff7043'], // 8 TOM LO
-    ['#e65100', '#ffb74d'], // 9 CLAP
-    ['#827717', '#d4e157'], // 10 RIM
-    ['#1b5e20', '#66bb6a'], // 11 SHAKER
-    ['#01579b', '#29b6f6'], // 12 CRASH
-    ['#6a1b9a', '#ce93d8'], // 13 RIDE
-    ['#00695c', '#4db6ac'], // 14 PERC 1
-    ['#c2185b', '#f06292']  // 15 PERC 2
+// ============ ТЕМЫ / ПАЛИТРЫ ============
+// Дефолт — Akai MPC 2000XL: светло-серый корпус, тёмные пэды, красный акцент.
+export const PAD_COLORS_MPC = [
+    '#3a3a3a', '#3a3a3a', '#3a3a3a', '#3a3a3a',
+    '#3a3a3a', '#3a3a3a', '#3a3a3a', '#3a3a3a',
+    '#3a3a3a', '#3a3a3a', '#3a3a3a', '#3a3a3a',
+    '#3a3a3a', '#3a3a3a', '#3a3a3a', '#3a3a3a'
 ];
 
-// Базовый цвет пэда (тёмный конец) — для пикера в настройках
-export const DEFAULT_PAD_BASE = DEFAULT_PAD_GRADIENTS.map(p => p[0]);
-
-export const DEFAULT_THEME = {
-    name: 'Default',
-    bg: '#0d0d0d',
-    plate: '#151515',
-    panel: '#1a1a1a',
-    controlBg: '#1a1a1a',
-    controlText: '#ffffff',
-    hint: '#888888',
-    accent: '#ff4757',
-    accentText: '#ffffff',
-    padBorder: 'transparent',
-    padText: '#ffffff',
-    padNumber: 'rgba(255,255,255,0.7)',
-    pads: DEFAULT_PAD_GRADIENTS // массив пар
+export const THEMES = {
+    mpc: {
+        name: 'MPC 2000XL',
+        bg: '#d4d0c8',          // задник — бежево-серый корпус
+        plate: '#c8c4bc',       // плита под пэдами
+        panel: '#b8b4ac',       // панели/шапка
+        controlBg: '#e8e4dc',   // кнопки — светлые
+        controlText: '#1a1a1a', // текст на кнопках
+        hint: '#5a564e',
+        accent: '#d32f2f',      // красный MPC
+        accentText: '#ffffff',
+        padBorder: '#1a1a1a',
+        padText: '#d0d0d0',
+        padNumber: 'rgba(255,255,255,0.45)',
+        padGradientTop: '#4a4a4a',
+        padGradientBottom: '#2e2e2e',
+        pads: PAD_COLORS_MPC
+    },
+    dark: {
+        name: 'Dark Neon',
+        bg: '#0d0d0d',
+        plate: '#151515',
+        panel: '#1a1a1a',
+        controlBg: '#2a2a2a',
+        controlText: '#ffffff',
+        hint: '#888888',
+        accent: '#ff4757',
+        accentText: '#ffffff',
+        padBorder: 'transparent',
+        padText: '#ffffff',
+        padNumber: 'rgba(255,255,255,0.7)',
+        padGradientTop: null,   // null = использовать flat цвет пэда
+        padGradientBottom: null,
+        pads: [
+            '#b71c1c', '#e65100', '#f9a825', '#33691e',
+            '#0d47a1', '#4a148c', '#004d40', '#880e4f',
+            '#bf360c', '#e65100', '#827717', '#1b5e20',
+            '#01579b', '#6a1b9a', '#00695c', '#c2185b'
+        ]
+    },
+    telegram: {
+        name: 'Telegram',
+        // цвета подставляются из themeParams динамически,
+        // здесь — fallback на тёмную тему
+        bg: '#1a1a1a',
+        plate: '#1a1a1a',
+        panel: '#2a2a2a',
+        controlBg: '#2a2a2a',
+        controlText: '#ffffff',
+        hint: '#888888',
+        accent: '#3498db',
+        accentText: '#ffffff',
+        padBorder: 'transparent',
+        padText: '#ffffff',
+        padNumber: 'rgba(255,255,255,0.7)',
+        padGradientTop: null,
+        padGradientBottom: null,
+        pads: [
+            '#b71c1c', '#e65100', '#f9a825', '#33691e',
+            '#0d47a1', '#4a148c', '#004d40', '#880e4f',
+            '#bf360c', '#e65100', '#827717', '#1b5e20',
+            '#01579b', '#6a1b9a', '#00695c', '#c2185b'
+        ]
+    }
 };
-
-// Дефолтный фон/акцент для быстрого доступа
-export const PAD_COLORS_DEFAULT = DEFAULT_PAD_BASE;

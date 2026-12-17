@@ -44,8 +44,8 @@ export const state = {
     activeTouches: new Map(),
     statusTimeout: null,
 
-    // Тема / кастомизация
-    theme: 'default',         // 'default' | 'custom'
-    customTheme: null,        // объект с цветами (если 'custom')
-    customPads: null          // 16 hex-цветов (базовый цвет пэда), либо null
+    // Тема
+    theme: 'mpc',              // 'mpc' | 'dark' | 'telegram' | 'custom'
+    customTheme: null,         // { bg, plate, panel, controlBg, ... , pads: [...] } — если theme === 'custom'
+    customPads: null           // 16 hex-цветов (если пользователь перекрасил пэды в рамках любой темы)
 };

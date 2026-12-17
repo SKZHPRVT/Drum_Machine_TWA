@@ -1,34 +1,23 @@
 /* ============ ТЕМА (переменные; значения выставляет ui/theme.js) ============ */
 :root {
-    --app-bg: #0d0d0d;
-    --plate-bg: #151515;
-    --panel-bg: #1a1a1a;
-    --control-bg: #1a1a1a;
-    --control-text: #ffffff;
-    --hint: #888888;
-    --accent: #ff4757;
+    --app-bg: #d4d0c8;
+    --plate-bg: #c8c4bc;
+    --panel-bg: #b8b4ac;
+    --control-bg: #e8e4dc;
+    --control-text: #1a1a1a;
+    --hint: #5a564e;
+    --accent: #d32f2f;
     --accent-text: #ffffff;
-    --pad-border: transparent;
-    --pad-text: #ffffff;
-    --pad-number: rgba(255,255,255,0.7);
+    --pad-border: #1a1a1a;
+    --pad-text: #d0d0d0;
+    --pad-number: rgba(255,255,255,0.45);
+    --pad-grad-top: #4a4a4a;
+    --pad-grad-bottom: #2e2e2e;
 
-    /* Дефолтные пары для пэдов (тёмный/светлый) */
-    --pad-0-a:  #b71c1c; --pad-0-b:  #f44336;
-    --pad-1-a:  #e65100; --pad-1-b:  #ff9800;
-    --pad-2-a:  #f9a825; --pad-2-b:  #fdd835;
-    --pad-3-a:  #33691e; --pad-3-b:  #8bc34a;
-    --pad-4-a:  #0d47a1; --pad-4-b:  #42a5f5;
-    --pad-5-a:  #4a148c; --pad-5-b:  #ab47bc;
-    --pad-6-a:  #004d40; --pad-6-b:  #26a69a;
-    --pad-7-a:  #880e4f; --pad-7-b:  #ec407a;
-    --pad-8-a:  #bf360c; --pad-8-b:  #ff7043;
-    --pad-9-a:  #e65100; --pad-9-b:  #ffb74d;
-    --pad-10-a: #827717; --pad-10-b: #d4e157;
-    --pad-11-a: #1b5e20; --pad-11-b: #66bb6a;
-    --pad-12-a: #01579b; --pad-12-b: #29b6f6;
-    --pad-13-a: #6a1b9a; --pad-13-b: #ce93d8;
-    --pad-14-a: #00695c; --pad-14-b: #4db6ac;
-    --pad-15-a: #c2185b; --pad-15-b: #f06292;
+    --pad-0: #3a3a3a; --pad-1: #3a3a3a; --pad-2: #3a3a3a; --pad-3: #3a3a3a;
+    --pad-4: #3a3a3a; --pad-5: #3a3a3a; --pad-6: #3a3a3a; --pad-7: #3a3a3a;
+    --pad-8: #3a3a3a; --pad-9: #3a3a3a; --pad-10: #3a3a3a; --pad-11: #3a3a3a;
+    --pad-12: #3a3a3a; --pad-13: #3a3a3a; --pad-14: #3a3a3a; --pad-15: #3a3a3a;
 
     --tg-safe-area-top: var(--tg-safe-area-inset-top, env(safe-area-inset-top, 0px));
     --tg-safe-area-bottom: var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
@@ -88,7 +77,7 @@ html, body {
 }
 .bpm-btn {
     width:24px; height:24px; border-radius:50%; border:none;
-    background: #2a2a2a; color: var(--control-text);
+    background: var(--control-bg); color: var(--control-text);
     font-size:16px; cursor:pointer; display:flex; justify-content:center; align-items:center; font-weight:bold;
 }
 .bpm-value { color: var(--control-text); font-size:14px; font-weight:700; min-width:36px; text-align:center; }
@@ -98,7 +87,7 @@ html, body {
 .bank-nav { display:flex; justify-content:center; align-items:center; gap:12px; padding:0 8px; }
 .bank-arrow {
     width:34px; height:34px; border-radius:50%; border:none;
-    background: var(--panel-bg); color: var(--control-text);
+    background: var(--control-bg); color: var(--control-text);
     font-size:13px; cursor:pointer; display:flex; justify-content:center; align-items:center;
 }
 .bank-arrow:active { background: var(--accent); color: var(--accent-text); }
@@ -158,25 +147,27 @@ html, body {
     display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
     text-shadow: 0 1px 2px rgba(0,0,0,0.4);
 }
-.pad .pad-number { display: none; }
+.pad .pad-number {
+    display: none;
+}
 
-/* Цвета пэдов — градиенты через пары переменных */
-.pad-0  { background: linear-gradient(135deg, var(--pad-0-a),  var(--pad-0-b)); }
-.pad-1  { background: linear-gradient(135deg, var(--pad-1-a),  var(--pad-1-b)); }
-.pad-2  { background: linear-gradient(135deg, var(--pad-2-a),  var(--pad-2-b)); }
-.pad-3  { background: linear-gradient(135deg, var(--pad-3-a),  var(--pad-3-b)); }
-.pad-4  { background: linear-gradient(135deg, var(--pad-4-a),  var(--pad-4-b)); }
-.pad-5  { background: linear-gradient(135deg, var(--pad-5-a),  var(--pad-5-b)); }
-.pad-6  { background: linear-gradient(135deg, var(--pad-6-a),  var(--pad-6-b)); }
-.pad-7  { background: linear-gradient(135deg, var(--pad-7-a),  var(--pad-7-b)); }
-.pad-8  { background: linear-gradient(135deg, var(--pad-8-a),  var(--pad-8-b)); }
-.pad-9  { background: linear-gradient(135deg, var(--pad-9-a),  var(--pad-9-b)); }
-.pad-10 { background: linear-gradient(135deg, var(--pad-10-a), var(--pad-10-b)); }
-.pad-11 { background: linear-gradient(135deg, var(--pad-11-a), var(--pad-11-b)); }
-.pad-12 { background: linear-gradient(135deg, var(--pad-12-a), var(--pad-12-b)); }
-.pad-13 { background: linear-gradient(135deg, var(--pad-13-a), var(--pad-13-b)); }
-.pad-14 { background: linear-gradient(135deg, var(--pad-14-a), var(--pad-14-b)); }
-.pad-15 { background: linear-gradient(135deg, var(--pad-15-a), var(--pad-15-b)); }
+/* Цвета пэдов через переменные */
+.pad-0  { background: var(--pad-0); }
+.pad-1  { background: var(--pad-1); }
+.pad-2  { background: var(--pad-2); }
+.pad-3  { background: var(--pad-3); }
+.pad-4  { background: var(--pad-4); }
+.pad-5  { background: var(--pad-5); }
+.pad-6  { background: var(--pad-6); }
+.pad-7  { background: var(--pad-7); }
+.pad-8  { background: var(--pad-8); }
+.pad-9  { background: var(--pad-9); }
+.pad-10 { background: var(--pad-10); }
+.pad-11 { background: var(--pad-11); }
+.pad-12 { background: var(--pad-12); }
+.pad-13 { background: var(--pad-13); }
+.pad-14 { background: var(--pad-14); }
+.pad-15 { background: var(--pad-15); }
 
 .pad-custom { background: var(--accent); }
 
@@ -189,13 +180,13 @@ html, body {
 .sample-list-container.visible { display:block; }
 .sample-search {
     width:100%; padding:8px 12px; border-radius:8px;
-    border:1px solid #333; background: var(--app-bg); color: var(--control-text);
+    border:1px solid var(--hint); background: var(--app-bg); color: var(--control-text);
     font-size:12px; margin-bottom:6px; outline:none;
 }
 .sample-list { display:flex; flex-wrap:wrap; gap:4px; }
 .sample-item {
     padding:6px 10px; border-radius:8px;
-    border:1px solid #333; background: var(--app-bg); color: var(--hint);
+    border:1px solid var(--hint); background: var(--app-bg); color: var(--hint);
     font-size:10px; cursor:pointer; transition: all 0.15s; white-space:nowrap;
 }
 .sample-item:active, .sample-item.selected { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
@@ -216,6 +207,13 @@ html, body {
 .settings-panel.visible { display:block; }
 .settings-section { margin-bottom:12px; }
 .settings-title { font-size:10px; font-weight:800; letter-spacing:1px; color: var(--hint); text-transform:uppercase; margin-bottom:6px; }
+.theme-chips { display:flex; flex-wrap:wrap; gap:6px; }
+.theme-chip {
+    padding:6px 10px; border-radius:8px;
+    border:1px solid var(--hint); background: var(--app-bg); color: var(--control-text);
+    font-size:10px; font-weight:700; cursor:pointer;
+}
+.theme-chip.active { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 .color-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
 .color-row { display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:10px; color: var(--control-text); }
 .color-row input[type="color"] { width:32px; height:24px; border:none; background:none; cursor:pointer; }
