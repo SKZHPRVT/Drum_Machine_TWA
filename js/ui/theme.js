@@ -88,8 +88,10 @@ export function applyThemeObject(t) {
         }
     }
 
-    // Форма пэдов из темы (если пользователь не переопределил)
-    if (t.padShape) {
+    // Форма пэдов: outline — всегда sharp; иначе из темы
+    if (isOutline) {
+        document.documentElement.style.setProperty('--pad-radius', '0px');
+    } else if (t.padShape) {
         document.documentElement.style.setProperty('--pad-radius', padRadius(t.padShape));
     }
 

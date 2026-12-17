@@ -210,7 +210,10 @@ function renderSettingsPanel() {
                 saveThemeToStorage();
                 applyCurrentTheme();
                 const th = THEMES[name];
-                if (th && th.padShape) {
+                if (name === 'outline') {
+                    savePadShape('sharp');
+                    applyPadShape('sharp');
+                } else if (th && th.padShape) {
                     savePadShape(th.padShape);
                     applyPadShape(th.padShape);
                 }
@@ -224,8 +227,8 @@ function renderSettingsPanel() {
         btn.addEventListener('click', () => {
             const shape = btn.dataset.padshape;
             savePadShape(shape);
-            applyPadShape(shape);
             renderSettingsPanel();
+            requestAnimationFrame(() => applyPadShape(shape));
             setStatus('ready', 'PADS: ' + shape.toUpperCase());
         });
     });
@@ -234,8 +237,8 @@ function renderSettingsPanel() {
         btn.addEventListener('click', () => {
             const key = btn.dataset.padsratio;
             savePadsRatio(key);
-            applyPadsRatio(key);
             renderSettingsPanel();
+            requestAnimationFrame(() => applyPadsRatio(key));
             setStatus('ready', 'RATIO: ' + key.toUpperCase());
         });
     });
@@ -244,8 +247,8 @@ function renderSettingsPanel() {
         btn.addEventListener('click', () => {
             const key = btn.dataset.padssize;
             savePadsSize(key);
-            applyPadsSize(key);
             renderSettingsPanel();
+            requestAnimationFrame(() => applyPadsSize(key));
             setStatus('ready', 'SIZE: ' + key.toUpperCase());
         });
     });
