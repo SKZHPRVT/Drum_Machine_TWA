@@ -2,11 +2,8 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <meta http-equiv="Pragma" content="no-cache">
-    <meta http-equiv="Expires" content="0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover, maximum-scale=1.0, minimum-scale=1.0">
-    <meta name="theme-color" content="#1a1a1a">
+    <meta name="theme-color" content="#0d0d0d">
     <title>Drum Machine</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <link rel="stylesheet" href="css/style.css">
@@ -18,8 +15,8 @@
             <span class="logo">🥁 Drum Machine</span>
             <div class="header-btns">
                 <button class="icon-btn" id="sampleBtn" title="Select sample" aria-label="Select sample">♫</button>
-                <button class="icon-btn" id="settingsBtn" title="Theme settings" aria-label="Theme settings">⚙</button>
                 <button class="icon-btn" id="editBtn" title="Edit layout" aria-label="Edit layout">✎</button>
+                <button class="icon-btn" id="settingsBtn" title="Theme settings" aria-label="Theme settings">⚙</button>
                 <button class="icon-btn" id="globalPitchUpBtn" title="Global Pitch +" aria-label="Global Pitch Up">↑</button>
                 <button class="icon-btn" id="globalPitchDownBtn" title="Global Pitch -" aria-label="Global Pitch Down">↓</button>
                 <div class="bpm-compact">
@@ -61,7 +58,8 @@
                 <button class="sample-action-btn delete-btn" id="deleteSampleBtn">🗑</button>
             </div>
         </div>
-<div class="pads-grid" id="padsGrid">
+
+        <div class="pads-grid" id="padsGrid">
             <div class="pad pad-0" data-pad="0"><span class="pad-label">KICK 1</span><span class="pad-number">1</span><span class="pad-pitch"></span><span class="custom-indicator">◆</span></div>
             <div class="pad pad-1" data-pad="1"><span class="pad-label">KICK 2</span><span class="pad-number">2</span><span class="pad-pitch"></span><span class="custom-indicator">◆</span></div>
             <div class="pad pad-2" data-pad="2"><span class="pad-label">SNARE 1</span><span class="pad-number">3</span><span class="pad-pitch"></span><span class="custom-indicator">◆</span></div>
@@ -103,7 +101,8 @@
         </div>
     </div>
 
-    <script type="module" src="js/main.js?v=5"></script>
     <div class="settings-panel" id="settingsPanel"></div>
+
+    <script type="module" src="js/main.js?v=5"></script>
 </body>
 </html>

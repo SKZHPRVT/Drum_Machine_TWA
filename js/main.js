@@ -1,7 +1,7 @@
 // ============ ТОЧКА ВХОДА ============
 import { state } from './state.js';
 import { el } from './dom.js';
-import { BUILTIN_NAMES, DEFAULT_LAYOUT, DEFAULT_PITCHES, PRESET_COUNT } from './config.js';
+import { DEFAULT_LAYOUT, DEFAULT_PITCHES, PRESET_COUNT } from './config.js';
 import { openDB, loadAllSamplesFromDB, loadAllLayoutsFromDB, clearLayoutsDB } from './db.js';
 import { initAudio, resumeAudio } from './audio/engine.js';
 import { buildSampleList, updatePadsDisplay } from './ui/pads.js';
@@ -29,7 +29,6 @@ function setupTWA() {
     try { if (t.disableVerticalSwipes) t.disableVerticalSwipes(); } catch(e) {}
 
     if (t.onEvent) {
-        t.onEvent('themeChanged', () => { if (state.theme === 'telegram') applyCurrentTheme(); });
         t.onEvent('viewportChanged', () => applySafeArea(t));
         t.onEvent('safeAreaChanged', () => applySafeArea(t));
         t.onEvent('contentSafeAreaChanged', () => applySafeArea(t));
@@ -38,15 +37,10 @@ function setupTWA() {
 
     if (t.BackButton) {
         t.BackButton.onClick(() => {
-            if (state.settingsOpen) {
-                toggleSettings();
-            } else if (state.sampleSelectMode) {
-                toggleSampleList();
-            } else if (state.editMode) {
-                el.editBtn.click();
-            } else {
-                t.close();
-            }
+            if (state.settingsOpen) toggleSettings();
+            else if (state.sampleSelectMode) toggleSampleList();
+            else if (state.editMode) el.editBtn.click();
+            else t.close();
         });
         t.BackButton.show();
     }
@@ -68,6 +62,10 @@ function applySafeArea(t) {
             root.style.setProperty('--tg-content-safe-area-inset-bottom', (csa.bottom || 0) + 'px');
             root.style.setProperty('--tg-content-safe-area-inset-left', (csa.left || 0) + 'px');
             root.style.setProperty('--tg-content-safe-area-inset-right', (csa.right || 0) + 'px');
+        } else {
+            // Fallback: Bot API < 8.0 не отдаёт contentSafeAreaInset.
+            // Шапка Telegram (Назад / ...) занимает ~56px.
+            root.style.setProperty('--tg-content-safe-area-inset-top', '56px');
         }
     } catch(e) {}
 }
@@ -80,7 +78,6 @@ async function runLayoutMigration() {
 }
 
 async function init() {
-    console.log('BUILD v5');
     setupTWA();
 
     loadThemeFromStorage();
