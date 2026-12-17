@@ -67,7 +67,8 @@ html, body {
     padding-left: env(safe-area-inset-left, 0px);
     padding-right: env(safe-area-inset-right, 0px);
     background-color: var(--app-bg);
-    z-index:1; overflow:hidden;
+    z-index:1; overflow-y: auto; overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
 }
 
 /* ============ HEADER ============ */
@@ -190,18 +191,16 @@ html, body {
 
 .pad-custom { background: var(--accent); }
 
-/* ============ SAMPLE LIST (fullscreen panel) ============ */
+/* ============ SAMPLE LIST (in-flow panel) ============ */
 .sample-list-container {
     display: none;
-    position: fixed;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: var(--app-bg);
-    z-index: 40;
+    flex: 0 0 auto;
     flex-direction: column;
-    padding-left: 12px;
-    padding-right: 12px;
-    padding-top: calc(var(--tg-safe-area-top) + var(--tg-content-safe-area-top) + 56px);
-    padding-bottom: calc(var(--tg-safe-area-bottom) + var(--tg-content-safe-area-bottom) + 12px);
+    background: var(--panel-bg);
+    border-radius: 12px;
+    padding: 8px;
+    margin: 0 6px;
+    max-height: 45vh;
     overflow: hidden;
 }
 .sample-list-container.visible { display: flex; }
@@ -210,23 +209,23 @@ html, body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 4px 4px 8px;
+    padding: 2px 2px 6px;
     flex: 0 0 auto;
 }
 .sample-panel-title {
-    font-size: 13px;
+    font-size: 11px;
     font-weight: 800;
     letter-spacing: 1px;
-    color: var(--control-text);
+    color: var(--hint);
     text-transform: uppercase;
 }
 .sample-panel-close {
-    width: 36px; height: 36px;
+    width: 28px; height: 28px;
     border-radius: 50%;
     border: none;
-    background: var(--panel-bg);
+    background: var(--app-bg);
     color: var(--control-text);
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 700;
     cursor: pointer;
     display: flex; justify-content: center; align-items: center;
@@ -234,13 +233,13 @@ html, body {
 
 .sample-search {
     width: 100%;
-    padding: 10px 12px;
-    border-radius: 10px;
-    border: 1px solid var(--hint);
-    background: var(--panel-bg);
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid #333;
+    background: var(--app-bg);
     color: var(--control-text);
-    font-size: 13px;
-    margin-bottom: 8px;
+    font-size: 12px;
+    margin-bottom: 6px;
     outline: none;
     flex: 0 0 auto;
 }
@@ -253,19 +252,18 @@ html, body {
     display: flex;
     flex-wrap: wrap;
     align-content: flex-start;
-    gap: 6px;
-    padding-bottom: 8px;
+    gap: 4px;
 }
 
 .sample-item {
-    padding: 8px 12px;
-    border-radius: 10px;
-    border: 1px solid var(--hint);
-    background: var(--panel-bg);
-    color: var(--control-text);
-    font-size: 11px;
-    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid #333;
+    background: var(--app-bg);
+    color: var(--hint);
+    font-size: 10px;
     cursor: pointer;
+    transition: all 0.15s;
     white-space: nowrap;
 }
 .sample-item:active, .sample-item.selected {
@@ -277,28 +275,21 @@ html, body {
 .sample-actions {
     display: flex;
     gap: 6px;
-    margin-top: 8px;
+    margin-top: 6px;
     flex: 0 0 auto;
 }
 .sample-action-btn {
     flex: 1;
-    padding: 10px 10px;
-    border-radius: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
     border: none;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 700;
     cursor: pointer;
     background: var(--accent);
     color: var(--accent-text);
 }
 .sample-action-btn.delete-btn { flex: 0 0 auto; background: #e74c3c; color: #fff; }
-
-/* Пэды внутри панели сэмплов */
-.sample-list-container .pads-wrap {
-    flex: 0 0 auto;
-    width: min(100%, 92vw, 420px);
-    margin: 8px auto 0;
-}
 
 /* ============ SETTINGS PANEL ============ */
 .settings-panel {

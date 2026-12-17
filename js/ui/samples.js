@@ -10,40 +10,6 @@ import { setStatus } from './transport.js';
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const MAX_SAMPLE_NAME = 32;
 
-let padsWrapOriginalParent = null;
-let padsWrapOriginalNext = null;
-
-function movePadsIntoPanel() {
-    const padsWrap = document.querySelector('.pads-wrap');
-    if (!padsWrap) return;
-    if (padsWrap.parentElement === el.sampleListContainer) return;
-    // запомнить, куда вернуть
-    padsWrapOriginalParent = padsWrap.parentElement;
-    padsWrapOriginalNext = padsWrap.nextSibling;
-    el.sampleListContainer.appendChild(padsWrap);
-}
-
-function returnPadsFromPanel() {
-    const padsWrap = document.querySelector('.pads-wrap');
-    if (!padsWrap) return;
-    if (padsWrap.parentElement !== el.sampleListContainer) return;
-    if (padsWrapOriginalParent) {
-        if (padsWrapOriginalNext) {
-            padsWrapOriginalParent.insertBefore(padsWrap, padsWrapOriginalNext);
-        } else {
-            padsWrapOriginalParent.appendChild(padsWrap);
-        }
-    } else {
-        // fallback: перед первым .controls-row
-        const firstControls = document.querySelector('.controls-row');
-        if (firstControls && firstControls.parentElement) {
-            firstControls.parentElement.insertBefore(padsWrap, firstControls);
-        }
-    }
-    padsWrapOriginalParent = null;
-    padsWrapOriginalNext = null;
-}
-
 export function renderSampleList(filter) {
     filter = filter || '';
     const f = filter.toLowerCase();
@@ -70,9 +36,12 @@ export function toggleSampleList() {
         el.editBtn.classList.remove('active');
         state.selectedPadIndex = null;
         document.querySelectorAll('.pad.selected-pad').forEach(p => p.classList.remove('selected-pad'));
-        movePadsIntoPanel();
         renderSampleList();
         updatePadsDisplay();
+        // Прокрутить контейнер, чтобы панель была видна (если открыта ниже)
+        try {
+            el.sampleListContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } catch(e) {}
         setStatus('selecting', 'SELECT PAD');
     } else {
         el.sampleListContainer.classList.remove('visible');
@@ -80,14 +49,12 @@ export function toggleSampleList() {
         state.selectedSampleIndex = null;
         state.selectedPadIndex = null;
         document.querySelectorAll('.pad.selected-pad').forEach(p => p.classList.remove('selected-pad'));
-        returnPadsFromPanel();
         updatePadsDisplay();
         setStatus('ready', 'READY');
     }
 }
 
 export function setupSamplesUI() {
-    // Кнопка закрытия панели
     const closeBtn = document.getElementById('samplePanelClose');
     if (closeBtn) {
         closeBtn.addEventListener('click', () => {
@@ -95,7 +62,6 @@ export function setupSamplesUI() {
         });
     }
 
-    // Делегирование клика по списку сэмплов
     el.sampleListEl.addEventListener('click', (e) => {
         const item = e.target.closest('.sample-item');
         if (!item) return;
