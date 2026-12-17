@@ -11,6 +11,8 @@ import { setupTransportUI, setStatus } from './ui/transport.js';
 import { setupHeaderUI } from './ui/header.js';
 import { setupTouchHandlers } from './input/touch.js';
 import { loadGlobalPitchFromStorage } from './ui/persist.js';
+import { loadThemeFromStorage, applyCurrentTheme } from './ui/theme.js';
+import { setupSettingsUI, toggleSettings } from './ui/settings.js';
 
 const LAYOUT_MIGRATION_FLAG = '_layout_v3_migrated';
 
@@ -18,65 +20,27 @@ function tg() {
     return (window.Telegram && window.Telegram.WebApp) || null;
 }
 
-function applyTheme() {
-    const t = tg();
-    if (!t || !t.themeParams) return;
-    const root = document.documentElement;
-    const p = t.themeParams;
-    if (p.bg_color) root.style.setProperty('--tg-bg', p.bg_color);
-    if (p.secondary_bg_color) root.style.setProperty('--tg-secondary-bg', p.secondary_bg_color);
-    if (p.text_color) root.style.setProperty('--tg-text', p.text_color);
-    if (p.hint_color) root.style.setProperty('--tg-hint', p.hint_color);
-    if (p.button_color) root.style.setProperty('--tg-button', p.button_color);
-    if (p.button_text_color) root.style.setProperty('--tg-button-text', p.button_text_color);
-    try {
-        if (t.setHeaderColor && p.bg_color) t.setHeaderColor(p.bg_color);
-        if (t.setBackgroundColor && p.bg_color) t.setBackgroundColor(p.bg_color);
-    } catch(e) {}
-}
-
 function setupTWA() {
     const t = tg();
     if (!t) return;
     t.ready();
     t.expand();
-
-    // Полный экран (Bot API 8.0+): разворачивает на весь экран, если клиент поддерживает
-    try {
-        if (t.requestFullscreen) t.requestFullscreen();
-    } catch(e) {}
-
-    // Отключаем вертикальные свайпы, которые закрывают Mini App.
-    // Критично для драм-машины: нижние пэды + свайп вниз = случайное закрытие.
-    try {
-        if (t.disableVerticalSwipes) t.disableVerticalSwipes();
-    } catch(e) {}
-
-    // Сообщаем Telegram, что вертикальные свайпы не нужны (Bot API 7.7+)
-    try {
-        if (t.isVerticalSwipesEnabled === true && t.disableVerticalSwipes) {
-            t.disableVerticalSwipes();
-        }
-    } catch(e) {}
-
-    applyTheme();
+    try { if (t.requestFullscreen) t.requestFullscreen(); } catch(e) {}
+    try { if (t.disableVerticalSwipes) t.disableVerticalSwipes(); } catch(e) {}
 
     if (t.onEvent) {
-        t.onEvent('themeChanged', applyTheme);
-        // Пересчёт safe-area при изменении viewport (поворот, клавиатура и т.п.)
-        t.onEvent('viewportChanged', () => {
-            applySafeArea(t);
-            applyTheme();
-        });
+        t.onEvent('themeChanged', () => { if (state.theme === 'telegram') applyCurrentTheme(); });
+        t.onEvent('viewportChanged', () => applySafeArea(t));
         t.onEvent('safeAreaChanged', () => applySafeArea(t));
         t.onEvent('contentSafeAreaChanged', () => applySafeArea(t));
     }
-
     applySafeArea(t);
 
     if (t.BackButton) {
         t.BackButton.onClick(() => {
-            if (state.sampleSelectMode) {
+            if (state.settingsOpen) {
+                toggleSettings();
+            } else if (state.sampleSelectMode) {
                 toggleSampleList();
             } else if (state.editMode) {
                 el.editBtn.click();
@@ -111,17 +75,15 @@ function applySafeArea(t) {
 async function runLayoutMigration() {
     if (localStorage.getItem(LAYOUT_MIGRATION_FLAG)) return;
     localStorage.removeItem('drummachine_presets');
-    try {
-        await clearLayoutsDB();
-    } catch (e) {
-        console.warn('layout migration: clear failed', e);
-    }
+    try { await clearLayoutsDB(); } catch(e) { console.warn('migration clear failed', e); }
     localStorage.setItem(LAYOUT_MIGRATION_FLAG, '1');
-    console.log('layout migration: cleared saved layouts, new DEFAULT_LAYOUT applied');
 }
 
 async function init() {
     setupTWA();
+
+    loadThemeFromStorage();
+    applyCurrentTheme();
 
     await openDB();
     await runLayoutMigration();
@@ -166,15 +128,15 @@ async function init() {
     updatePresetButtons();
     setStatus('ready');
 
-    // Визуально отразить сохранённый global pitch
     if (state.globalPitchShift !== 0) {
-        el.globalPitchUpBtn.style.color = state.globalPitchShift > 0 ? '#f1c40f' : '#aaa';
-        el.globalPitchDownBtn.style.color = state.globalPitchShift < 0 ? '#f1c40f' : '#aaa';
+        el.globalPitchUpBtn.style.color = state.globalPitchShift > 0 ? 'var(--accent)' : 'var(--hint)';
+        el.globalPitchDownBtn.style.color = state.globalPitchShift < 0 ? 'var(--accent)' : 'var(--hint)';
     }
 
     setupSamplesUI();
     setupTransportUI();
     setupHeaderUI();
+    setupSettingsUI();
     setupTouchHandlers();
 
     console.log('🥁 Drum Machine ready! ' + state.customSamples.length + ' custom samples loaded.');
@@ -182,7 +144,6 @@ async function init() {
 
 init().catch(err => {
     console.error('Init failed:', err);
-    try { setStatus('error', 'INIT ERROR'); } catch(e) {}
     const label = document.getElementById('statusLabel');
     if (label) label.textContent = 'INIT ERROR: ' + (err && err.message ? err.message : err);
 });

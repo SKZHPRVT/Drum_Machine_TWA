@@ -1,6 +1,4 @@
 // ============ КЭШ DOM-ЭЛЕМЕНТОВ ============
-// Импортируется как `el.padsGrid`, `el.recordBtn` и т.д.
-
 export const el = {
     padsGrid: document.getElementById('padsGrid'),
     recordBtn: document.getElementById('recordBtn'),
@@ -16,6 +14,8 @@ export const el = {
     statusLabel: document.getElementById('statusLabel'),
     editBtn: document.getElementById('editBtn'),
     sampleBtn: document.getElementById('sampleBtn'),
+    settingsBtn: document.getElementById('settingsBtn'),
+    settingsPanel: document.getElementById('settingsPanel'),
     sampleListContainer: document.getElementById('sampleListContainer'),
     sampleListEl: document.getElementById('sampleList'),
     sampleSearch: document.getElementById('sampleSearch'),

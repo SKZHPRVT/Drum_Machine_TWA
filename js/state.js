@@ -1,44 +1,36 @@
 // ============ ОБЩЕЕ СОСТОЯНИЕ ============
-// Все мутабельные данные приложения.
-// Импортируется во все модули как `state`.
-
 import { DEFAULT_LAYOUT, DEFAULT_PITCHES, BPM_DEFAULT, VOLUME_DEFAULT } from './config.js';
 
 export const state = {
-    // Аудио
     audioCtx: null,
     masterGain: null,
-    sampleBuffers: [],        // встроенные синтезированные буферы [0..15]
-    activeSources: {},        // padIndex -> AudioBufferSourceNode
+    sampleBuffers: [],
+    activeSources: {},
 
-    // Громкость / BPM
     volume: VOLUME_DEFAULT,
     bpm: BPM_DEFAULT,
 
-    // Запись / воспроизведение
     isRecording: false,
     recordedEvents: [],
     recordingStartTime: 0,
     isPlaying: false,
     playbackTimeout: null,
 
-    // Режимы UI
     editMode: false,
     sampleSelectMode: false,
+    settingsOpen: false,
     currentPreset: 0,
     loadingPreset: false,
     dragPadIndex: null,
     longPressActive: false,
     longPressTimer: null,
-    longPressStart: null,     // { x, y } — для отмены long-press при сдвиге
+    longPressStart: null,
 
-    // Сэмплы / выбор
     selectedSampleIndex: null,
     selectedPadIndex: null,
-    customSamples: [],        // [{ id, name, buffer }]
-    sampleList: [],           // [{ name, type, index, dbId }]
+    customSamples: [],
+    sampleList: [],
 
-    // Раскладки / питчи
     presets: [
         { layout: [...DEFAULT_LAYOUT], pitches: [...DEFAULT_PITCHES] },
         { layout: [...DEFAULT_LAYOUT], pitches: [...DEFAULT_PITCHES] },
@@ -49,9 +41,11 @@ export const state = {
     currentPitches: [...DEFAULT_PITCHES],
     globalPitchShift: 0,
 
-    // Мультитач
-    activeTouches: new Map(),  // touch.identifier -> padIndex
+    activeTouches: new Map(),
+    statusTimeout: null,
 
-    // Таймеры/статус
-    statusTimeout: null
+    // Тема
+    theme: 'mpc',              // 'mpc' | 'dark' | 'telegram' | 'custom'
+    customTheme: null,         // { bg, plate, panel, controlBg, ... , pads: [...] } — если theme === 'custom'
+    customPads: null           // 16 hex-цветов (если пользователь перекрасил пэды в рамках любой темы)
 };

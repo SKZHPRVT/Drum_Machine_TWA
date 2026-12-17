@@ -47,3 +47,78 @@ export const AUDIO_EXTENSIONS = ['wav', 'mp3', 'ogg', 'm4a', 'aac', 'flac', 'aif
 export const LONG_PRESS_MS = 400;
 export const PRESET_COUNT = 4;
 export const PAD_COUNT = 16;
+
+// ============ ТЕМЫ / ПАЛИТРЫ ============
+// Дефолт — Akai MPC 2000XL: светло-серый корпус, тёмные пэды, красный акцент.
+export const PAD_COLORS_MPC = [
+    '#3a3a3a', '#3a3a3a', '#3a3a3a', '#3a3a3a',
+    '#3a3a3a', '#3a3a3a', '#3a3a3a', '#3a3a3a',
+    '#3a3a3a', '#3a3a3a', '#3a3a3a', '#3a3a3a',
+    '#3a3a3a', '#3a3a3a', '#3a3a3a', '#3a3a3a'
+];
+
+export const THEMES = {
+    mpc: {
+        name: 'MPC 2000XL',
+        bg: '#d4d0c8',          // задник — бежево-серый корпус
+        plate: '#c8c4bc',       // плита под пэдами
+        panel: '#b8b4ac',       // панели/шапка
+        controlBg: '#e8e4dc',   // кнопки — светлые
+        controlText: '#1a1a1a', // текст на кнопках
+        hint: '#5a564e',
+        accent: '#d32f2f',      // красный MPC
+        accentText: '#ffffff',
+        padBorder: '#1a1a1a',
+        padText: '#d0d0d0',
+        padNumber: 'rgba(255,255,255,0.45)',
+        padGradientTop: '#4a4a4a',
+        padGradientBottom: '#2e2e2e',
+        pads: PAD_COLORS_MPC
+    },
+    dark: {
+        name: 'Dark Neon',
+        bg: '#0d0d0d',
+        plate: '#151515',
+        panel: '#1a1a1a',
+        controlBg: '#2a2a2a',
+        controlText: '#ffffff',
+        hint: '#888888',
+        accent: '#ff4757',
+        accentText: '#ffffff',
+        padBorder: 'transparent',
+        padText: '#ffffff',
+        padNumber: 'rgba(255,255,255,0.7)',
+        padGradientTop: null,   // null = использовать flat цвет пэда
+        padGradientBottom: null,
+        pads: [
+            '#b71c1c', '#e65100', '#f9a825', '#33691e',
+            '#0d47a1', '#4a148c', '#004d40', '#880e4f',
+            '#bf360c', '#e65100', '#827717', '#1b5e20',
+            '#01579b', '#6a1b9a', '#00695c', '#c2185b'
+        ]
+    },
+    telegram: {
+        name: 'Telegram',
+        // цвета подставляются из themeParams динамически,
+        // здесь — fallback на тёмную тему
+        bg: '#1a1a1a',
+        plate: '#1a1a1a',
+        panel: '#2a2a2a',
+        controlBg: '#2a2a2a',
+        controlText: '#ffffff',
+        hint: '#888888',
+        accent: '#3498db',
+        accentText: '#ffffff',
+        padBorder: 'transparent',
+        padText: '#ffffff',
+        padNumber: 'rgba(255,255,255,0.7)',
+        padGradientTop: null,
+        padGradientBottom: null,
+        pads: [
+            '#b71c1c', '#e65100', '#f9a825', '#33691e',
+            '#0d47a1', '#4a148c', '#004d40', '#880e4f',
+            '#bf360c', '#e65100', '#827717', '#1b5e20',
+            '#01579b', '#6a1b9a', '#00695c', '#c2185b'
+        ]
+    }
+};
