@@ -206,6 +206,8 @@ html, body {
     background: var(--panel-bg);
     z-index: 50;
     padding: 16px;
+    padding-top: calc(var(--tg-safe-area-top) + var(--tg-content-safe-area-top) + 24px);
+    padding-bottom: calc(var(--tg-safe-area-bottom) + var(--tg-content-safe-area-bottom) + 16px);
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
 }

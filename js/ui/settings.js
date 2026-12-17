@@ -5,9 +5,10 @@ import { THEMES, PAD_COLORS } from '../config.js';
 import { applyCurrentTheme, resetCustom, saveThemeToStorage, getEffectiveTheme } from './theme.js';
 import { setStatus } from './transport.js';
 
-// Яркость цвета (0..255)
 function luminance(hex) {
+    if (!hex || typeof hex !== 'string') return 0;
     const c = hex.replace('#', '');
+    if (c.length < 6) return 0;
     const r = parseInt(c.substring(0, 2), 16);
     const g = parseInt(c.substring(2, 4), 16);
     const b = parseInt(c.substring(4, 6), 16);
@@ -26,6 +27,14 @@ function toHex(c) {
     return '#000000';
 }
 
+// Базовый цвет для всех пэдов (для пикера): берём первый пэд темы
+function defaultPadColor(t) {
+    const p0 = (t.pads && t.pads[0]);
+    if (Array.isArray(p0)) return p0[0];
+    if (typeof p0 === 'string') return p0;
+    return PAD_COLORS[0][0];
+}
+
 function renderSettingsPanel() {
     const panel = el.settingsPanel;
     if (!panel) return;
@@ -33,10 +42,13 @@ function renderSettingsPanel() {
     const t = getEffectiveTheme();
     const bg = toHex(t.bg);
     const plate = toHex(t.plate);
+    const padCol = toHex(
+        (state.customPads && state.customPads[0]) || defaultPadColor(t)
+    );
 
     let html = '';
 
-    // Тема (только dark / mpc / custom)
+    // Тема
     html += '<div class="settings-section"><div class="settings-title">Тема</div><div class="theme-chips">';
     Object.keys(THEMES).forEach(name => {
         const active = state.theme === name ? ' active' : '';
@@ -56,14 +68,10 @@ function renderSettingsPanel() {
     html += '<label class="color-row"><span>Плита</span><input type="color" id="setPlate" value="' + plate + '"></label>';
     html += '</div>';
 
-    // Пэды
-    html += '<div class="settings-section"><div class="settings-title">Цвета пэдов</div><div class="pad-color-grid">';
-    for (let i = 0; i < 16; i++) {
-        const pair = (t.pads && t.pads[i]) || PAD_COLORS[i] || ['#3a3a3a', '#555555'];
-        const col = (state.customPads && state.customPads[i]) || pair[0];
-        html += '<input type="color" class="pad-color-input" data-pad="' + i + '" value="' + toHex(col) + '" aria-label="Pad ' + (i + 1) + '">';
-    }
-    html += '</div></div>';
+    // Цвет пэдов — один пикер
+    html += '<div class="settings-section"><div class="settings-title">Цвет пэдов</div>';
+    html += '<label class="color-row"><span>Все пэды</span><input type="color" id="setPadColor" value="' + padCol + '"></label>';
+    html += '</div>';
 
     // Кнопки
     html += '<div class="settings-actions">';
@@ -86,32 +94,28 @@ function renderSettingsPanel() {
         document.documentElement.style.setProperty('--plate-bg', e.target.value);
     });
 
-    panel.querySelectorAll('input[data-pad]').forEach(inp => {
-        inp.addEventListener('input', () => {
-            const idx = parseInt(inp.dataset.pad, 10);
-            const val = inp.value;
-            document.documentElement.style.setProperty('--pad-' + idx + '-a', val);
-            document.documentElement.style.setProperty('--pad-' + idx + '-b',
-                'color-mix(in srgb, ' + val + ' 60%, white)');
-        });
+    panel.querySelector('#setPadColor').addEventListener('input', (e) => {
+        const val = e.target.value;
+        const light = 'color-mix(in srgb, ' + val + ' 60%, white)';
+        for (let i = 0; i < 16; i++) {
+            document.documentElement.style.setProperty('--pad-' + i + '-a', val);
+            document.documentElement.style.setProperty('--pad-' + i + '-b', light);
+        }
     });
 
     panel.querySelector('#settingsApplyBtn').addEventListener('click', () => {
-        // Собираем
-        const bg = panel.querySelector('#setBg').value;
-        const plate = panel.querySelector('#setPlate').value;
+        const bgVal = panel.querySelector('#setBg').value;
+        const plateVal = panel.querySelector('#setPlate').value;
+        const padVal = panel.querySelector('#setPadColor').value;
+        const tc = contrastText(bgVal);
         const pads = [];
-        for (let i = 0; i < 16; i++) {
-            const inp = panel.querySelector('input[data-pad="' + i + '"]');
-            pads.push(inp ? inp.value : '#3a3a3a');
-        }
-        const tc = contrastText(bg);
+        for (let i = 0; i < 16; i++) pads.push(padVal);
         state.customTheme = {
             name: 'Custom',
-            bg: bg,
-            plate: plate,
-            panel: bg,
-            controlBg: bg,
+            bg: bgVal,
+            plate: plateVal,
+            panel: bgVal,
+            controlBg: bgVal,
             controlText: tc,
             hint: tc === '#000000' ? '#444444' : '#888888',
             accent: '#ff4757',
@@ -134,12 +138,11 @@ function renderSettingsPanel() {
         setStatus('ready', 'RESET');
     });
 
-    // Клик по чипу темы
+    // Чипы тем
     panel.querySelectorAll('.theme-chip').forEach(btn => {
         btn.addEventListener('click', () => {
             const name = btn.dataset.theme;
             if (name === 'custom') {
-                // Переключаем на custom: если нет — снимок текущей темы
                 if (!state.customTheme) {
                     const base = getEffectiveTheme();
                     state.customTheme = JSON.parse(JSON.stringify(base));
