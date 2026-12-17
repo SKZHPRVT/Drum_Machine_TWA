@@ -1,7 +1,7 @@
 // ============ ТОЧКА ВХОДА ============
 import { state } from './state.js';
 import { el } from './dom.js';
-import { DEFAULT_LAYOUT, DEFAULT_PITCHES, PRESET_COUNT } from './config.js';
+import { DEFAULT_LAYOUT, DEFAULT_PITCHES, PRESET_COUNT, THEMES } from './config.js';
 import { openDB, loadAllSamplesFromDB, loadAllLayoutsFromDB, clearLayoutsDB } from './db.js';
 import { initAudio, resumeAudio } from './audio/engine.js';
 import { buildSampleList, updatePadsDisplay } from './ui/pads.js';
@@ -82,6 +82,13 @@ async function init() {
 
     loadThemeFromStorage();
     applyCurrentTheme();
+    // Если тема задаёт форму пэдов — применить
+    try {
+        const th = THEMES[state.theme];
+        if (th && th.padShape) {
+            document.documentElement.style.setProperty('--pad-radius', th.padShape === 'square' ? '4px' : '12px');
+        }
+    } catch(e) {}
 
     // Применить сохранённые размер/форму пэдов (на случай, если настройки ещё не открывались)
     try {

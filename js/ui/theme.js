@@ -41,6 +41,16 @@ export function applyThemeObject(t) {
     setVar('--accent-text', t.accentText);
     setVar('--pad-border', t.padBorder);
     setVar('--pad-text', t.padText);
+    // Толщина рамки и рамка плиты (для outline — толстые чёрные)
+    if (t.name === 'Outline' || t.padBorder === '#000000') {
+        setVar('--pad-border-w', '4px');
+        setVar('--plate-border', '#000000');
+        setVar('--border-color', '#000000');
+    } else {
+        setVar('--pad-border-w', '2px');
+        setVar('--plate-border', 'transparent');
+        setVar('--border-color', 'var(--control-bg)');
+    }
     setVar('--pad-number', t.padNumber);
     setVar('--app-header-color', t.bg);
 

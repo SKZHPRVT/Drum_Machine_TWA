@@ -9,6 +9,8 @@
     --accent: #ff4757;
     --accent-text: #ffffff;
     --pad-border: transparent;
+    --pad-border-w: 2px;
+    --plate-border: transparent;
     --pad-text: #ffffff;
     --pad-number: rgba(255,255,255,0.7);
 
@@ -78,7 +80,7 @@ html, body {
 
 .icon-btn {
     width:32px; height:32px; border-radius: var(--btn-radius);
-    border:1px solid var(--control-bg);
+    border:1px solid var(--border-color, var(--control-bg));
     background: var(--control-bg); color: var(--control-text);
     font-size:14px; cursor:pointer;
     display:flex; justify-content:center; align-items:center;
@@ -112,7 +114,7 @@ html, body {
 .preset-bar { display:flex; justify-content:center; gap:6px; padding:0 8px; }
 .preset-btn {
     width:36px; height:36px; border-radius: var(--btn-radius);
-    border:1px solid var(--control-bg);
+    border:1px solid var(--border-color, var(--control-bg));
     background: var(--control-bg); color: var(--control-text);
     font-size:12px; font-weight:700; cursor:pointer;
 }
@@ -123,6 +125,7 @@ html, body {
 /* ============ PADS ============ */
 .pads-wrap {
     flex: 0 0 auto;
+    border: 2px solid var(--plate-border);
     width: var(--pads-size, min(100%, 92vw, 460px));
     max-width: 100%;
     aspect-ratio: 1 / 1;
@@ -144,7 +147,7 @@ html, body {
 }
 .pad {
     position:relative; border-radius: var(--pad-radius);
-    border: 2px solid var(--pad-border);
+    border: var(--pad-border-w) solid var(--pad-border);
     display:flex; justify-content:center; align-items:center;
     cursor:pointer; transition: transform 0.08s, filter 0.08s;
     overflow:hidden; touch-action:none;

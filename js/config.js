@@ -37,33 +37,29 @@ export const LONG_PRESS_MS = 400;
 export const PRESET_COUNT = 4;
 export const PAD_COUNT = 16;
 
-// ============ ИСХОДНЫЕ ЦВЕТА ПЭДОВ (как в самом начале) ============
-// Пары [тёмный, светлый] для градиента 135deg.
+// ============ ИСХОДНЫЕ ЦВЕТА ПЭДОВ ============
 export const PAD_COLORS = [
-    ['#b71c1c', '#f44336'], // 0  KICK 1
-    ['#e65100', '#ff9800'], // 1  KICK 2
-    ['#f9a825', '#fdd835'], // 2  SNARE 1
-    ['#33691e', '#8bc34a'], // 3  SNARE 2
-    ['#0d47a1', '#42a5f5'], // 4  HH CL
-    ['#4a148c', '#ab47bc'], // 5  HH OP
-    ['#004d40', '#26a69a'], // 6  TOM HI
-    ['#880e4f', '#ec407a'], // 7  TOM MID
-    ['#bf360c', '#ff7043'], // 8  TOM LO
-    ['#e65100', '#ffb74d'], // 9  CLAP
-    ['#827717', '#d4e157'], // 10 RIM
-    ['#1b5e20', '#66bb6a'], // 11 SHAKER
-    ['#01579b', '#29b6f6'], // 12 CRASH
-    ['#6a1b9a', '#ce93d8'], // 13 RIDE
-    ['#00695c', '#4db6ac'], // 14 PERC 1
-    ['#c2185b', '#f06292']  // 15 PERC 2
+    ['#b71c1c', '#f44336'],
+    ['#e65100', '#ff9800'],
+    ['#f9a825', '#fdd835'],
+    ['#33691e', '#8bc34a'],
+    ['#0d47a1', '#42a5f5'],
+    ['#4a148c', '#ab47bc'],
+    ['#004d40', '#26a69a'],
+    ['#880e4f', '#ec407a'],
+    ['#bf360c', '#ff7043'],
+    ['#e65100', '#ffb74d'],
+    ['#827717', '#d4e157'],
+    ['#1b5e20', '#66bb6a'],
+    ['#01579b', '#29b6f6'],
+    ['#6a1b9a', '#ce93d8'],
+    ['#00695c', '#4db6ac'],
+    ['#c2185b', '#f06292']
 ];
 
-// Для пикера — базовый (тёмный) цвет
 export const PAD_COLORS_BASE = PAD_COLORS.map(p => p[0]);
 
 // ============ ТЕМЫ ============
-// Дефолт — Dark Neon (тёмный фон, цветные пэды, красный акцент).
-// MPC 2000XL — опциональная. Telegram — убрана.
 export const THEMES = {
     dark: {
         name: 'Dark Neon',
@@ -78,6 +74,7 @@ export const THEMES = {
         padBorder: 'transparent',
         padText: '#ffffff',
         padNumber: 'rgba(255,255,255,0.7)',
+        padShape: 'round',
         pads: PAD_COLORS
     },
     mpc: {
@@ -93,6 +90,7 @@ export const THEMES = {
         padBorder: '#1a1a1a',
         padText: '#d0d0d0',
         padNumber: 'rgba(255,255,255,0.45)',
+        padShape: 'round',
         pads: [
             ['#4a4a4a', '#2e2e2e'], ['#4a4a4a', '#2e2e2e'],
             ['#4a4a4a', '#2e2e2e'], ['#4a4a4a', '#2e2e2e'],
@@ -102,6 +100,31 @@ export const THEMES = {
             ['#4a4a4a', '#2e2e2e'], ['#4a4a4a', '#2e2e2e'],
             ['#4a4a4a', '#2e2e2e'], ['#4a4a4a', '#2e2e2e'],
             ['#4a4a4a', '#2e2e2e'], ['#4a4a4a', '#2e2e2e']
+        ]
+    },
+    outline: {
+        name: 'Outline',
+        bg: '#ffffff',
+        plate: '#ffffff',
+        panel: '#ffffff',
+        controlBg: '#ffffff',
+        controlText: '#000000',
+        hint: '#666666',
+        accent: '#000000',
+        accentText: '#ffffff',
+        padBorder: '#000000',
+        padText: '#000000',
+        padNumber: '#000000',
+        padShape: 'square',
+        pads: [
+            ['#ffffff', '#ffffff'], ['#ffffff', '#ffffff'],
+            ['#ffffff', '#ffffff'], ['#ffffff', '#ffffff'],
+            ['#ffffff', '#ffffff'], ['#ffffff', '#ffffff'],
+            ['#ffffff', '#ffffff'], ['#ffffff', '#ffffff'],
+            ['#ffffff', '#ffffff'], ['#ffffff', '#ffffff'],
+            ['#ffffff', '#ffffff'], ['#ffffff', '#ffffff'],
+            ['#ffffff', '#ffffff'], ['#ffffff', '#ffffff'],
+            ['#ffffff', '#ffffff'], ['#ffffff', '#ffffff']
         ]
     }
 };

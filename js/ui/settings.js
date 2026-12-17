@@ -201,6 +201,12 @@ function renderSettingsPanel() {
                 state.theme = name;
                 saveThemeToStorage();
                 applyCurrentTheme();
+                // Если тема задаёт форму пэдов (например, Outline → square)
+                const th = THEMES[name];
+                if (th && th.padShape) {
+                    savePadShape(th.padShape);
+                    applyPadShape(th.padShape);
+                }
             }
             renderSettingsPanel();
             setStatus('ready', 'THEME: ' + name.toUpperCase());
