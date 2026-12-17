@@ -7,8 +7,42 @@ import { buildSampleList, updatePadsDisplay, changeSelectedPadPitch } from './pa
 import { saveCurrentPreset } from './presets.js';
 import { setStatus } from './transport.js';
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 МБ
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const MAX_SAMPLE_NAME = 32;
+
+let padsWrapOriginalParent = null;
+let padsWrapOriginalNext = null;
+
+function movePadsIntoPanel() {
+    const padsWrap = document.querySelector('.pads-wrap');
+    if (!padsWrap) return;
+    if (padsWrap.parentElement === el.sampleListContainer) return;
+    // запомнить, куда вернуть
+    padsWrapOriginalParent = padsWrap.parentElement;
+    padsWrapOriginalNext = padsWrap.nextSibling;
+    el.sampleListContainer.appendChild(padsWrap);
+}
+
+function returnPadsFromPanel() {
+    const padsWrap = document.querySelector('.pads-wrap');
+    if (!padsWrap) return;
+    if (padsWrap.parentElement !== el.sampleListContainer) return;
+    if (padsWrapOriginalParent) {
+        if (padsWrapOriginalNext) {
+            padsWrapOriginalParent.insertBefore(padsWrap, padsWrapOriginalNext);
+        } else {
+            padsWrapOriginalParent.appendChild(padsWrap);
+        }
+    } else {
+        // fallback: перед первым .controls-row
+        const firstControls = document.querySelector('.controls-row');
+        if (firstControls && firstControls.parentElement) {
+            firstControls.parentElement.insertBefore(padsWrap, firstControls);
+        }
+    }
+    padsWrapOriginalParent = null;
+    padsWrapOriginalNext = null;
+}
 
 export function renderSampleList(filter) {
     filter = filter || '';
@@ -36,6 +70,7 @@ export function toggleSampleList() {
         el.editBtn.classList.remove('active');
         state.selectedPadIndex = null;
         document.querySelectorAll('.pad.selected-pad').forEach(p => p.classList.remove('selected-pad'));
+        movePadsIntoPanel();
         renderSampleList();
         updatePadsDisplay();
         setStatus('selecting', 'SELECT PAD');
@@ -45,13 +80,22 @@ export function toggleSampleList() {
         state.selectedSampleIndex = null;
         state.selectedPadIndex = null;
         document.querySelectorAll('.pad.selected-pad').forEach(p => p.classList.remove('selected-pad'));
+        returnPadsFromPanel();
         updatePadsDisplay();
         setStatus('ready', 'READY');
     }
 }
 
 export function setupSamplesUI() {
-    // Делегирование клика по списку сэмплов (один обработчик на всё время)
+    // Кнопка закрытия панели
+    const closeBtn = document.getElementById('samplePanelClose');
+    if (closeBtn) {
+        closeBtn.addEventListener('click', () => {
+            if (state.sampleSelectMode) toggleSampleList();
+        });
+    }
+
+    // Делегирование клика по списку сэмплов
     el.sampleListEl.addEventListener('click', (e) => {
         const item = e.target.closest('.sample-item');
         if (!item) return;
@@ -73,7 +117,6 @@ export function setupSamplesUI() {
                 alert('Пропущен (слишком большой, > ' + (MAX_FILE_SIZE / 1024 / 1024) + ' МБ): ' + file.name);
                 continue;
             }
-
             try {
                 const arrayBuffer = await file.arrayBuffer();
                 const audioBuffer = await state.audioCtx.decodeAudioData(arrayBuffer);
@@ -112,30 +155,20 @@ export function setupSamplesUI() {
         if (!confirm('Удалить "' + state.customSamples[ci].name + '"?')) return;
 
         const removedIndex = state.selectedSampleIndex;
-
         await deleteSampleFromDB(state.customSamples[ci].id);
         state.customSamples.splice(ci, 1);
 
-        // Сдвигаем индексы во ВСЕХ банках, а не только в текущем
         for (let p = 0; p < PRESET_COUNT; p++) {
             const layout = state.presets[p].layout;
             for (let i = 0; i < layout.length; i++) {
-                if (layout[i] === removedIndex) {
-                    layout[i] = 0;
-                } else if (layout[i] > removedIndex) {
-                    layout[i] -= 1;
-                }
+                if (layout[i] === removedIndex) layout[i] = 0;
+                else if (layout[i] > removedIndex) layout[i] -= 1;
             }
         }
-        // И в текущем (он мог быть скопирован в presets, но на всякий случай)
         for (let i = 0; i < state.currentLayout.length; i++) {
-            if (state.currentLayout[i] === removedIndex) {
-                state.currentLayout[i] = 0;
-            } else if (state.currentLayout[i] > removedIndex) {
-                state.currentLayout[i] -= 1;
-            }
+            if (state.currentLayout[i] === removedIndex) state.currentLayout[i] = 0;
+            else if (state.currentLayout[i] > removedIndex) state.currentLayout[i] -= 1;
         }
-        // Синхронизируем текущий банк с presets[currentPreset]
         state.presets[state.currentPreset] = {
             layout: [...state.currentLayout],
             pitches: [...state.currentPitches]
@@ -146,7 +179,6 @@ export function setupSamplesUI() {
         renderSampleList(el.sampleSearch.value);
         updatePadsDisplay();
 
-        // Сохраняем все банки, которые могли измениться
         for (let p = 0; p < PRESET_COUNT; p++) {
             try { await saveLayoutToDB(p, state.presets[p].layout, state.presets[p].pitches); } catch(e) {}
         }
