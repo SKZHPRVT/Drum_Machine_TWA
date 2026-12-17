@@ -40,10 +40,40 @@ function setupTWA() {
     if (!t) return;
     t.ready();
     t.expand();
+
+    // Полный экран (Bot API 8.0+): разворачивает на весь экран, если клиент поддерживает
+    try {
+        if (t.requestFullscreen) t.requestFullscreen();
+    } catch(e) {}
+
+    // Отключаем вертикальные свайпы, которые закрывают Mini App.
+    // Критично для драм-машины: нижние пэды + свайп вниз = случайное закрытие.
+    try {
+        if (t.disableVerticalSwipes) t.disableVerticalSwipes();
+    } catch(e) {}
+
+    // Сообщаем Telegram, что вертикальные свайпы не нужны (Bot API 7.7+)
+    try {
+        if (t.isVerticalSwipesEnabled === true && t.disableVerticalSwipes) {
+            t.disableVerticalSwipes();
+        }
+    } catch(e) {}
+
     applyTheme();
+
     if (t.onEvent) {
         t.onEvent('themeChanged', applyTheme);
+        // Пересчёт safe-area при изменении viewport (поворот, клавиатура и т.п.)
+        t.onEvent('viewportChanged', () => {
+            applySafeArea(t);
+            applyTheme();
+        });
+        t.onEvent('safeAreaChanged', () => applySafeArea(t));
+        t.onEvent('contentSafeAreaChanged', () => applySafeArea(t));
     }
+
+    applySafeArea(t);
+
     if (t.BackButton) {
         t.BackButton.onClick(() => {
             if (state.sampleSelectMode) {
@@ -56,6 +86,26 @@ function setupTWA() {
         });
         t.BackButton.show();
     }
+}
+
+function applySafeArea(t) {
+    const root = document.documentElement;
+    try {
+        const sa = t.safeAreaInset;
+        const csa = t.contentSafeAreaInset;
+        if (sa) {
+            root.style.setProperty('--tg-safe-area-inset-top', (sa.top || 0) + 'px');
+            root.style.setProperty('--tg-safe-area-inset-bottom', (sa.bottom || 0) + 'px');
+            root.style.setProperty('--tg-safe-area-inset-left', (sa.left || 0) + 'px');
+            root.style.setProperty('--tg-safe-area-inset-right', (sa.right || 0) + 'px');
+        }
+        if (csa) {
+            root.style.setProperty('--tg-content-safe-area-inset-top', (csa.top || 0) + 'px');
+            root.style.setProperty('--tg-content-safe-area-inset-bottom', (csa.bottom || 0) + 'px');
+            root.style.setProperty('--tg-content-safe-area-inset-left', (csa.left || 0) + 'px');
+            root.style.setProperty('--tg-content-safe-area-inset-right', (csa.right || 0) + 'px');
+        }
+    } catch(e) {}
 }
 
 async function runLayoutMigration() {

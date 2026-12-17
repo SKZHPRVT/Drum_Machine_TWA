@@ -1,11 +1,24 @@
 /* ============ ТЕМА (fallback + Telegram themeParams) ============ */
 :root {
+    /* Telegram themeParams (fallback — тёмная тема) */
     --tg-bg: #1a1a1a;
     --tg-secondary-bg: #2a2a2a;
     --tg-text: #ffffff;
     --tg-hint: #888888;
     --tg-button: #3498db;
     --tg-button-text: #ffffff;
+
+    /* Safe areas: из Telegram WebApp, fallback на env() */
+    --tg-safe-area-top: var(--tg-safe-area-inset-top, env(safe-area-inset-top, 0px));
+    --tg-safe-area-bottom: var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+    --tg-content-safe-area-top: var(--tg-content-safe-area-inset-top, 0px);
+    --tg-content-safe-area-bottom: var(--tg-content-safe-area-inset-bottom, 0px);
+
+    /* Высота viewport (для справки; layout на fixed inset:0) */
+    --tg-viewport-height: 100vh;
+
+    /* Цвет шапки (совпадает с фоном приложения) */
+    --app-header-color: #1a1a1a;
 }
 * {
     margin: 0;
@@ -18,24 +31,7 @@
 }
 
 body {
-    background: #0d0d0d;
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    min-height: 100vh;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    padding: 6px;
-    overflow-y: auto;
-    overflow-x: hidden;
-    touch-action: manipulation;
-}
-
-.container {
-    width: 100%;
-    max-width: 420px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
 }
 
 .header {
@@ -628,5 +624,69 @@ body {
         animation-duration: 0.001ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.001ms !important;
+    }
+}
+
+
+/* ============ FULLSCREEN / TWA LAYOUT ============ */
+html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background-color: var(--tg-bg);
+    color: var(--tg-text);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+
+/* Слой под системной зоной сверху — цвет шапки */
+#header-bg {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: calc(var(--tg-safe-area-top) + var(--tg-content-safe-area-top) + 16px);
+    background-color: var(--app-header-color);
+    z-index: 0;
+    pointer-events: none;
+}
+
+/* Контейнер приложения — на весь экран, не сжимается */
+.container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: calc(var(--tg-safe-area-top) + var(--tg-content-safe-area-top) + 16px);
+    padding-bottom: calc(var(--tg-safe-area-bottom) + var(--tg-content-safe-area-bottom) + 8px);
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+    background-color: transparent;
+    z-index: 1;
+    overflow: hidden;
+}
+
+/* Пэды и панели — без скролла и без выделения */
+.pads-grid, .pad, .header, .controls-row, .preset-bar, .bank-nav, .status-bar {
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+/* Если контент не влезает на маленьких экранах — разрешаем скролл только
+   внутри .container, но не на body. Это на случай 320px ширины. */
+@media (max-height: 600px) {
+    .container {
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
     }
 }
