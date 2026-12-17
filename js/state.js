@@ -45,7 +45,7 @@ export const state = {
     statusTimeout: null,
 
     // Тема
-    theme: 'mpc',              // 'mpc' | 'dark' | 'telegram' | 'custom'
+    theme: 'dark',              // 'mpc' | 'dark' | 'telegram' | 'custom'
     customTheme: null,         // { bg, plate, panel, controlBg, ... , pads: [...] } — если theme === 'custom'
     customPads: null           // 16 hex-цветов (если пользователь перекрасил пэды в рамках любой темы)
 };
