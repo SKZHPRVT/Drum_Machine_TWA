@@ -80,6 +80,7 @@ async function runLayoutMigration() {
 }
 
 async function init() {
+    console.log('BUILD v5');
     setupTWA();
 
     loadThemeFromStorage();
