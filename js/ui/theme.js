@@ -20,17 +20,12 @@ function luminance(hex) {
     const b = parseInt(c.substring(4, 6), 16);
     return 0.299 * r + 0.587 * g + 0.114 * b;
 }
-
-function contrastText(hex) {
-    return luminance(hex) > 128 ? '#000000' : '#ffffff';
-}
-
-function lighten(hex, pct) {
-    return 'color-mix(in srgb, ' + hex + ' ' + pct + '%, white)';
-}
+function contrastText(hex) { return luminance(hex) > 128 ? '#000000' : '#ffffff'; }
 
 export function applyThemeObject(t) {
     if (!t) return;
+    const isOutline = (t.name === 'Outline' || t.padBorder === '#000000');
+
     setVar('--app-bg', t.bg);
     setVar('--plate-bg', t.plate);
     setVar('--panel-bg', t.panel);
@@ -41,20 +36,27 @@ export function applyThemeObject(t) {
     setVar('--accent-text', t.accentText);
     setVar('--pad-border', t.padBorder);
     setVar('--pad-text', t.padText);
-    // Толщина рамки и рамка плиты (для outline — толстые чёрные)
-    if (t.name === 'Outline' || t.padBorder === '#000000') {
-        setVar('--pad-border-w', '4px');
-        setVar('--plate-border', '#000000');
-        setVar('--border-color', '#000000');
-    } else {
-        setVar('--pad-border-w', '2px');
-        setVar('--plate-border', 'transparent');
-        setVar('--border-color', 'var(--control-bg)');
-    }
     setVar('--pad-number', t.padNumber);
     setVar('--app-header-color', t.bg);
 
-    // Пэды: customPads применяем ТОЛЬКО в режиме custom
+    // Рамки
+    if (isOutline) {
+        setVar('--pad-border-w', '4px');
+        setVar('--plate-border', '#000000');
+        setVar('--control-border', '#000000');
+        setVar('--control-border-w', '2px');
+        setVar('--btn-bg', '#ffffff');
+        setVar('--btn-text', '#000000');
+    } else {
+        setVar('--pad-border-w', '2px');
+        setVar('--plate-border', 'transparent');
+        setVar('--control-border', 'transparent');
+        setVar('--control-border-w', '1px');
+        setVar('--btn-bg', t.controlBg);
+        setVar('--btn-text', t.controlText);
+    }
+
+    // Пэды
     const themePads = t.pads || PAD_COLORS;
     const useCustom = (state.theme === 'custom' && state.customPads);
     for (let i = 0; i < 16; i++) {
@@ -64,14 +66,16 @@ export function applyThemeObject(t) {
         } else {
             const pair = themePads[i] || PAD_COLORS[i] || ['#3a3a3a', '#555555'];
             const a = Array.isArray(pair) ? pair[0] : pair;
-            const b = Array.isArray(pair) ? pair[1] : lighten(pair, 60);
+            const b = Array.isArray(pair) ? pair[1] : pair;
             setVar('--pad-' + i + '-a', a);
             setVar('--pad-' + i + '-b', b);
         }
     }
 
-    // Контраст текста для пэдов — по цвету пэда
-    // (оставлено на потом; сейчас --pad-text из темы)
+    // Форма пэдов из темы
+    if (t.padShape) {
+        document.documentElement.style.setProperty('--pad-radius', t.padShape === 'square' ? '4px' : '12px');
+    }
 
     try {
         const meta = document.querySelector('meta[name="theme-color"]');
@@ -89,16 +93,13 @@ export function getEffectiveTheme() {
     return THEMES[state.theme] || THEMES[DEFAULT_THEME_NAME];
 }
 
-export function applyCurrentTheme() {
-    applyThemeObject(getEffectiveTheme());
-}
+export function applyCurrentTheme() { applyThemeObject(getEffectiveTheme()); }
 
 export function loadThemeFromStorage() {
     try {
         const t = localStorage.getItem(THEME_KEY);
-        if (t === 'dark' || t === 'mpc' || t === 'custom') state.theme = t;
+        if (t === 'dark' || t === 'mpc' || t === 'outline' || t === 'custom') state.theme = t;
         else state.theme = DEFAULT_THEME_NAME;
-
         const c = localStorage.getItem(CUSTOM_KEY);
         if (c) state.customTheme = JSON.parse(c);
         const cp = localStorage.getItem(CUSTOM_PADS_KEY);
@@ -106,9 +107,7 @@ export function loadThemeFromStorage() {
             const arr = JSON.parse(cp);
             if (Array.isArray(arr) && arr.length === 16) state.customPads = arr;
         }
-    } catch(e) {
-        state.theme = DEFAULT_THEME_NAME;
-    }
+    } catch(e) { state.theme = DEFAULT_THEME_NAME; }
 }
 
 export function saveThemeToStorage() {
@@ -122,7 +121,7 @@ export function saveThemeToStorage() {
 }
 
 export function setTheme(name) {
-    if (name !== 'dark' && name !== 'mpc') return;
+    if (name !== 'dark' && name !== 'mpc' && name !== 'outline') return;
     state.theme = name;
     saveThemeToStorage();
     applyCurrentTheme();
