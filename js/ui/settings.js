@@ -1,4 +1,4 @@
-// ============ ПАНЕЛЬ НАСТРОЕК ЦВЕТОВ ============
+// ============ ПАНЕЛЬ НАСТРОЕК ============
 import { state } from '../state.js';
 import { el } from '../dom.js';
 import { THEMES, PAD_COLORS } from '../config.js';
@@ -7,12 +7,24 @@ import { setStatus } from './transport.js';
 
 const PAD_SHAPE_KEY = 'drummachine_pad_shape';
 const PADS_SIZE_KEY = 'drummachine_pads_size';
+const PADS_RATIO_KEY = 'drummachine_pads_ratio';
+
+const PAD_SHAPES = [
+    { key: 'round',  label: 'Закруглённые', radius: '12px' },
+    { key: 'soft',   label: 'Скруглённые',  radius: '4px' },
+    { key: 'sharp',  label: 'Квадратные',   radius: '0px' }
+];
 
 const PAD_SIZES = {
-    s:  { label: 'S',  value: 'min(100%, 80vw, 380px)' },
-    m:  { label: 'M',  value: 'min(100%, 92vw, 460px)' },
-    l:  { label: 'L',  value: 'min(100%, 96vw, 540px)' },
-    xl: { label: 'XL', value: 'min(100%, 100vw, 640px)' }
+    s:  { label: 'S',  value: 'min(100%, 78vw, 360px)' },
+    m:  { label: 'M',  value: 'min(100%, 90vw, 460px)' },
+    l:  { label: 'L',  value: 'min(100%, 94vw, 540px)' },
+    xl: { label: 'XL', value: 'min(96vw, 640px)' }
+};
+
+const PAD_RATIOS = {
+    square: { label: 'Квадрат',       value: '1 / 1' },
+    rect:   { label: 'Прямоугольник', value: '4 / 5' }
 };
 
 function luminance(hex) {
@@ -24,10 +36,7 @@ function luminance(hex) {
     const b = parseInt(c.substring(4, 6), 16);
     return 0.299 * r + 0.587 * g + 0.114 * b;
 }
-
-function contrastText(hex) {
-    return luminance(hex) > 128 ? '#000000' : '#ffffff';
-}
+function contrastText(hex) { return luminance(hex) > 128 ? '#000000' : '#ffffff'; }
 
 function toHex(c) {
     if (!c || typeof c !== 'string') return '#000000';
@@ -44,26 +53,26 @@ function defaultPadColor(t) {
     return PAD_COLORS[0][0];
 }
 
-function applyPadShape(shape) {
-    document.documentElement.style.setProperty('--pad-radius', shape === 'square' ? '4px' : '12px');
+function applyPadShape(shapeKey) {
+    const sh = PAD_SHAPES.find(x => x.key === shapeKey) || PAD_SHAPES[0];
+    document.documentElement.style.setProperty('--pad-radius', sh.radius);
 }
-function loadPadShape() {
-    try { return localStorage.getItem(PAD_SHAPE_KEY) || 'round'; } catch(e) { return 'round'; }
-}
-function savePadShape(shape) {
-    try { localStorage.setItem(PAD_SHAPE_KEY, shape); } catch(e) {}
-}
+function loadPadShape() { try { return localStorage.getItem(PAD_SHAPE_KEY) || 'round'; } catch(e) { return 'round'; } }
+function savePadShape(k) { try { localStorage.setItem(PAD_SHAPE_KEY, k); } catch(e) {} }
 
 function applyPadsSize(key) {
     const sz = PAD_SIZES[key] || PAD_SIZES.m;
     document.documentElement.style.setProperty('--pads-size', sz.value);
 }
-function loadPadsSize() {
-    try { return localStorage.getItem(PADS_SIZE_KEY) || 'm'; } catch(e) { return 'm'; }
+function loadPadsSize() { try { return localStorage.getItem(PADS_SIZE_KEY) || 'm'; } catch(e) { return 'm'; } }
+function savePadsSize(k) { try { localStorage.setItem(PADS_SIZE_KEY, k); } catch(e) {} }
+
+function applyPadsRatio(key) {
+    const r = PAD_RATIOS[key] || PAD_RATIOS.square;
+    document.documentElement.style.setProperty('--pads-ratio', r.value);
 }
-function savePadsSize(key) {
-    try { localStorage.setItem(PADS_SIZE_KEY, key); } catch(e) {}
-}
+function loadPadsRatio() { try { return localStorage.getItem(PADS_RATIO_KEY) || 'square'; } catch(e) { return 'square'; } }
+function savePadsRatio(k) { try { localStorage.setItem(PADS_RATIO_KEY, k); } catch(e) {} }
 
 function renderSettingsPanel() {
     const panel = el.settingsPanel;
@@ -72,15 +81,13 @@ function renderSettingsPanel() {
     const t = getEffectiveTheme();
     const bg = toHex(t.bg);
     const plate = toHex(t.plate);
-    const padCol = toHex(
-        (state.customPads && state.customPads[0]) || defaultPadColor(t)
-    );
+    const padCol = toHex((state.customPads && state.customPads[0]) || defaultPadColor(t));
     const padShape = loadPadShape();
     const padsSize = loadPadsSize();
+    const padsRatio = loadPadsRatio();
 
     let html = '';
 
-    // Тема
     html += '<div class="settings-section"><div class="settings-title">Тема</div><div class="theme-chips">';
     Object.keys(THEMES).forEach(name => {
         const active = state.theme === name ? ' active' : '';
@@ -90,13 +97,20 @@ function renderSettingsPanel() {
     html += '<button class="theme-chip' + customActive + '" data-theme="custom">Custom</button>';
     html += '</div></div>';
 
-    // Форма пэдов
     html += '<div class="settings-section"><div class="settings-title">Форма пэдов</div><div class="theme-chips">';
-    html += '<button class="theme-chip' + (padShape === 'round' ? ' active' : '') + '" data-padshape="round">Закруглённые</button>';
-    html += '<button class="theme-chip' + (padShape === 'square' ? ' active' : '') + '" data-padshape="square">Квадратные</button>';
+    PAD_SHAPES.forEach(sh => {
+        const active = padShape === sh.key ? ' active' : '';
+        html += '<button class="theme-chip' + active + '" data-padshape="' + sh.key + '">' + sh.label + '</button>';
+    });
     html += '</div></div>';
 
-    // Размер пэдов
+    html += '<div class="settings-section"><div class="settings-title">Пропорции пэдов</div><div class="theme-chips">';
+    Object.keys(PAD_RATIOS).forEach(key => {
+        const active = padsRatio === key ? ' active' : '';
+        html += '<button class="theme-chip' + active + '" data-padsratio="' + key + '">' + PAD_RATIOS[key].label + '</button>';
+    });
+    html += '</div></div>';
+
     html += '<div class="settings-section"><div class="settings-title">Размер пэдов</div><div class="theme-chips">';
     Object.keys(PAD_SIZES).forEach(key => {
         const active = padsSize === key ? ' active' : '';
@@ -104,22 +118,18 @@ function renderSettingsPanel() {
     });
     html += '</div></div>';
 
-    // Фон приложения
     html += '<div class="settings-section"><div class="settings-title">Фон приложения</div>';
     html += '<label class="color-row"><span>Задник</span><input type="color" id="setBg" value="' + bg + '"></label>';
     html += '</div>';
 
-    // Фон под пэдами
     html += '<div class="settings-section"><div class="settings-title">Фон под пэдами</div>';
     html += '<label class="color-row"><span>Плита</span><input type="color" id="setPlate" value="' + plate + '"></label>';
     html += '</div>';
 
-    // Цвет пэдов
     html += '<div class="settings-section"><div class="settings-title">Цвет пэдов</div>';
     html += '<label class="color-row"><span>Все пэды</span><input type="color" id="setPadColor" value="' + padCol + '"></label>';
     html += '</div>';
 
-    // Кнопки
     html += '<div class="settings-actions">';
     html += '<button class="sample-action-btn" id="settingsApplyBtn">✓ Применить</button>';
     html += '<button class="sample-action-btn delete-btn" id="settingsResetBtn">↺ Сброс</button>';
@@ -127,7 +137,6 @@ function renderSettingsPanel() {
 
     panel.innerHTML = html;
 
-    // Живое превью
     panel.querySelector('#setBg').addEventListener('input', (e) => {
         document.documentElement.style.setProperty('--app-bg', e.target.value);
         document.documentElement.style.setProperty('--app-header-color', e.target.value);
@@ -183,7 +192,6 @@ function renderSettingsPanel() {
         setStatus('ready', 'RESET');
     });
 
-    // Чипы тем
     panel.querySelectorAll('.theme-chip[data-theme]').forEach(btn => {
         btn.addEventListener('click', () => {
             const name = btn.dataset.theme;
@@ -201,7 +209,6 @@ function renderSettingsPanel() {
                 state.theme = name;
                 saveThemeToStorage();
                 applyCurrentTheme();
-                // Если тема задаёт форму пэдов (например, Outline → square)
                 const th = THEMES[name];
                 if (th && th.padShape) {
                     savePadShape(th.padShape);
@@ -213,7 +220,6 @@ function renderSettingsPanel() {
         });
     });
 
-    // Чипы формы пэдов
     panel.querySelectorAll('.theme-chip[data-padshape]').forEach(btn => {
         btn.addEventListener('click', () => {
             const shape = btn.dataset.padshape;
@@ -224,7 +230,16 @@ function renderSettingsPanel() {
         });
     });
 
-    // Чипы размера пэдов
+    panel.querySelectorAll('.theme-chip[data-padsratio]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const key = btn.dataset.padsratio;
+            savePadsRatio(key);
+            applyPadsRatio(key);
+            renderSettingsPanel();
+            setStatus('ready', 'RATIO: ' + key.toUpperCase());
+        });
+    });
+
     panel.querySelectorAll('.theme-chip[data-padssize]').forEach(btn => {
         btn.addEventListener('click', () => {
             const key = btn.dataset.padssize;
@@ -243,6 +258,7 @@ export function toggleSettings() {
         el.settingsBtn.classList.add('active');
         applyPadShape(loadPadShape());
         applyPadsSize(loadPadsSize());
+        applyPadsRatio(loadPadsRatio());
         renderSettingsPanel();
     } else {
         el.settingsPanel.classList.remove('visible');
@@ -255,4 +271,5 @@ export function setupSettingsUI() {
     el.settingsBtn.addEventListener('click', toggleSettings);
     applyPadShape(loadPadShape());
     applyPadsSize(loadPadsSize());
+    applyPadsRatio(loadPadsRatio());
 }

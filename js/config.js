@@ -37,7 +37,6 @@ export const LONG_PRESS_MS = 400;
 export const PRESET_COUNT = 4;
 export const PAD_COUNT = 16;
 
-// ============ ИСХОДНЫЕ ЦВЕТА ПЭДОВ ============
 export const PAD_COLORS = [
     ['#b71c1c', '#f44336'],
     ['#e65100', '#ff9800'],
@@ -115,7 +114,7 @@ export const THEMES = {
         padBorder: '#000000',
         padText: '#000000',
         padNumber: '#000000',
-        padShape: 'square',
+        padShape: 'sharp',
         pads: [
             ['#ffffff', '#ffffff'], ['#ffffff', '#ffffff'],
             ['#ffffff', '#ffffff'], ['#ffffff', '#ffffff'],

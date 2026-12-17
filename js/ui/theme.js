@@ -22,9 +22,17 @@ function luminance(hex) {
 }
 function contrastText(hex) { return luminance(hex) > 128 ? '#000000' : '#ffffff'; }
 
+// shape → border-radius
+function padRadius(shape) {
+    if (shape === 'sharp' || shape === 'square') return '0px';
+    if (shape === 'soft' || shape === 'rounded') return '4px';
+    return '12px'; // round
+}
+
 export function applyThemeObject(t) {
     if (!t) return;
     const isOutline = (t.name === 'Outline' || t.padBorder === '#000000');
+    const isMpc = (t.name === 'MPC 2000XL');
 
     setVar('--app-bg', t.bg);
     setVar('--plate-bg', t.plate);
@@ -39,7 +47,7 @@ export function applyThemeObject(t) {
     setVar('--pad-number', t.padNumber);
     setVar('--app-header-color', t.bg);
 
-    // Рамки
+    // Рамки кнопок и пэдов
     if (isOutline) {
         setVar('--pad-border-w', '4px');
         setVar('--plate-border', '#000000');
@@ -47,7 +55,15 @@ export function applyThemeObject(t) {
         setVar('--control-border-w', '2px');
         setVar('--btn-bg', '#ffffff');
         setVar('--btn-text', '#000000');
+    } else if (isMpc) {
+        setVar('--pad-border-w', '2px');
+        setVar('--plate-border', '#1a1a1a');
+        setVar('--control-border', '#1a1a1a');
+        setVar('--control-border-w', '2px');
+        setVar('--btn-bg', '#e8e4dc');
+        setVar('--btn-text', '#1a1a1a');
     } else {
+        // dark / custom
         setVar('--pad-border-w', '2px');
         setVar('--plate-border', 'transparent');
         setVar('--control-border', 'transparent');
@@ -72,9 +88,9 @@ export function applyThemeObject(t) {
         }
     }
 
-    // Форма пэдов из темы
+    // Форма пэдов из темы (если пользователь не переопределил)
     if (t.padShape) {
-        document.documentElement.style.setProperty('--pad-radius', t.padShape === 'square' ? '4px' : '12px');
+        document.documentElement.style.setProperty('--pad-radius', padRadius(t.padShape));
     }
 
     try {

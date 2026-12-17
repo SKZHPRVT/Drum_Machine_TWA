@@ -133,8 +133,8 @@ html, body {
     flex: 0 0 auto;
     border: 2px solid var(--plate-border);
     width: var(--pads-size, min(100%, 92vw, 460px));
-    max-width: 100%;
-    aspect-ratio: 1 / 1;
+    max-width: calc(100% - 12px);
+    aspect-ratio: var(--pads-ratio, 1 / 1);
     margin: 0 auto;
     padding: 8px;
     background: var(--plate-bg);
