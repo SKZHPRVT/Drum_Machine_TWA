@@ -11,6 +11,20 @@ function getPadAtPoint(x, y) {
     return null;
 }
 
+function hapticDrag() {
+    const t = window.Telegram && window.Telegram.WebApp;
+    if (t && t.HapticFeedback) t.HapticFeedback.impactOccurred('medium');
+    else if (navigator.vibrate) navigator.vibrate(10);
+}
+
+function cancelLongPress() {
+    if (state.longPressTimer) {
+        clearTimeout(state.longPressTimer);
+        state.longPressTimer = null;
+    }
+    state.longPressStart = null;
+}
+
 export function setupTouchHandlers() {
     el.padsGrid.addEventListener('touchstart', function(e) {
         if (state.editMode || state.sampleSelectMode) {
@@ -29,10 +43,11 @@ export function setupTouchHandlers() {
 
             if (state.editMode) {
                 state.dragPadIndex = parseInt(pad.dataset.pad);
+                state.longPressStart = { x: touch.clientX, y: touch.clientY };
                 state.longPressTimer = setTimeout(function() {
                     state.longPressActive = true;
                     pad.classList.add('dragging');
-                    if (navigator.vibrate) navigator.vibrate(10);
+                    hapticDrag();
                 }, LONG_PRESS_MS);
                 return;
             }
@@ -40,9 +55,6 @@ export function setupTouchHandlers() {
         }
 
         e.preventDefault();
-
-        // Будим AudioContext один раз. resumeAudio() идемпотентен.
-        // Вызываем ДО playPad, но не ждём промис — playPad сам разберётся.
         resumeAudio();
 
         for (let i = 0; i < e.changedTouches.length; i++) {
@@ -59,6 +71,17 @@ export function setupTouchHandlers() {
     }, { passive: false });
 
     el.padsGrid.addEventListener('touchmove', function(e) {
+        // Отмена long-press, если палец сдвинулся > 10px до срабатывания
+        if (state.editMode && state.longPressTimer && !state.longPressActive && state.longPressStart) {
+            const t = e.changedTouches[0];
+            const dx = t.clientX - state.longPressStart.x;
+            const dy = t.clientY - state.longPressStart.y;
+            if (Math.hypot(dx, dy) > 10) {
+                cancelLongPress();
+                state.dragPadIndex = null;
+            }
+        }
+
         if (state.editMode && state.longPressActive && state.dragPadIndex !== null) {
             e.preventDefault();
             const touch = e.changedTouches[0];
@@ -72,7 +95,7 @@ export function setupTouchHandlers() {
 
     el.padsGrid.addEventListener('touchend', function(e) {
         if (state.editMode || state.sampleSelectMode) {
-            if (state.longPressTimer) clearTimeout(state.longPressTimer);
+            cancelLongPress();
 
             if (state.longPressActive && state.dragPadIndex !== null) {
                 const touch = e.changedTouches[0];
@@ -104,7 +127,7 @@ export function setupTouchHandlers() {
     });
 
     document.addEventListener('touchcancel', function() {
-        if (state.longPressTimer) clearTimeout(state.longPressTimer);
+        cancelLongPress();
         state.longPressActive = false;
         state.dragPadIndex = null;
         document.querySelectorAll('.pad.dragging, .pad.drag-over').forEach(p => {
@@ -118,11 +141,31 @@ export function setupTouchHandlers() {
         state.activeTouches.clear();
     });
 
-    document.addEventListener('contextmenu', function(e) { e.preventDefault(); });
+    // contextmenu блокируем только на пэдах, чтобы не ломать поле поиска
+    el.padsGrid.addEventListener('contextmenu', function(e) { e.preventDefault(); });
 
-    // Ранний резюм контекста — на ПЕРВОМ touch/click по документу,
-    // до того как пользователь успел тапнуть по пэду.
-    // Это снимает основную часть задержки на iOS/Bluetooth.
+    // Mouse-fallback для десктопа (если нет touch)
+    const hasTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    if (!hasTouch) {
+        el.padsGrid.addEventListener('mousedown', function(e) {
+            if (state.editMode || state.sampleSelectMode) return;
+            const pad = e.target.closest('.pad');
+            if (!pad) return;
+            e.preventDefault();
+            resumeAudio();
+            const idx = parseInt(pad.dataset.pad);
+            pad.classList.add('active');
+            playPad(idx);
+        });
+        el.padsGrid.addEventListener('mouseup', function(e) {
+            const pad = e.target.closest('.pad');
+            if (pad) pad.classList.remove('active');
+        });
+        el.padsGrid.addEventListener('mouseleave', function() {
+            document.querySelectorAll('.pad.active').forEach(p => p.classList.remove('active'));
+        });
+    }
+
     const warmUp = () => {
         resumeAudio();
         document.removeEventListener('touchstart', warmUp);

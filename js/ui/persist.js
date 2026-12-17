@@ -1,13 +1,32 @@
 // ============ ПЕРСИСТЕНТНОСТЬ ПРЕСЕТОВ ============
-// Вынесено из presets.js, чтобы разорвать цикл pads ↔ presets.
 import { state } from '../state.js';
 import { saveLayoutToDB } from '../db.js';
+
+const GLOBAL_PITCH_KEY = 'drummachine_global_pitch';
 
 export async function saveCurrentPreset() {
     state.presets[state.currentPreset] = {
         layout: [...state.currentLayout],
         pitches: [...state.currentPitches]
     };
-    localStorage.setItem('drummachine_presets', JSON.stringify(state.presets));
-    await saveLayoutToDB(state.currentPreset, state.currentLayout, state.currentPitches);
+    try {
+        localStorage.setItem('drummachine_presets', JSON.stringify(state.presets));
+    } catch(e) {}
+    try {
+        localStorage.setItem(GLOBAL_PITCH_KEY, String(state.globalPitchShift));
+    } catch(e) {}
+    try {
+        await saveLayoutToDB(state.currentPreset, state.currentLayout, state.currentPitches);
+    } catch(e) {
+        console.warn('saveLayoutToDB failed', e);
+    }
+}
+
+export function loadGlobalPitchFromStorage() {
+    try {
+        const v = localStorage.getItem(GLOBAL_PITCH_KEY);
+        if (v === null) return;
+        const n = parseInt(v, 10);
+        if (Number.isFinite(n)) state.globalPitchShift = n;
+    } catch(e) {}
 }

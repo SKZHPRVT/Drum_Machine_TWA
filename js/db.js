@@ -4,7 +4,12 @@ import { state } from './state.js';
 
 let db = null;
 
+export function getDB() {
+    return db;
+}
+
 export function openDB() {
+    if (db) return Promise.resolve(db);
     return new Promise((resolve, reject) => {
         const request = indexedDB.open(DB_NAME, DB_VERSION);
         request.onupgradeneeded = (e) => {
@@ -18,85 +23,125 @@ export function openDB() {
         };
         request.onsuccess = (e) => { db = e.target.result; resolve(db); };
         request.onerror = (e) => reject(e.target.error);
+        request.onblocked = () => reject(new Error('IndexedDB blocked'));
     });
 }
 
 export function saveSampleToDB(name, audioBuffer) {
     return new Promise((resolve, reject) => {
+        if (!db) return reject(new Error('DB not opened'));
         const tx = db.transaction('samples', 'readwrite');
         const store = tx.objectStore('samples');
         const channels = [];
         for (let ch = 0; ch < audioBuffer.numberOfChannels; ch++) {
-            channels.push(Array.from(audioBuffer.getChannelData(ch)));
+            // Храним Float32Array напрямую (structured clone), а не Array.from —
+            // это в разы меньше места и быстрее.
+            channels.push(audioBuffer.getChannelData(ch));
         }
-        store.add({
+        const req = store.add({
             name: name,
             sampleRate: audioBuffer.sampleRate,
             length: audioBuffer.length,
             numberOfChannels: audioBuffer.numberOfChannels,
             channels: channels
-        }).onsuccess = (e) => resolve(e.target.result);
+        });
+        req.onsuccess = (e) => resolve(e.target.result);
+        req.onerror = (e) => reject(e.target.error);
+        tx.onerror = (e) => reject(e.target.error);
     });
 }
 
 export function loadAllSamplesFromDB() {
     return new Promise((resolve) => {
+        if (!db) return resolve([]);
         const tx = db.transaction('samples', 'readonly');
-        tx.objectStore('samples').getAll().onsuccess = (e) => {
-            const results = e.target.result;
+        const req = tx.objectStore('samples').getAll();
+        req.onsuccess = (e) => {
+            const results = e.target.result || [];
+            if (!state.audioCtx) {
+                console.warn('loadAllSamplesFromDB: audioCtx not ready, skipping');
+                return resolve([]);
+            }
             const buffers = results.map(item => {
-                if (!state.audioCtx) return null;
                 const buf = state.audioCtx.createBuffer(
                     item.numberOfChannels,
                     item.length,
                     item.sampleRate
                 );
                 for (let ch = 0; ch < item.numberOfChannels; ch++) {
-                    buf.copyToChannel(new Float32Array(item.channels[ch]), ch);
+                    // Совместимость со старым форматом (обычный массив) и новым (Float32Array)
+                    const raw = item.channels[ch];
+                    const data = raw instanceof Float32Array ? raw : new Float32Array(raw);
+                    buf.copyToChannel(data, ch);
                 }
                 return { id: item.id, name: item.name, buffer: buf };
-            }).filter(Boolean);
+            });
             resolve(buffers);
+        };
+        req.onerror = (e) => {
+            console.error('loadAllSamplesFromDB failed', e.target.error);
+            resolve([]);
         };
     });
 }
 
 export function deleteSampleFromDB(id) {
     return new Promise((resolve) => {
+        if (!db) return resolve();
         const tx = db.transaction('samples', 'readwrite');
-        tx.objectStore('samples').delete(id).onsuccess = resolve;
+        const req = tx.objectStore('samples').delete(id);
+        req.onsuccess = () => resolve();
+        req.onerror = () => resolve();
+        tx.onerror = () => resolve();
     });
 }
 
 export function saveLayoutToDB(idx, layout, pitches) {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
+        if (!db) return reject(new Error('DB not opened'));
         const tx = db.transaction('layouts', 'readwrite');
         tx.objectStore('layouts').put({
             presetIndex: idx,
             layout: layout,
             pitches: pitches
         });
-        tx.oncomplete = resolve;
+        tx.oncomplete = () => resolve();
+        tx.onerror = (e) => reject(e.target.error);
     });
 }
 
 export function loadLayoutFromDB(idx) {
     return new Promise((resolve) => {
+        if (!db) return resolve(null);
         const tx = db.transaction('layouts', 'readonly');
         const req = tx.objectStore('layouts').get(idx);
         req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
     });
 }
 
 export function loadAllLayoutsFromDB() {
     return new Promise((resolve) => {
+        if (!db) return resolve({});
         const tx = db.transaction('layouts', 'readonly');
-        tx.objectStore('layouts').getAll().onsuccess = (e) => {
+        const req = tx.objectStore('layouts').getAll();
+        req.onsuccess = (e) => {
             const result = {};
-            e.target.result.forEach(item => {
+            (e.target.result || []).forEach(item => {
                 result[item.presetIndex] = item;
             });
             resolve(result);
         };
+        req.onerror = () => resolve({});
+    });
+}
+
+export function clearLayoutsDB() {
+    return new Promise((resolve) => {
+        if (!db) return resolve();
+        const tx = db.transaction('layouts', 'readwrite');
+        tx.objectStore('layouts').clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
     });
 }

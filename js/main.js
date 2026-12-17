@@ -1,28 +1,68 @@
 // ============ ТОЧКА ВХОДА ============
 import { state } from './state.js';
 import { el } from './dom.js';
-import { BUILTIN_NAMES, DEFAULT_LAYOUT, DEFAULT_PITCHES } from './config.js';
-import { openDB, loadAllSamplesFromDB, loadAllLayoutsFromDB } from './db.js';
+import { BUILTIN_NAMES, DEFAULT_LAYOUT, DEFAULT_PITCHES, PRESET_COUNT } from './config.js';
+import { openDB, loadAllSamplesFromDB, loadAllLayoutsFromDB, clearLayoutsDB } from './db.js';
 import { initAudio, resumeAudio } from './audio/engine.js';
 import { buildSampleList, updatePadsDisplay } from './ui/pads.js';
-import { loadPreset, updatePresetButtons } from './ui/presets.js';
-import { setupSamplesUI } from './ui/samples.js';
+import { updatePresetButtons } from './ui/presets.js';
+import { setupSamplesUI, toggleSampleList } from './ui/samples.js';
 import { setupTransportUI, setStatus } from './ui/transport.js';
 import { setupHeaderUI } from './ui/header.js';
 import { setupTouchHandlers } from './input/touch.js';
+import { loadGlobalPitchFromStorage } from './ui/persist.js';
 
 const LAYOUT_MIGRATION_FLAG = '_layout_v3_migrated';
 
+function tg() {
+    return (window.Telegram && window.Telegram.WebApp) || null;
+}
+
+function applyTheme() {
+    const t = tg();
+    if (!t || !t.themeParams) return;
+    const root = document.documentElement;
+    const p = t.themeParams;
+    if (p.bg_color) root.style.setProperty('--tg-bg', p.bg_color);
+    if (p.secondary_bg_color) root.style.setProperty('--tg-secondary-bg', p.secondary_bg_color);
+    if (p.text_color) root.style.setProperty('--tg-text', p.text_color);
+    if (p.hint_color) root.style.setProperty('--tg-hint', p.hint_color);
+    if (p.button_color) root.style.setProperty('--tg-button', p.button_color);
+    if (p.button_text_color) root.style.setProperty('--tg-button-text', p.button_text_color);
+    try {
+        if (t.setHeaderColor && p.bg_color) t.setHeaderColor(p.bg_color);
+        if (t.setBackgroundColor && p.bg_color) t.setBackgroundColor(p.bg_color);
+    } catch(e) {}
+}
+
+function setupTWA() {
+    const t = tg();
+    if (!t) return;
+    t.ready();
+    t.expand();
+    applyTheme();
+    if (t.onEvent) {
+        t.onEvent('themeChanged', applyTheme);
+    }
+    if (t.BackButton) {
+        t.BackButton.onClick(() => {
+            if (state.sampleSelectMode) {
+                toggleSampleList();
+            } else if (state.editMode) {
+                el.editBtn.click();
+            } else {
+                t.close();
+            }
+        });
+        t.BackButton.show();
+    }
+}
+
 async function runLayoutMigration() {
     if (localStorage.getItem(LAYOUT_MIGRATION_FLAG)) return;
-    // Сбрасываем сохранённые раскладки, чтобы подхватился новый DEFAULT_LAYOUT.
-    // Сэмплы (store 'samples') НЕ трогаем.
     localStorage.removeItem('drummachine_presets');
     try {
-        const database = await openDB();
-        const tx = database.transaction('layouts', 'readwrite');
-        tx.objectStore('layouts').clear();
-        await new Promise(resolve => { tx.oncomplete = resolve; tx.onerror = resolve; });
+        await clearLayoutsDB();
     } catch (e) {
         console.warn('layout migration: clear failed', e);
     }
@@ -31,8 +71,7 @@ async function runLayoutMigration() {
 }
 
 async function init() {
-    const tg = window.Telegram && window.Telegram.WebApp;
-    if (tg) { tg.ready(); tg.expand(); }
+    setupTWA();
 
     await openDB();
     await runLayoutMigration();
@@ -46,7 +85,7 @@ async function init() {
         const saved = localStorage.getItem('drummachine_presets');
         if (saved) {
             const parsed = JSON.parse(saved);
-            for (let i = 0; i < 4; i++) {
+            for (let i = 0; i < PRESET_COUNT; i++) {
                 if (parsed[i]) state.presets[i] = parsed[i];
             }
         }
@@ -54,8 +93,8 @@ async function init() {
 
     const dbLayouts = await loadAllLayoutsFromDB();
     for (const key in dbLayouts) {
-        const idx = parseInt(key);
-        if (dbLayouts[idx]) {
+        const idx = parseInt(key, 10);
+        if (dbLayouts[idx] && idx >= 0 && idx < PRESET_COUNT) {
             state.presets[idx] = {
                 layout: dbLayouts[idx].layout || [...DEFAULT_LAYOUT],
                 pitches: dbLayouts[idx].pitches || [...DEFAULT_PITCHES]
@@ -63,8 +102,11 @@ async function init() {
         }
     }
 
+    state.currentPreset = 0;
     state.currentLayout = [...state.presets[0].layout];
     state.currentPitches = [...state.presets[0].pitches];
+
+    loadGlobalPitchFromStorage();
 
     buildSampleList();
     updatePadsDisplay();
@@ -74,6 +116,12 @@ async function init() {
     updatePresetButtons();
     setStatus('ready');
 
+    // Визуально отразить сохранённый global pitch
+    if (state.globalPitchShift !== 0) {
+        el.globalPitchUpBtn.style.color = state.globalPitchShift > 0 ? '#f1c40f' : '#aaa';
+        el.globalPitchDownBtn.style.color = state.globalPitchShift < 0 ? '#f1c40f' : '#aaa';
+    }
+
     setupSamplesUI();
     setupTransportUI();
     setupHeaderUI();
@@ -82,4 +130,9 @@ async function init() {
     console.log('🥁 Drum Machine ready! ' + state.customSamples.length + ' custom samples loaded.');
 }
 
-init();
+init().catch(err => {
+    console.error('Init failed:', err);
+    try { setStatus('error', 'INIT ERROR'); } catch(e) {}
+    const label = document.getElementById('statusLabel');
+    if (label) label.textContent = 'INIT ERROR: ' + (err && err.message ? err.message : err);
+});

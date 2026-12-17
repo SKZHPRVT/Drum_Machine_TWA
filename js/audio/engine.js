@@ -8,8 +8,6 @@ import {
 
 export function initAudio() {
     if (state.audioCtx) return;
-    // latencyHint: 'interactive' — просим браузер минимальный буфер,
-    // это критично для Bluetooth-наушников и вообще для низкой задержки.
     const Ctx = window.AudioContext || window.webkitAudioContext;
     state.audioCtx = new Ctx({ latencyHint: 'interactive' });
     state.masterGain = state.audioCtx.createGain();
@@ -35,8 +33,6 @@ export function initAudio() {
     state.sampleBuffers[15] = generatePerc(0.1, 1200, 600);
 }
 
-// Будим контекст один раз, на первом user gesture (touch/click).
-// Вызывается из main.js и из touchstart-обработчика.
 export function resumeAudio() {
     if (!state.audioCtx) initAudio();
     if (state.audioCtx.state === 'suspended') {
@@ -45,11 +41,13 @@ export function resumeAudio() {
     return Promise.resolve();
 }
 
-export function playPad(padIndex, time) {
+/**
+ * @param {number} padIndex
+ * @param {number} [time] — если передан, планируем на это время; иначе currentTime
+ * @param {{padPitch?: number, globalPitch?: number}} [opts] — явные питчи (для playback)
+ */
+export function playPad(padIndex, time, opts) {
     if (!state.audioCtx) initAudio();
-    // Не дёргаем resume() в горячем пути: контекст уже разбужен в main.js/touch.js.
-    // Если вдруг он всё ещё suspended (iOS иногда), делаем fire-and-forget resume,
-    // но НЕ ждём его — иначе получим задержку звука.
     if (state.audioCtx.state === 'suspended') {
         state.audioCtx.resume();
     }
@@ -60,8 +58,13 @@ export function playPad(padIndex, time) {
     }
 
     const sampleIndex = state.currentLayout[padIndex];
-    const padPitch = state.currentPitches[padIndex] || 0;
-    const totalPitch = padPitch + state.globalPitchShift;
+    const padPitch = (opts && opts.padPitch !== undefined)
+        ? opts.padPitch
+        : (state.currentPitches[padIndex] || 0);
+    const globalPitch = (opts && opts.globalPitch !== undefined)
+        ? opts.globalPitch
+        : state.globalPitchShift;
+    const totalPitch = padPitch + globalPitch;
 
     let buffer;
     if (sampleIndex >= 16) {
@@ -79,10 +82,6 @@ export function playPad(padIndex, time) {
     source.playbackRate.value = Math.pow(2, totalPitch / 12);
     source.connect(state.masterGain);
 
-    // КЛЮЧЕВОЕ: start(currentTime), а не start(0).
-    // start(0) — это «с момента 0 в контексте», для давно запущенного контекста
-    // это уже прошлое, и браузер играет «как можно скорее», но с задержкой
-    // на планирование. start(currentTime) — «прямо сейчас».
     const when = (typeof time === 'number' && time > 0)
         ? time
         : state.audioCtx.currentTime;
@@ -95,12 +94,14 @@ export function playPad(padIndex, time) {
         }
     };
 
-    if (state.isRecording) {
+    // Запись только для «живых» нажатий, не для playback (playback не пишет в recordedEvents,
+    // т.к. isRecording в этот момент false — но guard не помешает).
+    if (state.isRecording && !(opts && opts.isPlayback)) {
         state.recordedEvents.push({
             padIndex: padIndex,
             sampleIndex: sampleIndex,
             padPitch: padPitch,
-            globalPitchShift: state.globalPitchShift,
+            globalPitchShift: globalPitch,
             time: when - state.recordingStartTime
         });
     }

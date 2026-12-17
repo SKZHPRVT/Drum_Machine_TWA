@@ -6,6 +6,10 @@ import { initAudio, playPad, stopAllSources } from '../audio/engine.js';
 import { registerStopPlayback } from './presets.js';
 
 export function setStatus(mode, label) {
+    if (state.statusTimeout) {
+        clearTimeout(state.statusTimeout);
+        state.statusTimeout = null;
+    }
     el.statusDot.className = 'status-dot ' + mode;
     el.statusLabel.textContent = label || mode.toUpperCase();
 }
@@ -23,12 +27,22 @@ export function stopPlayback() {
         state.playbackTimeout = null;
     }
     stopAllSources();
+
+    if (state.isRecording) {
+        state.isRecording = false;
+        el.recordBtn.classList.remove('recording');
+        el.recordBtn.textContent = '⏺ REC';
+    }
 }
 
 registerStopPlayback(stopPlayback);
 
 export function startPlayback() {
     if (state.recordedEvents.length === 0) return;
+    if (!state.audioCtx) initAudio();
+    if (!state.audioCtx) return;
+
+    stopAllSources();
 
     state.isPlaying = true;
     el.playBtn.disabled = true;
@@ -38,17 +52,16 @@ export function startPlayback() {
     setStatus('playing');
 
     const now = state.audioCtx.currentTime;
-    const savedPitches = [...state.currentPitches];
-    const savedGlobal = state.globalPitchShift;
 
     state.recordedEvents.forEach(function(e) {
-        if (e.padIndex !== undefined) state.currentPitches[e.padIndex] = e.padPitch || 0;
-        state.globalPitchShift = e.globalPitchShift || 0;
-        if (e.padIndex !== undefined) playPad(e.padIndex, now + e.time);
+        if (e.padIndex !== undefined) {
+            playPad(e.padIndex, now + e.time, {
+                padPitch: e.padPitch || 0,
+                globalPitch: e.globalPitchShift || 0,
+                isPlayback: true
+            });
+        }
     });
-
-    for (let i = 0; i < 16; i++) state.currentPitches[i] = savedPitches[i];
-    state.globalPitchShift = savedGlobal;
 
     const lastEventTime = Math.max(...state.recordedEvents.map(e => e.time));
     state.playbackTimeout = setTimeout(stopPlayback, (lastEventTime + 0.5) * 1000);
@@ -107,6 +120,7 @@ export function setupTransportUI() {
     });
 
     const startBPMChange = (delta) => {
+        stopBPMChange();
         state.bpm = Math.max(BPM_MIN, Math.min(BPM_MAX, state.bpm + delta));
         el.bpmValue.textContent = state.bpm;
         bpmInterval = setInterval(() => {
@@ -121,7 +135,9 @@ export function setupTransportUI() {
     el.bpmDown.addEventListener('pointerdown', () => startBPMChange(-1));
     el.bpmDown.addEventListener('pointerup', stopBPMChange);
     el.bpmDown.addEventListener('pointerleave', stopBPMChange);
+    el.bpmDown.addEventListener('pointercancel', stopBPMChange);
     el.bpmUp.addEventListener('pointerdown', () => startBPMChange(1));
     el.bpmUp.addEventListener('pointerup', stopBPMChange);
     el.bpmUp.addEventListener('pointerleave', stopBPMChange);
+    el.bpmUp.addEventListener('pointercancel', stopBPMChange);
 }

@@ -17,20 +17,44 @@ export function updatePresetButtons() {
 }
 
 export async function loadPreset(index) {
-    state.currentPreset = index;
-    const dbData = await loadLayoutFromDB(index);
-    if (dbData && dbData.layout) {
-        state.currentLayout = [...dbData.layout];
-        state.currentPitches = dbData.pitches ? [...dbData.pitches] : [...DEFAULT_PITCHES];
-        state.presets[index] = { layout: [...dbData.layout], pitches: [...state.currentPitches] };
-    } else {
+    if (index === state.currentPreset && state.presets[index]) {
+        // Уже на этом банке — просто обновим UI (на случай если поменяли извне)
         state.currentLayout = [...state.presets[index].layout];
         state.currentPitches = [...state.presets[index].pitches];
+        updatePadsDisplay();
+        updatePresetButtons();
+        return;
     }
-    updatePadsDisplay();
-    updatePresetButtons();
+    if (state.loadingPreset) return;
+    state.loadingPreset = true;
+    try {
+        // Сначала зафиксируем текущий банк, чтобы не потерять изменения
+        state.presets[state.currentPreset] = {
+            layout: [...state.currentLayout],
+            pitches: [...state.currentPitches]
+        };
+        state.currentPreset = index;
+        const dbData = await loadLayoutFromDB(index);
+        if (dbData && dbData.layout) {
+            state.currentLayout = [...dbData.layout];
+            state.currentPitches = dbData.pitches ? [...dbData.pitches] : [...DEFAULT_PITCHES];
+            state.presets[index] = {
+                layout: [...state.currentLayout],
+                pitches: [...state.currentPitches]
+            };
+        } else {
+            state.currentLayout = [...state.presets[index].layout];
+            state.currentPitches = [...state.presets[index].pitches];
+        }
+        state.selectedPadIndex = null;
+        state.selectedSampleIndex = null;
+        document.querySelectorAll('.pad.selected-pad').forEach(p => p.classList.remove('selected-pad'));
+        updatePadsDisplay();
+        updatePresetButtons();
+    } finally {
+        state.loadingPreset = false;
+    }
 }
-
 
 export function resetRecordingOnBankSwitch() {
     state.recordedEvents = [];
@@ -44,7 +68,6 @@ export function resetRecordingOnBankSwitch() {
     }
 }
 
-// будет переопределён из transport.js через регистрацию
 let stopPlaybackExternal = () => {};
 export function registerStopPlayback(fn) {
     stopPlaybackExternal = fn;

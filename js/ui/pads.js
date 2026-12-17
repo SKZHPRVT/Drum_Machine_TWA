@@ -1,7 +1,6 @@
 // ============ РЕНДЕР ПЭДОВ ============
 import { state } from '../state.js';
-import { el } from '../dom.js';
-import { BUILTIN_NAMES, PITCH_MIN, PITCH_MAX } from '../config.js';
+import { BUILTIN_NAMES, PITCH_MIN, PITCH_MAX, PAD_COUNT } from '../config.js';
 import { saveCurrentPreset } from './persist.js';
 
 export function getPadClass(sampleIndex) {
@@ -16,6 +15,7 @@ export function getPadLabel(sampleIndex) {
         return 'CUSTOM';
     }
     if (state.sampleList[sampleIndex]) return state.sampleList[sampleIndex].name;
+    if (BUILTIN_NAMES[sampleIndex]) return BUILTIN_NAMES[sampleIndex];
     return '???';
 }
 
@@ -50,15 +50,24 @@ export function updatePadsDisplay() {
 }
 
 export function updatePadPitchUI() {
-    if (state.selectedPadIndex !== null && state.currentPitches[state.selectedPadIndex] !== undefined) {
+    if (state.selectedPadIndex != null && state.currentPitches[state.selectedPadIndex] !== undefined) {
         const p = state.currentPitches[state.selectedPadIndex];
-        el.padPitchValue.textContent = (p >= 0 ? '+' : '') + p;
+        el_padPitchValue.textContent = (p >= 0 ? '+' : '') + p;
     } else {
-        el.padPitchValue.textContent = '—';
+        el_padPitchValue.textContent = '—';
     }
 }
 
+// Локальная ссылка на DOM-элемент (чтобы не тянуть dom.js ради одного поля;
+// либо можно импортировать el — но dom.js импортирует state, цикла нет).
+import { el } from '../dom.js';
+const el_padPitchValue = el.padPitchValue;
+
 export function swapPads(posA, posB) {
+    if (!Number.isInteger(posA) || !Number.isInteger(posB)) return;
+    if (posA < 0 || posA >= PAD_COUNT || posB < 0 || posB >= PAD_COUNT) return;
+    if (posA === posB) return;
+
     const tempLayout = state.currentLayout[posA];
     state.currentLayout[posA] = state.currentLayout[posB];
     state.currentLayout[posB] = tempLayout;
@@ -72,7 +81,7 @@ export function swapPads(posA, posB) {
 }
 
 export function setPadPitch(padIndex, semitones) {
-    if (padIndex === null || padIndex === undefined) return;
+    if (padIndex == null) return;
     state.currentPitches[padIndex] = Math.max(PITCH_MIN, Math.min(PITCH_MAX, semitones));
     const pad = document.querySelector('.pad[data-pad="' + padIndex + '"]');
     if (pad) updateSinglePad(pad);
@@ -81,12 +90,11 @@ export function setPadPitch(padIndex, semitones) {
 }
 
 export function changeSelectedPadPitch(delta) {
-    if (state.selectedPadIndex === null || state.selectedPadIndex === undefined) return;
+    if (state.selectedPadIndex == null) return;
     const newPitch = state.currentPitches[state.selectedPadIndex] + delta;
     setPadPitch(state.selectedPadIndex, newPitch);
 }
 
-// buildSampleList живёт здесь, потому что зависит от customSamples и BUILTIN_NAMES
 export function buildSampleList() {
     state.sampleList = [];
     for (let i = 0; i < 16; i++) {

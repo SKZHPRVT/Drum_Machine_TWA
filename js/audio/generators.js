@@ -37,12 +37,14 @@ export function generateHH(length, decay, hpf) {
     const numSamples = Math.floor(sampleRate * length);
     const buffer = state.audioCtx.createBuffer(1, numSamples, sampleRate);
     const data = buffer.getChannelData(0);
+    let prevNoise = 0;
     for (let i = 0; i < numSamples; i++) {
         const t = i / sampleRate;
-        const envelope = Math.exp(-t * decay);
-        let s = (Math.random() * 2 - 1);
-        if (i > 0) s = s - data[i - 1] * hpf;
-        data[i] = s * envelope * 0.4;
+        const noise = Math.random() * 2 - 1;
+        // Простой high-pass: разность с предыдущим шумом (до огибающей!)
+        const hp = noise - prevNoise * hpf;
+        prevNoise = noise;
+        data[i] = hp * Math.exp(-t * decay) * 0.4;
     }
     return buffer;
 }
@@ -70,7 +72,11 @@ export function generateClap(length) {
     for (let i = 0; i < numSamples; i++) {
         const t = i / sampleRate;
         const envelope = Math.exp(-t * 25) * 0.7;
-        const secondPeak = (t > 0.02 && t < 0.04 ? 0.35 : 0) * Math.exp(-(t - 0.03) * 40);
+        // Второй "хлопок" на 20–40 мс, затухает от 20 мс, а не растёт
+        let secondPeak = 0;
+        if (t > 0.02 && t < 0.04) {
+            secondPeak = 0.35 * Math.exp(-(t - 0.02) * 40);
+        }
         data[i] = (Math.random() * 2 - 1) * (envelope + secondPeak) * 0.5;
     }
     return buffer;
@@ -109,12 +115,13 @@ export function generateCrash(length) {
     const numSamples = Math.floor(sampleRate * length);
     const buffer = state.audioCtx.createBuffer(1, numSamples, sampleRate);
     const data = buffer.getChannelData(0);
+    let prevNoise = 0;
     for (let i = 0; i < numSamples; i++) {
         const t = i / sampleRate;
-        const envelope = Math.exp(-t * 4);
-        let s = (Math.random() * 2 - 1);
-        if (i > 0) s = s - data[i - 1] * 0.2;
-        data[i] = s * envelope * 0.5;
+        const noise = Math.random() * 2 - 1;
+        const hp = noise - prevNoise * 0.2;
+        prevNoise = noise;
+        data[i] = hp * Math.exp(-t * 4) * 0.5;
     }
     return buffer;
 }
@@ -124,13 +131,15 @@ export function generateRide(length) {
     const numSamples = Math.floor(sampleRate * length);
     const buffer = state.audioCtx.createBuffer(1, numSamples, sampleRate);
     const data = buffer.getChannelData(0);
+    let prevNoise = 0;
     for (let i = 0; i < numSamples; i++) {
         const t = i / sampleRate;
         const envelope = Math.exp(-t * 6);
         const tone = Math.sin(2 * Math.PI * 800 * t) * 0.4;
-        let noise = (Math.random() * 2 - 1);
-        if (i > 0) noise = noise - data[i - 1] * 0.3;
-        data[i] = (tone + noise * 0.6) * envelope * 0.45;
+        const noise = Math.random() * 2 - 1;
+        const hp = noise - prevNoise * 0.3;
+        prevNoise = noise;
+        data[i] = (tone + hp * 0.6) * envelope * 0.45;
     }
     return buffer;
 }

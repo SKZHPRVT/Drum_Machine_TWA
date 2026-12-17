@@ -1,3 +1,12 @@
+/* ============ ТЕМА (fallback + Telegram themeParams) ============ */
+:root {
+    --tg-bg: #1a1a1a;
+    --tg-secondary-bg: #2a2a2a;
+    --tg-text: #ffffff;
+    --tg-hint: #888888;
+    --tg-button: #3498db;
+    --tg-button-text: #ffffff;
+}
 * {
     margin: 0;
     padding: 0;
@@ -611,4 +620,13 @@ body {
 .status-text {
     color: #555;
     text-transform: uppercase;
+}
+
+/* ============ REDUCED MOTION ============ */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+    }
 }

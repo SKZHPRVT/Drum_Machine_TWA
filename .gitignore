@@ -1,0 +1,15 @@
+# Backup / temp
+*.backup
+*.bak
+*.log
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*~
+
+# OS
+Desktop.ini

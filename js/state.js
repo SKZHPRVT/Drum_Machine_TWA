@@ -26,9 +26,11 @@ export const state = {
     editMode: false,
     sampleSelectMode: false,
     currentPreset: 0,
+    loadingPreset: false,
     dragPadIndex: null,
     longPressActive: false,
     longPressTimer: null,
+    longPressStart: null,     // { x, y } — для отмены long-press при сдвиге
 
     // Сэмплы / выбор
     selectedSampleIndex: null,
@@ -48,8 +50,8 @@ export const state = {
     globalPitchShift: 0,
 
     // Мультитач
-    activeTouches: new Map()  // touch.identifier -> padIndex
+    activeTouches: new Map(),  // touch.identifier -> padIndex
 
-    // db ссылка
-    // (хранится в db.js как module-level переменная)
+    // Таймеры/статус
+    statusTimeout: null
 };

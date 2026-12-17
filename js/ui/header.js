@@ -7,14 +7,28 @@ import { loadPreset, saveCurrentPreset, updatePresetButtons, resetRecordingOnBan
 import { toggleSampleList } from './samples.js';
 import { setStatus } from './transport.js';
 
+function tg() {
+    return (window.Telegram && window.Telegram.WebApp) || null;
+}
+
 export function shiftGlobalPitch(semitones) {
     state.globalPitchShift = Math.max(PITCH_MIN, Math.min(PITCH_MAX, state.globalPitchShift + semitones));
     el.globalPitchUpBtn.style.color = state.globalPitchShift > 0 ? '#f1c40f' : '#aaa';
     el.globalPitchDownBtn.style.color = state.globalPitchShift < 0 ? '#f1c40f' : '#aaa';
     setStatus('ready', 'GLOBAL: ' + (state.globalPitchShift >= 0 ? '+' : '') + state.globalPitchShift);
-    setTimeout(() => {
+    if (state.statusTimeout) clearTimeout(state.statusTimeout);
+    state.statusTimeout = setTimeout(() => {
         if (el.statusLabel.textContent.startsWith('GLOBAL')) setStatus('ready', 'READY');
+        state.statusTimeout = null;
     }, 1500);
+}
+
+async function switchBank(newIndex) {
+    const t = tg();
+    if (t && t.HapticFeedback) t.HapticFeedback.selectionChanged();
+    await loadPreset(newIndex);
+    resetRecordingOnBankSwitch();
+    setStatus('ready');
 }
 
 export function setupHeaderUI() {
@@ -36,19 +50,8 @@ export function setupHeaderUI() {
     el.globalPitchUpBtn.addEventListener('click', () => shiftGlobalPitch(1));
     el.globalPitchDownBtn.addEventListener('click', () => shiftGlobalPitch(-1));
 
-    el.bankPrev.addEventListener('click', async () => {
-        const newPreset = (state.currentPreset - 1 + 4) % 4;
-        await loadPreset(newPreset);
-        resetRecordingOnBankSwitch();
-        setStatus('ready');
-    });
-
-    el.bankNext.addEventListener('click', async () => {
-        const newPreset = (state.currentPreset + 1) % 4;
-        await loadPreset(newPreset);
-        resetRecordingOnBankSwitch();
-        setStatus('ready');
-    });
+    el.bankPrev.addEventListener('click', () => switchBank((state.currentPreset - 1 + 4) % 4));
+    el.bankNext.addEventListener('click', () => switchBank((state.currentPreset + 1) % 4));
 
     el.presetBar.addEventListener('click', async (e) => {
         const btn = e.target.closest('.preset-btn');
@@ -58,12 +61,12 @@ export function setupHeaderUI() {
             await saveCurrentPreset();
             btn.style.color = '#2ecc71';
             setTimeout(() => { btn.style.color = '#555'; }, 500);
+            const t = tg();
+            if (t && t.HapticFeedback) t.HapticFeedback.impactOccurred('light');
             return;
         }
 
         const presetIndex = parseInt(btn.dataset.preset);
-        await loadPreset(presetIndex);
-        resetRecordingOnBankSwitch();
-        setStatus('ready');
+        await switchBank(presetIndex);
     });
 }

@@ -1,11 +1,14 @@
 // ============ СПИСОК СЭМПЛОВ / ЗАГРУЗКА / НАЗНАЧЕНИЕ ============
 import { state } from '../state.js';
 import { el } from '../dom.js';
-import { AUDIO_EXTENSIONS } from '../config.js';
-import { saveSampleToDB, deleteSampleFromDB } from '../db.js';
+import { AUDIO_EXTENSIONS, PRESET_COUNT } from '../config.js';
+import { saveSampleToDB, deleteSampleFromDB, saveLayoutToDB } from '../db.js';
 import { buildSampleList, updatePadsDisplay, changeSelectedPadPitch } from './pads.js';
 import { saveCurrentPreset } from './presets.js';
 import { setStatus } from './transport.js';
+
+const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 МБ
+const MAX_SAMPLE_NAME = 32;
 
 export function renderSampleList(filter) {
     filter = filter || '';
@@ -21,13 +24,6 @@ export function renderSampleList(filter) {
         html += '<div class="' + cls + '" data-sample="' + s.index + '">' + s.name + '</div>';
     }
     el.sampleListEl.innerHTML = html;
-
-    el.sampleListEl.querySelectorAll('.sample-item').forEach(item => {
-        item.addEventListener('click', () => {
-            state.selectedSampleIndex = parseInt(item.dataset.sample);
-            renderSampleList(el.sampleSearch.value);
-        });
-    });
 }
 
 export function toggleSampleList() {
@@ -55,6 +51,14 @@ export function toggleSampleList() {
 }
 
 export function setupSamplesUI() {
+    // Делегирование клика по списку сэмплов (один обработчик на всё время)
+    el.sampleListEl.addEventListener('click', (e) => {
+        const item = e.target.closest('.sample-item');
+        if (!item) return;
+        state.selectedSampleIndex = parseInt(item.dataset.sample);
+        renderSampleList(el.sampleSearch.value);
+    });
+
     el.fileInput.addEventListener('change', async function(e) {
         const files = Array.from(e.target.files);
         if (files.length === 0) return;
@@ -65,16 +69,20 @@ export function setupSamplesUI() {
             const ext = file.name.split('.').pop().toLowerCase();
             const isAudio = AUDIO_EXTENSIONS.indexOf(ext) !== -1 || file.type.indexOf('audio/') === 0;
             if (!isAudio) { alert('Пропущен (не аудио): ' + file.name); continue; }
+            if (file.size > MAX_FILE_SIZE) {
+                alert('Пропущен (слишком большой, > ' + (MAX_FILE_SIZE / 1024 / 1024) + ' МБ): ' + file.name);
+                continue;
+            }
 
             try {
                 const arrayBuffer = await file.arrayBuffer();
                 const audioBuffer = await state.audioCtx.decodeAudioData(arrayBuffer);
-                const name = file.name.replace(/\.[^/.]+$/, '').substring(0, 15).toUpperCase();
+                const name = file.name.replace(/\.[^/.]+$/, '').substring(0, MAX_SAMPLE_NAME).toUpperCase();
                 const dbId = await saveSampleToDB(name, audioBuffer);
                 state.customSamples.push({ id: dbId, name: name, buffer: audioBuffer });
             } catch(err) {
                 console.error('Failed to load sample:', file.name, err);
-                alert('Ошибка загрузки: ' + file.name + '\n' + err.message);
+                alert('Ошибка загрузки: ' + file.name + '\n' + (err && err.message ? err.message : err));
             }
         }
 
@@ -86,37 +94,62 @@ export function setupSamplesUI() {
     });
 
     el.assignSampleBtn.addEventListener('click', function() {
-        if (state.selectedSampleIndex === null || state.selectedPadIndex === null) return;
+        if (state.selectedSampleIndex == null || state.selectedPadIndex == null) return;
         state.currentLayout[state.selectedPadIndex] = state.selectedSampleIndex;
         const pad = document.querySelector('.pad.selected-pad');
         if (pad) pad.classList.remove('selected-pad');
         state.selectedSampleIndex = null;
+        state.selectedPadIndex = null;
         updatePadsDisplay();
         saveCurrentPreset();
         renderSampleList(el.sampleSearch.value);
     });
 
     el.deleteSampleBtn.addEventListener('click', async function() {
-        if (state.selectedSampleIndex === null || state.selectedSampleIndex < 16) return;
+        if (state.selectedSampleIndex == null || state.selectedSampleIndex < 16) return;
         const ci = state.selectedSampleIndex - 16;
         if (!state.customSamples[ci]) return;
         if (!confirm('Удалить "' + state.customSamples[ci].name + '"?')) return;
 
+        const removedIndex = state.selectedSampleIndex;
+
         await deleteSampleFromDB(state.customSamples[ci].id);
         state.customSamples.splice(ci, 1);
 
-        for (let i = 0; i < state.currentLayout.length; i++) {
-            if (state.currentLayout[i] === state.selectedSampleIndex) {
-                state.currentLayout[i] = 0;
-            } else if (state.currentLayout[i] > state.selectedSampleIndex) {
-                state.currentLayout[i] = state.currentLayout[i] - 1;
+        // Сдвигаем индексы во ВСЕХ банках, а не только в текущем
+        for (let p = 0; p < PRESET_COUNT; p++) {
+            const layout = state.presets[p].layout;
+            for (let i = 0; i < layout.length; i++) {
+                if (layout[i] === removedIndex) {
+                    layout[i] = 0;
+                } else if (layout[i] > removedIndex) {
+                    layout[i] -= 1;
+                }
             }
         }
+        // И в текущем (он мог быть скопирован в presets, но на всякий случай)
+        for (let i = 0; i < state.currentLayout.length; i++) {
+            if (state.currentLayout[i] === removedIndex) {
+                state.currentLayout[i] = 0;
+            } else if (state.currentLayout[i] > removedIndex) {
+                state.currentLayout[i] -= 1;
+            }
+        }
+        // Синхронизируем текущий банк с presets[currentPreset]
+        state.presets[state.currentPreset] = {
+            layout: [...state.currentLayout],
+            pitches: [...state.currentPitches]
+        };
 
         state.selectedSampleIndex = null;
         buildSampleList();
         renderSampleList(el.sampleSearch.value);
         updatePadsDisplay();
+
+        // Сохраняем все банки, которые могли измениться
+        for (let p = 0; p < PRESET_COUNT; p++) {
+            try { await saveLayoutToDB(p, state.presets[p].layout, state.presets[p].pitches); } catch(e) {}
+        }
         saveCurrentPreset();
     });
 
