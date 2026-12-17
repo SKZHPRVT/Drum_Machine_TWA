@@ -6,6 +6,14 @@ import { applyCurrentTheme, resetCustom, saveThemeToStorage, getEffectiveTheme }
 import { setStatus } from './transport.js';
 
 const PAD_SHAPE_KEY = 'drummachine_pad_shape';
+const PADS_SIZE_KEY = 'drummachine_pads_size';
+
+const PAD_SIZES = {
+    s:  { label: 'S',  value: 'min(100%, 80vw, 380px)' },
+    m:  { label: 'M',  value: 'min(100%, 92vw, 460px)' },
+    l:  { label: 'L',  value: 'min(100%, 96vw, 540px)' },
+    xl: { label: 'XL', value: 'min(100%, 100vw, 640px)' }
+};
 
 function luminance(hex) {
     if (!hex || typeof hex !== 'string') return 0;
@@ -37,17 +45,24 @@ function defaultPadColor(t) {
 }
 
 function applyPadShape(shape) {
-    const root = document.documentElement;
-    root.style.setProperty('--pad-radius', shape === 'square' ? '4px' : '12px');
+    document.documentElement.style.setProperty('--pad-radius', shape === 'square' ? '4px' : '12px');
 }
-
 function loadPadShape() {
-    try { return localStorage.getItem(PAD_SHAPE_KEY) || 'round'; }
-    catch(e) { return 'round'; }
+    try { return localStorage.getItem(PAD_SHAPE_KEY) || 'round'; } catch(e) { return 'round'; }
 }
-
 function savePadShape(shape) {
     try { localStorage.setItem(PAD_SHAPE_KEY, shape); } catch(e) {}
+}
+
+function applyPadsSize(key) {
+    const sz = PAD_SIZES[key] || PAD_SIZES.m;
+    document.documentElement.style.setProperty('--pads-size', sz.value);
+}
+function loadPadsSize() {
+    try { return localStorage.getItem(PADS_SIZE_KEY) || 'm'; } catch(e) { return 'm'; }
+}
+function savePadsSize(key) {
+    try { localStorage.setItem(PADS_SIZE_KEY, key); } catch(e) {}
 }
 
 function renderSettingsPanel() {
@@ -61,6 +76,7 @@ function renderSettingsPanel() {
         (state.customPads && state.customPads[0]) || defaultPadColor(t)
     );
     const padShape = loadPadShape();
+    const padsSize = loadPadsSize();
 
     let html = '';
 
@@ -74,10 +90,18 @@ function renderSettingsPanel() {
     html += '<button class="theme-chip' + customActive + '" data-theme="custom">Custom</button>';
     html += '</div></div>';
 
-    // Форма ПЭДОВ
+    // Форма пэдов
     html += '<div class="settings-section"><div class="settings-title">Форма пэдов</div><div class="theme-chips">';
     html += '<button class="theme-chip' + (padShape === 'round' ? ' active' : '') + '" data-padshape="round">Закруглённые</button>';
     html += '<button class="theme-chip' + (padShape === 'square' ? ' active' : '') + '" data-padshape="square">Квадратные</button>';
+    html += '</div></div>';
+
+    // Размер пэдов
+    html += '<div class="settings-section"><div class="settings-title">Размер пэдов</div><div class="theme-chips">';
+    Object.keys(PAD_SIZES).forEach(key => {
+        const active = padsSize === key ? ' active' : '';
+        html += '<button class="theme-chip' + active + '" data-padssize="' + key + '">' + PAD_SIZES[key].label + '</button>';
+    });
     html += '</div></div>';
 
     // Фон приложения
@@ -90,7 +114,7 @@ function renderSettingsPanel() {
     html += '<label class="color-row"><span>Плита</span><input type="color" id="setPlate" value="' + plate + '"></label>';
     html += '</div>';
 
-    // Цвет пэдов — один пикер
+    // Цвет пэдов
     html += '<div class="settings-section"><div class="settings-title">Цвет пэдов</div>';
     html += '<label class="color-row"><span>Все пэды</span><input type="color" id="setPadColor" value="' + padCol + '"></label>';
     html += '</div>';
@@ -193,6 +217,17 @@ function renderSettingsPanel() {
             setStatus('ready', 'PADS: ' + shape.toUpperCase());
         });
     });
+
+    // Чипы размера пэдов
+    panel.querySelectorAll('.theme-chip[data-padssize]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const key = btn.dataset.padssize;
+            savePadsSize(key);
+            applyPadsSize(key);
+            renderSettingsPanel();
+            setStatus('ready', 'SIZE: ' + key.toUpperCase());
+        });
+    });
 }
 
 export function toggleSettings() {
@@ -201,6 +236,7 @@ export function toggleSettings() {
         el.settingsPanel.classList.add('visible');
         el.settingsBtn.classList.add('active');
         applyPadShape(loadPadShape());
+        applyPadsSize(loadPadsSize());
         renderSettingsPanel();
     } else {
         el.settingsPanel.classList.remove('visible');
@@ -212,4 +248,5 @@ export function setupSettingsUI() {
     if (!el.settingsBtn) return;
     el.settingsBtn.addEventListener('click', toggleSettings);
     applyPadShape(loadPadShape());
+    applyPadsSize(loadPadsSize());
 }
