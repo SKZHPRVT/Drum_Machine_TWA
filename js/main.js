@@ -63,8 +63,6 @@ function applySafeArea(t) {
             root.style.setProperty('--tg-content-safe-area-inset-left', (csa.left || 0) + 'px');
             root.style.setProperty('--tg-content-safe-area-inset-right', (csa.right || 0) + 'px');
         } else {
-            // Fallback: Bot API < 8.0 не отдаёт contentSafeAreaInset.
-            // Шапка Telegram (Назад / ...) занимает ~56px.
             root.style.setProperty('--tg-content-safe-area-inset-top', '56px');
         }
     } catch(e) {}
@@ -82,26 +80,26 @@ async function init() {
 
     loadThemeFromStorage();
     applyCurrentTheme();
-    // Если тема задаёт форму пэдов — применить
-    try {
-        const th = THEMES[state.theme];
-        if (th && th.padShape) {
-            document.documentElement.style.setProperty('--pad-radius', th.padShape === 'square' ? '4px' : '12px');
-        }
-    } catch(e) {}
 
-    // Применить сохранённые размер/форму пэдов (на случай, если настройки ещё не открывались)
+    // Применить сохранённые размер/форму/пропорции пэдов
     try {
         const SIZES = {
-            s:  'min(100%, 80vw, 380px)',
-            m:  'min(100%, 92vw, 460px)',
-            l:  'min(100%, 96vw, 540px)',
-            xl: 'min(100%, 100vw, 640px)'
+            s:  'min(100%, 78vw, 360px)',
+            m:  'min(100%, 90vw, 460px)',
+            l:  'min(100%, 94vw, 540px)',
+            xl: 'min(96vw, 640px)'
         };
         const sz = localStorage.getItem('drummachine_pads_size') || 'm';
         document.documentElement.style.setProperty('--pads-size', SIZES[sz] || SIZES.m);
         const sh = localStorage.getItem('drummachine_pad_shape') || 'round';
-        document.documentElement.style.setProperty('--pad-radius', sh === 'square' ? '4px' : '12px');
+        const radius = sh === 'sharp' ? '0px' : (sh === 'soft' ? '4px' : '12px');
+        document.documentElement.style.setProperty('--pad-radius', radius);
+        const rt = localStorage.getItem('drummachine_pads_ratio') || 'square';
+        document.documentElement.style.setProperty('--pads-ratio', rt === 'rect' ? '4 / 5' : '1 / 1');
+        // Outline всегда sharp
+        if (state.theme === 'outline') {
+            document.documentElement.style.setProperty('--pad-radius', '0px');
+        }
     } catch(e) {}
 
     await openDB();

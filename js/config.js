@@ -58,7 +58,6 @@ export const PAD_COLORS = [
 
 export const PAD_COLORS_BASE = PAD_COLORS.map(p => p[0]);
 
-// ============ ТЕМЫ ============
 export const THEMES = {
     dark: {
         name: 'Dark Neon',

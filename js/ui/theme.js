@@ -22,16 +22,15 @@ function luminance(hex) {
 }
 function contrastText(hex) { return luminance(hex) > 128 ? '#000000' : '#ffffff'; }
 
-// shape → border-radius
 function padRadius(shape) {
     if (shape === 'sharp' || shape === 'square') return '0px';
     if (shape === 'soft' || shape === 'rounded') return '4px';
-    return '12px'; // round
+    return '12px';
 }
 
 export function applyThemeObject(t) {
     if (!t) return;
-    const isOutline = (t.name === 'Outline' || t.padBorder === '#000000');
+    const isOutline = (t.name === 'Outline' || t.padBorder === '#000000' || state.theme === 'outline');
     const isMpc = (t.name === 'MPC 2000XL');
 
     setVar('--app-bg', t.bg);
@@ -47,7 +46,6 @@ export function applyThemeObject(t) {
     setVar('--pad-number', t.padNumber);
     setVar('--app-header-color', t.bg);
 
-    // Рамки кнопок и пэдов
     if (isOutline) {
         setVar('--pad-border-w', '4px');
         setVar('--plate-border', '#000000');
@@ -63,7 +61,6 @@ export function applyThemeObject(t) {
         setVar('--btn-bg', '#e8e4dc');
         setVar('--btn-text', '#1a1a1a');
     } else {
-        // dark / custom
         setVar('--pad-border-w', '2px');
         setVar('--plate-border', 'transparent');
         setVar('--control-border', 'transparent');
@@ -72,7 +69,6 @@ export function applyThemeObject(t) {
         setVar('--btn-text', t.controlText);
     }
 
-    // Пэды
     const themePads = t.pads || PAD_COLORS;
     const useCustom = (state.theme === 'custom' && state.customPads);
     for (let i = 0; i < 16; i++) {
@@ -88,7 +84,6 @@ export function applyThemeObject(t) {
         }
     }
 
-    // Форма пэдов: outline — всегда sharp; иначе из темы
     if (isOutline) {
         document.documentElement.style.setProperty('--pad-radius', '0px');
     } else if (t.padShape) {
