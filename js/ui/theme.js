@@ -11,7 +11,20 @@ function setVar(name, value) {
     document.documentElement.style.setProperty(name, value);
 }
 
-// Осветлённый цвет (для градиента, когда пользователь задал один цвет пэда)
+function luminance(hex) {
+    if (!hex || typeof hex !== 'string') return 0;
+    const c = hex.replace('#', '');
+    if (c.length < 6) return 0;
+    const r = parseInt(c.substring(0, 2), 16);
+    const g = parseInt(c.substring(2, 4), 16);
+    const b = parseInt(c.substring(4, 6), 16);
+    return 0.299 * r + 0.587 * g + 0.114 * b;
+}
+
+function contrastText(hex) {
+    return luminance(hex) > 128 ? '#000000' : '#ffffff';
+}
+
 function lighten(hex, pct) {
     return 'color-mix(in srgb, ' + hex + ' ' + pct + '%, white)';
 }
@@ -31,19 +44,24 @@ export function applyThemeObject(t) {
     setVar('--pad-number', t.padNumber);
     setVar('--app-header-color', t.bg);
 
-    // Пэды: если customPads задан — градиент из custom-цвета,
-    // иначе — из пары темы (или исходной).
+    // Пэды: customPads применяем ТОЛЬКО в режиме custom
     const themePads = t.pads || PAD_COLORS;
+    const useCustom = (state.theme === 'custom' && state.customPads);
     for (let i = 0; i < 16; i++) {
-        if (state.customPads && state.customPads[i]) {
+        if (useCustom && state.customPads[i]) {
             setVar('--pad-' + i + '-a', state.customPads[i]);
             setVar('--pad-' + i + '-b', lighten(state.customPads[i], 60));
         } else {
             const pair = themePads[i] || PAD_COLORS[i] || ['#3a3a3a', '#555555'];
-            setVar('--pad-' + i + '-a', pair[0]);
-            setVar('--pad-' + i + '-b', pair[1]);
+            const a = Array.isArray(pair) ? pair[0] : pair;
+            const b = Array.isArray(pair) ? pair[1] : lighten(pair, 60);
+            setVar('--pad-' + i + '-a', a);
+            setVar('--pad-' + i + '-b', b);
         }
     }
+
+    // Контраст текста для пэдов — по цвету пэда
+    // (оставлено на потом; сейчас --pad-text из темы)
 
     try {
         const meta = document.querySelector('meta[name="theme-color"]');
@@ -68,12 +86,9 @@ export function applyCurrentTheme() {
 export function loadThemeFromStorage() {
     try {
         const t = localStorage.getItem(THEME_KEY);
-        // Разрешены только 'dark', 'mpc', 'custom'
-        if (t === 'dark' || t === 'mpc' || t === 'custom') {
-            state.theme = t;
-        } else {
-            state.theme = DEFAULT_THEME_NAME;
-        }
+        if (t === 'dark' || t === 'mpc' || t === 'custom') state.theme = t;
+        else state.theme = DEFAULT_THEME_NAME;
+
         const c = localStorage.getItem(CUSTOM_KEY);
         if (c) state.customTheme = JSON.parse(c);
         const cp = localStorage.getItem(CUSTOM_PADS_KEY);
