@@ -34,6 +34,8 @@
     --tg-content-safe-area-top: var(--tg-content-safe-area-inset-top, 0px);
     --tg-content-safe-area-bottom: var(--tg-content-safe-area-inset-bottom, 0px);
     --app-header-color: var(--app-bg);
+    --btn-radius: 50%;
+    --btn-radius-pill: 14px;
 }
 
 * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
@@ -73,7 +75,7 @@ html, body {
 .header-btns { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
 
 .icon-btn {
-    width:32px; height:32px; border-radius:50%;
+    width:32px; height:32px; border-radius: var(--btn-radius);
     border:1px solid var(--control-bg);
     background: var(--control-bg); color: var(--control-text);
     font-size:14px; cursor:pointer;
@@ -87,7 +89,7 @@ html, body {
     background: var(--panel-bg); border-radius:16px; padding:4px 10px;
 }
 .bpm-btn {
-    width:24px; height:24px; border-radius:50%; border:none;
+    width:24px; height:24px; border-radius: var(--btn-radius); border:none;
     background: #2a2a2a; color: var(--control-text);
     font-size:16px; cursor:pointer; display:flex; justify-content:center; align-items:center; font-weight:bold;
 }
@@ -97,7 +99,7 @@ html, body {
 /* ============ BANK NAV ============ */
 .bank-nav { display:flex; justify-content:center; align-items:center; gap:12px; padding:0 8px; }
 .bank-arrow {
-    width:34px; height:34px; border-radius:50%; border:none;
+    width:34px; height:34px; border-radius: var(--btn-radius); border:none;
     background: var(--panel-bg); color: var(--control-text);
     font-size:13px; cursor:pointer; display:flex; justify-content:center; align-items:center;
 }
@@ -107,7 +109,7 @@ html, body {
 /* ============ PRESETS ============ */
 .preset-bar { display:flex; justify-content:center; gap:6px; padding:0 8px; }
 .preset-btn {
-    width:36px; height:36px; border-radius:50%;
+    width:36px; height:36px; border-radius: var(--btn-radius);
     border:1px solid var(--control-bg);
     background: var(--control-bg); color: var(--control-text);
     font-size:12px; font-weight:700; cursor:pointer;
@@ -126,7 +128,9 @@ html, body {
     grid-template-columns: repeat(4, 1fr);
     grid-template-rows: repeat(4, 1fr);
     gap: 6px;
-    padding: 0 6px;
+    padding: 8px;
+    background: var(--plate-bg);
+    border-radius: 16px;
     touch-action: none;
 }
 .pad {
@@ -200,7 +204,7 @@ html, body {
 .sample-item:active, .sample-item.selected { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 .sample-actions { display:flex; gap:6px; margin-top:8px; }
 .sample-action-btn {
-    flex:1; padding:8px 10px; border-radius:8px; border:none;
+    flex:1; padding:8px 10px; border-radius: var(--btn-radius-pill); border:none;
     font-size:11px; font-weight:700; cursor:pointer;
     background: var(--accent); color: var(--accent-text);
 }
@@ -228,7 +232,7 @@ html, body {
 }
 .settings-panel .theme-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .settings-panel .theme-chip {
-    padding: 8px 14px; border-radius: 10px;
+    padding: 8px 14px; border-radius: var(--btn-radius-pill);
     border: 1px solid var(--hint); background: var(--app-bg); color: var(--control-text);
     font-size: 12px; font-weight: 700; cursor: pointer;
 }
@@ -267,7 +271,7 @@ html, body {
 .vol-num { color: var(--control-text); font-size:11px; font-weight:700; min-width:24px; text-align:right; }
 
 .btn {
-    padding:10px 14px; border-radius:14px; border:none;
+    padding:10px 14px; border-radius: var(--btn-radius-pill); border:none;
     font-size:12px; font-weight:800; letter-spacing:0.5px; cursor:pointer;
     transition: transform 0.1s, opacity 0.15s;
     background: var(--control-bg); color: var(--control-text);

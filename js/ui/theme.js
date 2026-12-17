@@ -50,7 +50,7 @@ export function applyThemeObject(t) {
     for (let i = 0; i < 16; i++) {
         if (useCustom && state.customPads[i]) {
             setVar('--pad-' + i + '-a', state.customPads[i]);
-            setVar('--pad-' + i + '-b', lighten(state.customPads[i], 60));
+            setVar('--pad-' + i + '-b', state.customPads[i]);
         } else {
             const pair = themePads[i] || PAD_COLORS[i] || ['#3a3a3a', '#555555'];
             const a = Array.isArray(pair) ? pair[0] : pair;

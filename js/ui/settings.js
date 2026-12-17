@@ -5,6 +5,8 @@ import { THEMES, PAD_COLORS } from '../config.js';
 import { applyCurrentTheme, resetCustom, saveThemeToStorage, getEffectiveTheme } from './theme.js';
 import { setStatus } from './transport.js';
 
+const BTN_SHAPE_KEY = 'drummachine_btn_shape';
+
 function luminance(hex) {
     if (!hex || typeof hex !== 'string') return 0;
     const c = hex.replace('#', '');
@@ -27,12 +29,32 @@ function toHex(c) {
     return '#000000';
 }
 
-// Базовый цвет для всех пэдов (для пикера): берём первый пэд темы
 function defaultPadColor(t) {
     const p0 = (t.pads && t.pads[0]);
     if (Array.isArray(p0)) return p0[0];
     if (typeof p0 === 'string') return p0;
     return PAD_COLORS[0][0];
+}
+
+function applyBtnShape(shape) {
+    const root = document.documentElement;
+    if (shape === 'square') {
+        root.style.setProperty('--btn-radius', '6px');
+        root.style.setProperty('--btn-radius-pill', '6px');
+    } else {
+        root.style.setProperty('--btn-radius', '50%');
+        root.style.setProperty('--btn-radius-pill', '14px');
+    }
+}
+
+function loadBtnShape() {
+    try {
+        return localStorage.getItem(BTN_SHAPE_KEY) || 'round';
+    } catch(e) { return 'round'; }
+}
+
+function saveBtnShape(shape) {
+    try { localStorage.setItem(BTN_SHAPE_KEY, shape); } catch(e) {}
 }
 
 function renderSettingsPanel() {
@@ -45,6 +67,7 @@ function renderSettingsPanel() {
     const padCol = toHex(
         (state.customPads && state.customPads[0]) || defaultPadColor(t)
     );
+    const btnShape = loadBtnShape();
 
     let html = '';
 
@@ -56,6 +79,12 @@ function renderSettingsPanel() {
     });
     const customActive = state.theme === 'custom' ? ' active' : '';
     html += '<button class="theme-chip' + customActive + '" data-theme="custom">Custom</button>';
+    html += '</div></div>';
+
+    // Форма кнопок
+    html += '<div class="settings-section"><div class="settings-title">Форма кнопок</div><div class="theme-chips">';
+    html += '<button class="theme-chip' + (btnShape === 'round' ? ' active' : '') + '" data-shape="round">Круглые</button>';
+    html += '<button class="theme-chip' + (btnShape === 'square' ? ' active' : '') + '" data-shape="square">Квадратные</button>';
     html += '</div></div>';
 
     // Фон приложения
@@ -96,10 +125,9 @@ function renderSettingsPanel() {
 
     panel.querySelector('#setPadColor').addEventListener('input', (e) => {
         const val = e.target.value;
-        const light = 'color-mix(in srgb, ' + val + ' 60%, white)';
         for (let i = 0; i < 16; i++) {
             document.documentElement.style.setProperty('--pad-' + i + '-a', val);
-            document.documentElement.style.setProperty('--pad-' + i + '-b', light);
+            document.documentElement.style.setProperty('--pad-' + i + '-b', val);
         }
     });
 
@@ -123,7 +151,7 @@ function renderSettingsPanel() {
             padBorder: 'transparent',
             padText: '#ffffff',
             padNumber: 'rgba(255,255,255,0.7)',
-            pads: pads.map(c => [c, 'color-mix(in srgb, ' + c + ' 60%, white)'])
+            pads: pads.map(c => [c, c])
         };
         state.customPads = pads;
         state.theme = 'custom';
@@ -139,7 +167,7 @@ function renderSettingsPanel() {
     });
 
     // Чипы тем
-    panel.querySelectorAll('.theme-chip').forEach(btn => {
+    panel.querySelectorAll('.theme-chip[data-theme]').forEach(btn => {
         btn.addEventListener('click', () => {
             const name = btn.dataset.theme;
             if (name === 'custom') {
@@ -161,6 +189,17 @@ function renderSettingsPanel() {
             setStatus('ready', 'THEME: ' + name.toUpperCase());
         });
     });
+
+    // Чипы формы кнопок
+    panel.querySelectorAll('.theme-chip[data-shape]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const shape = btn.dataset.shape;
+            saveBtnShape(shape);
+            applyBtnShape(shape);
+            renderSettingsPanel();
+            setStatus('ready', 'SHAPE: ' + shape.toUpperCase());
+        });
+    });
 }
 
 export function toggleSettings() {
@@ -168,6 +207,7 @@ export function toggleSettings() {
     if (state.settingsOpen) {
         el.settingsPanel.classList.add('visible');
         el.settingsBtn.classList.add('active');
+        applyBtnShape(loadBtnShape());
         renderSettingsPanel();
     } else {
         el.settingsPanel.classList.remove('visible');
@@ -178,4 +218,6 @@ export function toggleSettings() {
 export function setupSettingsUI() {
     if (!el.settingsBtn) return;
     el.settingsBtn.addEventListener('click', toggleSettings);
+    // Применить сохранённую форму при старте
+    applyBtnShape(loadBtnShape());
 }
