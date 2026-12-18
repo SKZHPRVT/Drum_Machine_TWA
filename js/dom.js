@@ -16,7 +16,9 @@ export const el = {
     sampleBtn: document.getElementById('sampleBtn'),
     settingsBtn: document.getElementById('settingsBtn'),
     donateBtn: document.getElementById('donateBtn'),
+    infoBtn: document.getElementById('infoBtn'),
     settingsPanel: document.getElementById('settingsPanel'),
+    infoPanel: document.getElementById('infoPanel'),
     sampleListContainer: document.getElementById('sampleListContainer'),
     sampleListEl: document.getElementById('sampleList'),
     sampleSearch: document.getElementById('sampleSearch'),
@@ -32,5 +34,6 @@ export const el = {
     globalPitchDownBtn: document.getElementById('globalPitchDownBtn'),
     padPitchValue: document.getElementById('padPitchValue'),
     padPitchUp: document.getElementById('padPitchUp'),
-    padPitchDown: document.getElementById('padPitchDown')
+    padPitchDown: document.getElementById('padPitchDown'),
+    appFooter: document.getElementById('appFooter')
 };

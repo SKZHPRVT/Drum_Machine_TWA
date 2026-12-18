@@ -1,7 +1,7 @@
 // ============ ТОЧКА ВХОДА ============
 import { state } from './state.js';
 import { el } from './dom.js';
-import { DEFAULT_LAYOUT, DEFAULT_PITCHES, PRESET_COUNT, THEMES } from './config.js';
+import { DEFAULT_LAYOUT, DEFAULT_PITCHES, PRESET_COUNT } from './config.js';
 import { openDB, loadAllSamplesFromDB, loadAllLayoutsFromDB, clearLayoutsDB } from './db.js';
 import { initAudio, resumeAudio } from './audio/engine.js';
 import { buildSampleList, updatePadsDisplay } from './ui/pads.js';
@@ -13,6 +13,7 @@ import { setupTouchHandlers } from './input/touch.js';
 import { loadGlobalPitchFromStorage } from './ui/persist.js';
 import { loadThemeFromStorage, applyCurrentTheme } from './ui/theme.js';
 import { setupSettingsUI, toggleSettings } from './ui/settings.js';
+import { setupInfoUI, toggleInfo } from './ui/info.js';
 
 const LAYOUT_MIGRATION_FLAG = '_layout_v3_migrated';
 
@@ -37,7 +38,8 @@ function setupTWA() {
 
     if (t.BackButton) {
         t.BackButton.onClick(() => {
-            if (state.settingsOpen) toggleSettings();
+            if (state.infoOpen) toggleInfo();
+            else if (state.settingsOpen) toggleSettings();
             else if (state.sampleSelectMode) toggleSampleList();
             else if (state.editMode) el.editBtn.click();
             else t.close();
@@ -81,20 +83,19 @@ async function init() {
     // Нормализация старых ключей
     try {
         const th = localStorage.getItem('drummachine_theme');
-        if (th === null) {
-            localStorage.setItem('drummachine_theme', 'outline');
-        }
+        if (th === null) localStorage.setItem('drummachine_theme', 'outline');
         const ct = localStorage.getItem('drummachine_custom_theme');
         if (ct) {
             const obj = JSON.parse(ct);
             if (obj.padMode === 'multi') obj.padMode = 'dark';
-            if (obj.padMode === 'mono') obj.padMode = 'mono';
             localStorage.setItem('drummachine_custom_theme', JSON.stringify(obj));
         }
     } catch(e) {}
 
     loadThemeFromStorage();
     applyCurrentTheme();
+    document.documentElement.classList.add('theme-ready');
+    setTimeout(() => document.documentElement.classList.add('theme-ready'), 2000);
 
     try {
         const SIZES = {
@@ -113,16 +114,12 @@ async function init() {
         if (state.theme === 'outline') {
             document.documentElement.style.setProperty('--pad-radius', '0px');
         }
-        // Рамка плиты: off → 0px/transparent
         const pb = localStorage.getItem('drummachine_plate_border') || 'on';
         if (pb === 'off') {
             document.documentElement.style.setProperty('--plate-border-w', '0px');
             document.documentElement.style.setProperty('--plate-border', 'transparent');
         }
     } catch(e) {}
-    document.documentElement.classList.add('theme-ready');
-    // fallback: если init() упадёт до конца — всё равно показать
-    setTimeout(() => document.documentElement.classList.add('theme-ready'), 2000);
 
     await openDB();
     await runLayoutMigration();
@@ -168,14 +165,15 @@ async function init() {
     setStatus('ready');
 
     if (state.globalPitchShift !== 0) {
-        el.globalPitchUpBtn.style.color = state.globalPitchShift > 0 ? 'var(--accent)' : 'var(--hint)';
-        el.globalPitchDownBtn.style.color = state.globalPitchShift < 0 ? 'var(--accent)' : 'var(--hint)';
+        el.globalPitchUpBtn.style.color = state.globalPitchShift > 0 ? 'var(--accent)' : '';
+        el.globalPitchDownBtn.style.color = state.globalPitchShift < 0 ? 'var(--accent)' : '';
     }
 
     setupSamplesUI();
     setupTransportUI();
     setupHeaderUI();
     setupSettingsUI();
+    setupInfoUI();
     setupTouchHandlers();
 
     console.log('🥁 Drum Machine ready! ' + state.customSamples.length + ' custom samples loaded.');

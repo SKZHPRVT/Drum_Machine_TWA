@@ -37,7 +37,6 @@ export const LONG_PRESS_MS = 400;
 export const PRESET_COUNT = 4;
 export const PAD_COUNT = 16;
 
-// Исходные разноцветные пэды (Dark Neon)
 export const PAD_COLORS = [
     ['#b71c1c', '#f44336'],
     ['#e65100', '#ff9800'],
@@ -117,6 +116,8 @@ export const THEMES = {
 
 export const DEFAULT_THEME_NAME = 'outline';
 
-// ============ ДОНАТ (Tribute) ============
 export const DONATE_URL_TG = 'https://t.me/tribute/app?startapp=dWMJ';
 export const DONATE_URL_WEB = 'https://web.tribute.tg/d/WMJ';
+
+export const AUTHOR = 'SKZHPRVT';
+export const APP_VERSION = '1.0';

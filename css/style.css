@@ -1,4 +1,4 @@
-/* ============ ТЕМА ============ */
+/* ============ ТЕМА (дефолт — Outline) ============ */
 :root {
     --app-bg: #ffffff;
     --plate-bg: #ffffff;
@@ -50,6 +50,10 @@
 * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
 body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
 
+/* ============ FOUC ============ */
+html { visibility: hidden; background: #ffffff; }
+html.theme-ready { visibility: visible; }
+
 /* ============ FULLSCREEN ============ */
 html, body {
     margin:0; padding:0; height:100%; height:100dvh; width:100%;
@@ -80,32 +84,91 @@ html, body {
 }
 
 /* ============ HEADER ============ */
-.header { display:flex; justify-content:space-between; align-items:center; padding:4px 8px 0; flex-wrap:wrap; gap:4px; }
-.logo { color: var(--accent); font-size:12px; font-weight:900; letter-spacing:3px; text-transform:uppercase; }
-.header-btns { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+.header {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 4px 6px 0;
+    flex-wrap: nowrap;
+    gap: 4px;
+}
+.header-btns {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    flex-wrap: nowrap;
+    justify-content: center;
+}
 
 .icon-btn {
-    width:32px; height:32px; border-radius: var(--btn-radius);
+    width: 28px;
+    height: 28px;
+    flex: 0 0 auto;
+    border-radius: var(--btn-radius);
     border: var(--control-border-w) solid var(--control-border);
-    background: var(--btn-bg); color: var(--btn-text);
-    font-size:14px; cursor:pointer;
-    display:flex; justify-content:center; align-items:center;
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
     transition: all 0.15s;
 }
-.icon-btn:active, .icon-btn.active { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.icon-btn:active, .icon-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-text);
+}
 
 .bpm-compact {
-    display:flex; align-items:center; gap:4px;
-    background: var(--panel-bg); border-radius:16px; padding:4px 10px;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    background: var(--panel-bg);
+    border-radius: 14px;
+    padding: 3px 6px;
+    flex: 0 0 auto;
 }
 .bpm-btn {
-    width:24px; height:24px; border-radius: var(--btn-radius);
+    width: 20px;
+    height: 20px;
+    flex: 0 0 auto;
+    border-radius: var(--btn-radius);
     border: var(--control-border-w) solid var(--control-border);
-    background: var(--btn-bg); color: var(--btn-text);
-    font-size:16px; cursor:pointer; display:flex; justify-content:center; align-items:center; font-weight:bold;
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-weight: bold;
 }
-.bpm-value { color: var(--control-text); font-size:14px; font-weight:700; min-width:36px; text-align:center; }
-.bpm-label { color: var(--hint); font-size:9px; text-transform:uppercase; letter-spacing:1px; }
+.bpm-value {
+    color: var(--control-text);
+    font-size: 13px;
+    font-weight: 700;
+    min-width: 28px;
+    text-align: center;
+    cursor: pointer;
+    transition: color 0.15s, transform 0.1s;
+}
+.bpm-value.metronome-on {
+    color: var(--accent);
+    animation: pulse-metronome 0.6s infinite;
+}
+@keyframes pulse-metronome {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.12); }
+}
+
+@media (max-width: 340px) {
+    .icon-btn { width: 26px; height: 26px; font-size: 11px; }
+    .bpm-btn { width: 18px; height: 18px; font-size: 12px; }
+    .bpm-value { font-size: 12px; min-width: 24px; }
+    .header-btns { gap: 3px; }
+}
 
 /* ============ BANK NAV ============ */
 .bank-nav { display:flex; justify-content:center; align-items:center; gap:12px; padding:0 8px; }
@@ -232,7 +295,6 @@ html, body {
     overflow: hidden;
 }
 .sample-list-container.visible { display: flex; }
-
 .sample-panel-header {
     display: flex; align-items: center; justify-content: space-between;
     padding: 2px 2px 6px; flex: 0 0 auto;
@@ -248,7 +310,6 @@ html, body {
     font-size: 12px; font-weight: 700; cursor: pointer;
     display: flex; justify-content: center; align-items: center;
 }
-
 .sample-search {
     width: 100%; padding: 8px 10px; border-radius: 8px;
     border: var(--control-border-w) solid var(--control-border);
@@ -344,6 +405,75 @@ html, body {
     flex: 0 0 auto; background: #e74c3c; color: #fff;
 }
 
+/* ============ INFO PANEL ============ */
+.info-panel {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: var(--panel-bg);
+    z-index: 55;
+    padding-left: 16px;
+    padding-right: 16px;
+    padding-top: calc(var(--tg-safe-area-top) + var(--tg-content-safe-area-top) + 56px);
+    padding-bottom: calc(var(--tg-safe-area-bottom) + var(--tg-content-safe-area-bottom) + 16px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+.info-panel.visible { display: block; }
+.info-panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+}
+.info-panel-title {
+    font-size: 13px; font-weight: 800; letter-spacing: 1px;
+    color: var(--control-text); text-transform: uppercase;
+}
+.info-panel-close {
+    width: 36px; height: 36px; border-radius: 50%;
+    border: var(--control-border-w) solid var(--control-border);
+    background: var(--btn-bg); color: var(--btn-text);
+    font-size: 14px; font-weight: 700; cursor: pointer;
+    display: flex; justify-content: center; align-items: center;
+}
+.info-list { display: flex; flex-direction: column; gap: 10px; }
+.info-row {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--app-bg);
+    border: var(--control-border-w) solid var(--control-border);
+}
+.info-icon {
+    font-size: 18px; line-height: 1; flex: 0 0 auto;
+    width: 28px; text-align: center;
+}
+.info-text { flex: 1 1 auto; }
+.info-row-title {
+    font-size: 12px; font-weight: 800; color: var(--control-text);
+    margin-bottom: 2px;
+}
+.info-row-desc {
+    font-size: 11px; line-height: 1.35; color: var(--hint);
+}
+.info-footer {
+    margin-top: 16px; text-align: center;
+    font-size: 10px; font-weight: 700; letter-spacing: 1px;
+    color: var(--hint); opacity: 0.8;
+}
+
+/* ============ FOOTER ============ */
+.footer {
+    flex: 0 0 auto;
+    text-align: center;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: var(--hint);
+    opacity: 0.7;
+    padding: 2px 0 2px;
+    pointer-events: none;
+}
+
 /* ============ CONTROLS ============ */
 .controls-row { display:flex; gap:6px; padding:0 6px; align-items:center; }
 .controls-row:first-of-type { margin-top: auto; }
@@ -395,31 +525,3 @@ html, body {
         transition-duration: 0.001ms !important;
     }
 }
-
-
-/* ============ METRONOME ============ */
-#bpmValue {
-    cursor: pointer;
-    transition: color 0.15s, transform 0.1s;
-}
-#bpmValue.metronome-on {
-    color: var(--accent);
-    animation: pulse-metronome 0.6s infinite;
-}
-@keyframes pulse-metronome {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.12); }
-}
-
-/* Donate button accent */
-#donateBtn {
-    color: #f5a623;
-}
-#donateBtn:active {
-    background: #f5a623;
-    color: #ffffff;
-}
-
-/* Prevent FOUC until theme applied */
-html { visibility: hidden; background: #ffffff; }
-html.theme-ready { visibility: visible; }

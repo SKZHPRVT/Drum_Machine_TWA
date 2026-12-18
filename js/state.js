@@ -19,6 +19,7 @@ export const state = {
     editMode: false,
     sampleSelectMode: false,
     settingsOpen: false,
+    infoOpen: false,
     currentPreset: 0,
     loadingPreset: false,
     dragPadIndex: null,
@@ -44,14 +45,8 @@ export const state = {
     activeTouches: new Map(),
     statusTimeout: null,
 
-    // Метроном
     metronomeOn: false,
     metronomeTimer: null,
     metronomeNextTime: 0,
-    metronomeBeat: 0,
-
-    // Тема
-    theme: 'dark',              // 'mpc' | 'dark' | 'telegram' | 'custom'
-    customTheme: null,         // { bg, plate, panel, controlBg, ... , pads: [...] } — если theme === 'custom'
-    customPads: null           // 16 hex-цветов (если пользователь перекрасил пэды в рамках любой темы)
+    metronomeBeat: 0
 };
