@@ -35,6 +35,8 @@ export function applyThemeObject(t) {
     const isMpc = (t.name === 'MPC 2000XL');
     const isDark = (t.name === 'Dark Neon');
 
+    document.documentElement.classList.toggle('theme-outline', isOutline);
+
     setVar('--app-bg', t.bg);
     setVar('--plate-bg', t.plate);
     setVar('--panel-bg', t.panel);
@@ -84,23 +86,29 @@ export function applyThemeObject(t) {
     const padMode = t.padMode || 'multi';
     const themePads = t.pads || PAD_COLORS;
 
-    for (let i = 0; i < 16; i++) {
-        let a, b;
-        if (state.theme === 'custom' && padMode === 'multi') {
-            // Dark Neon в Custom — исходные разноцветные
-            const pair = PAD_COLORS[i] || ['#3a3a3a', '#555555'];
-            a = pair[0]; b = pair[1];
-        } else if (state.theme === 'custom' && padMode === 'mono') {
-            const mono = t.padMonoColor || (state.customPads && state.customPads[0]) || '#3a3a3a';
-            a = mono; b = mono;
-        } else {
-            // Outline / MPC / Dark Neon — цвета из темы (у Outline — белые)
-            const pair = themePads[i] || PAD_COLORS[i] || ['#3a3a3a', '#555555'];
-            a = Array.isArray(pair) ? pair[0] : pair;
-            b = Array.isArray(pair) ? pair[1] : pair;
+    if (isOutline) {
+        // Outline — всегда белые пэды
+        for (let i = 0; i < 16; i++) {
+            setVar('--pad-' + i + '-a', '#ffffff');
+            setVar('--pad-' + i + '-b', '#ffffff');
         }
-        setVar('--pad-' + i + '-a', a);
-        setVar('--pad-' + i + '-b', b);
+    } else {
+        for (let i = 0; i < 16; i++) {
+            let a, b;
+            if (state.theme === 'custom' && padMode === 'multi') {
+                const pair = PAD_COLORS[i] || ['#3a3a3a', '#555555'];
+                a = pair[0]; b = pair[1];
+            } else if (state.theme === 'custom' && padMode === 'mono') {
+                const mono = t.padMonoColor || (state.customPads && state.customPads[0]) || '#3a3a3a';
+                a = mono; b = mono;
+            } else {
+                const pair = themePads[i] || PAD_COLORS[i] || ['#3a3a3a', '#555555'];
+                a = Array.isArray(pair) ? pair[0] : pair;
+                b = Array.isArray(pair) ? pair[1] : pair;
+            }
+            setVar('--pad-' + i + '-a', a);
+            setVar('--pad-' + i + '-b', b);
+        }
     }
 
     if (isOutline) {
@@ -186,6 +194,7 @@ export function resetCustom() {
     try {
         localStorage.removeItem(CUSTOM_KEY);
         localStorage.removeItem(CUSTOM_PADS_KEY);
+        localStorage.setItem(THEME_KEY, DEFAULT_THEME_NAME);
     } catch(e) {}
     applyCurrentTheme();
 }

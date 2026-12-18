@@ -173,20 +173,16 @@ function renderSettingsPanel() {
         html += '<button class="theme-chip' + (padMode === 'multi' ? ' active' : '') + '" data-padmode="multi">Dark Neon</button>';
         html += '</div>';
         if (padMode === 'mono') {
-            html += '<label class="color-row"><span>Цвет заливки</span><span class="color-ring"><input type="color" id="setPadColor" value="' + padCol + '"></span></label>';
+            html += '<label class="color-row"><span>Цвет заливки пэдов</span><span class="color-ring"><input type="color" id="setPadColor" value="' + padCol + '"></span></label>';
         }
         html += '</div>';
     }
 
-    // Кнопки
+    // Кнопки — только в Custom
     if (isCustom) {
         html += '<div class="settings-actions">';
         html += '<button class="sample-action-btn" id="settingsApplyBtn">✓ Применить</button>';
         html += '<button class="sample-action-btn delete-btn" id="settingsResetBtn">↺ Сброс</button>';
-        html += '</div>';
-    } else {
-        html += '<div class="settings-actions">';
-        html += '<button class="sample-action-btn" id="settingsToCustomBtn">✎ Настроить Custom</button>';
         html += '</div>';
     }
 
@@ -224,7 +220,7 @@ function renderSettingsPanel() {
         });
     }
 
-    // Применить
+    // Применить (только Custom)
     const applyBtn = panel.querySelector('#settingsApplyBtn');
     if (applyBtn) {
         applyBtn.addEventListener('click', () => {
@@ -274,26 +270,6 @@ function renderSettingsPanel() {
             resetCustom();
             renderSettingsPanel();
             setStatus('ready', 'RESET');
-        });
-    }
-
-    const toCustomBtn = panel.querySelector('#settingsToCustomBtn');
-    if (toCustomBtn) {
-        toCustomBtn.addEventListener('click', () => {
-            const base = getEffectiveTheme();
-            state.customTheme = JSON.parse(JSON.stringify(base));
-            state.customTheme.name = 'Custom';
-            state.customTheme.padMode = 'mono';
-            state.customTheme.padMonoColor = defaultPadColor(base);
-            state.customTheme.pads = (base.pads || PAD_COLORS).map(p => Array.isArray(p) ? p : [p, p]);
-            state.customTheme.controlBorder = luminance(base.bg) > 135 ? '#1a1a1a' : '#ffffff';
-            state.customTheme.plateBorder = base.plateBorder || base.padBorder || 'transparent';
-            state.customPads = (base.pads || PAD_COLORS).map(p => Array.isArray(p) ? p[0] : p);
-            state.theme = 'custom';
-            saveThemeToStorage();
-            applyCurrentTheme();
-            renderSettingsPanel();
-            setStatus('ready', 'CUSTOM');
         });
     }
 

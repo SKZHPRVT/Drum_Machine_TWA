@@ -395,3 +395,23 @@ html, body {
         transition-duration: 0.001ms !important;
     }
 }
+
+/* ============ OUTLINE: всегда белые пэды ============ */
+html.theme-outline .pad-0,
+html.theme-outline .pad-1,
+html.theme-outline .pad-2,
+html.theme-outline .pad-3,
+html.theme-outline .pad-4,
+html.theme-outline .pad-5,
+html.theme-outline .pad-6,
+html.theme-outline .pad-7,
+html.theme-outline .pad-8,
+html.theme-outline .pad-9,
+html.theme-outline .pad-10,
+html.theme-outline .pad-11,
+html.theme-outline .pad-12,
+html.theme-outline .pad-13,
+html.theme-outline .pad-14,
+html.theme-outline .pad-15 {
+    background: #ffffff !important;
+}
