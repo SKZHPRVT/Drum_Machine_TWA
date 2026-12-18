@@ -167,8 +167,26 @@ html, body {
 .pad.dragging { opacity:0.5; transform: scale(0.9); }
 .pad.custom-sample { border-style: dashed; }
 
-.pad .pad-pitch { position:absolute; bottom:4px; right:4px; font-size:8px; color:#fff; opacity:0; }
-.pad .pad-pitch.has-pitch { opacity:1; color:#ffd700; }
+.pad .pad-pitch {
+    position: absolute;
+    bottom: 4px;
+    right: 4px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    border: 1px solid var(--control-border);
+    font-size: 8px;
+    font-weight: 800;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+}
+.pad .pad-pitch.has-pitch { opacity: 1; }
 .pad .custom-indicator { position:absolute; top:4px; left:4px; font-size:8px; color:#fff; opacity:0; }
 .pad.custom-sample .custom-indicator { opacity:1; }
 
