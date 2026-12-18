@@ -4,7 +4,7 @@ import { el } from './dom.js';
 import { DEFAULT_LAYOUT, DEFAULT_PITCHES, PRESET_COUNT } from './config.js';
 import { openDB, loadAllSamplesFromDB, loadAllLayoutsFromDB, clearLayoutsDB } from './db.js';
 import { initAudio, resumeAudio } from './audio/engine.js';
-import { buildSampleList, updatePadsDisplay, loadRetrigFromStorage, setRetrig } from './ui/pads.js';
+import { buildSampleList, updatePadsDisplay, loadRetrigFromStorage } from './ui/pads.js';
 import { updatePresetButtons } from './ui/presets.js';
 import { setupSamplesUI, toggleSampleList } from './ui/samples.js';
 import { setupTransportUI, setStatus } from './ui/transport.js';
@@ -166,8 +166,6 @@ async function init() {
 
     loadGlobalPitchFromStorage();
     loadRetrigFromStorage();
-    setRetrig(state.retrig);
-    setRetrig(state.retrig);
 
     buildSampleList();
     updatePadsDisplay();

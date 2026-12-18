@@ -233,7 +233,7 @@ export function setupSamplesUI() {
         el.retrigChips.querySelectorAll('.retrig-chip').forEach(btn => {
             btn.addEventListener('click', () => {
                 if (state.selectedPadIndex == null) return;
-                setRetrig(state.selectedPadIndex, btn.dataset.retrig);
+                setRetrig(btn.dataset.retrig);
             });
         });
     }

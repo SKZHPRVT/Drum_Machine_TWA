@@ -32,6 +32,36 @@ function retrigStepMs(mode) {
     return (60000 / state.bpm) / mult;
 }
 
+function startRetrig(touchId, idx) {
+    const tick = () => {
+        if (!state.activeTouches.has(touchId)) return;
+        const mode = state.retrig;
+        if (!mode || mode === 'off') return;
+        const step = retrigStepMs(mode);
+        if (step <= 0) return;
+        playPad(idx);
+        const t = setTimeout(tick, step);
+        state.activeTouches.set('retrig-' + touchId, t);
+    };
+    const mode = state.retrig;
+    if (mode && mode !== 'off') {
+        const step = retrigStepMs(mode);
+        if (step > 0) {
+            const t = setTimeout(tick, step);
+            state.activeTouches.set('retrig-' + touchId, t);
+        }
+    }
+}
+
+function stopRetrig(touchId) {
+    const key = 'retrig-' + touchId;
+    const t = state.activeTouches.get(key);
+    if (t) {
+        clearTimeout(t);
+        state.activeTouches.delete(key);
+    }
+}
+
 export function setupTouchHandlers() {
     el.padsGrid.addEventListener('touchstart', function(e) {
         if (state.editMode || state.sampleSelectMode) {
@@ -46,7 +76,6 @@ export function setupTouchHandlers() {
                 state.selectedPadIndex = parseInt(pad.dataset.pad);
                 updatePadsDisplay();
 
-                // long-press → drag
                 state.dragPadIndex = parseInt(pad.dataset.pad);
                 state.longPressStart = { x: touch.clientX, y: touch.clientY };
                 state.longPressTimer = setTimeout(function() {
@@ -82,22 +111,7 @@ export function setupTouchHandlers() {
                 state.activeTouches.set(touch.identifier, idx);
                 pad.classList.add('active');
                 playPad(idx);
-
-                // Retrig
-                const rmode = (state.retrigPads && state.retrigPads[idx]) || 'off';
-                if (rmode !== 'off') {
-                    const step = retrigStepMs(rmode);
-                    if (step > 0) {
-                        const timer = setInterval(() => {
-                            if (state.activeTouches.has(touch.identifier)) {
-                                playPad(idx);
-                            } else {
-                                clearInterval(timer);
-                            }
-                        }, step);
-                        state.activeTouches.set('retrig-' + touch.identifier, timer);
-                    }
-                }
+                startRetrig(touch.identifier, idx);
             }
         }
     }, { passive: false });
@@ -148,11 +162,7 @@ export function setupTouchHandlers() {
 
         for (let i = 0; i < e.changedTouches.length; i++) {
             const touch = e.changedTouches[i];
-            const timer = state.activeTouches.get('retrig-' + touch.identifier);
-            if (timer) {
-                clearInterval(timer);
-                state.activeTouches.delete('retrig-' + touch.identifier);
-            }
+            stopRetrig(touch.identifier);
             if (state.activeTouches.has(touch.identifier)) {
                 const idx = state.activeTouches.get(touch.identifier);
                 state.activeTouches.delete(touch.identifier);
@@ -172,7 +182,7 @@ export function setupTouchHandlers() {
         });
         state.activeTouches.forEach(function(val, key) {
             if (typeof key === 'string' && key.startsWith('retrig-')) {
-                clearInterval(val);
+                clearTimeout(val);
                 return;
             }
             const pad = document.querySelector('.pad[data-pad="' + val + '"]');
