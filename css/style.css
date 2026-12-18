@@ -693,3 +693,7 @@ html, body {
     font-size: 10px;
     cursor: pointer;
 }
+
+.sampler-canvas {
+    touch-action: none;
+}
