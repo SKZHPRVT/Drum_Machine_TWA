@@ -8,7 +8,7 @@ import { setStatus } from './transport.js';
 const PAD_SHAPE_KEY = 'drummachine_pad_shape';
 const PADS_SIZE_KEY = 'drummachine_pads_size';
 const PADS_RATIO_KEY = 'drummachine_pads_ratio';
-const PLATE_BORDER_KEY = 'drummachine_plate_border'; // 'on' | 'off'
+const PLATE_BORDER_KEY = 'drummachine_plate_border';
 
 const PAD_SHAPES = [
     { key: 'round',  label: 'Закруглённые', radius: '12px' },
@@ -81,7 +81,6 @@ function applyPlateBorder(mode) {
         document.documentElement.style.setProperty('--plate-border-w', '0px');
         document.documentElement.style.setProperty('--plate-border', 'transparent');
     } else {
-        // значение --plate-border-w/-border выставит тема; сбрасываем только явный off
         const t = getEffectiveTheme();
         const isOutline = (t.name === 'Outline' || state.theme === 'outline');
         document.documentElement.style.setProperty('--plate-border-w', isOutline ? '3px' : '2px');
@@ -217,7 +216,7 @@ function renderSettingsPanel() {
         }
     });
 
-    // Применить (Custom)
+    // Применить
     const applyBtn = panel.querySelector('#settingsApplyBtn');
     if (applyBtn) {
         applyBtn.addEventListener('click', () => {
@@ -364,7 +363,7 @@ function renderSettingsPanel() {
         });
     });
 
-    // Режим пэдов (моно/разноцвет)
+    // Режим пэдов
     panel.querySelectorAll('.theme-chip[data-padmode]').forEach(btn => {
         btn.addEventListener('click', () => {
             const mode = btn.dataset.padmode;

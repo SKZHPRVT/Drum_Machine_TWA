@@ -121,4 +121,4 @@ export const THEMES = {
     }
 };
 
-export const DEFAULT_THEME_NAME = 'dark';
+export const DEFAULT_THEME_NAME = 'outline';

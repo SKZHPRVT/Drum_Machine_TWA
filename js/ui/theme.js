@@ -21,10 +21,7 @@ function luminance(hex) {
     const b = parseInt(c.substring(4, 6), 16);
     return 0.299 * r + 0.587 * g + 0.114 * b;
 }
-
-function contrastText(hex) {
-    return luminance(hex) > 135 ? '#000000' : '#ffffff';
-}
+function contrastText(hex) { return luminance(hex) > 135 ? '#000000' : '#ffffff'; }
 
 function padRadius(shape) {
     if (shape === 'sharp' || shape === 'square') return '0px';
@@ -74,7 +71,6 @@ export function applyThemeObject(t) {
         setVar('--btn-bg', t.controlBg);
         setVar('--btn-text', t.controlText);
     } else {
-        // Custom / fallback
         const autoBorder = luminance(t.bg) > 135 ? '#1a1a1a' : '#ffffff';
         setVar('--pad-border-w', '2px');
         setVar('--plate-border-w', '2px');
@@ -85,24 +81,27 @@ export function applyThemeObject(t) {
     }
 
     // Пэды
+    const padMode = t.padMode || 'multi';
     const themePads = t.pads || PAD_COLORS;
     const useCustomPads = (state.theme === 'custom' && state.customPads);
-    const padMode = t.padMode || 'multi';
 
     for (let i = 0; i < 16; i++) {
+        let a, b;
         if (useCustomPads && state.customPads[i]) {
-            setVar('--pad-' + i + '-a', state.customPads[i]);
-            setVar('--pad-' + i + '-b', state.customPads[i]);
+            a = state.customPads[i]; b = state.customPads[i];
         } else if (padMode === 'mono' && t.padMonoColor) {
-            setVar('--pad-' + i + '-a', t.padMonoColor);
-            setVar('--pad-' + i + '-b', t.padMonoColor);
+            a = t.padMonoColor; b = t.padMonoColor;
+        } else if (padMode === 'multi') {
+            // Всегда исходные цвета Dark Neon
+            const pair = PAD_COLORS[i] || ['#3a3a3a', '#555555'];
+            a = pair[0]; b = pair[1];
         } else {
             const pair = themePads[i] || PAD_COLORS[i] || ['#3a3a3a', '#555555'];
-            const a = Array.isArray(pair) ? pair[0] : pair;
-            const b = Array.isArray(pair) ? pair[1] : pair;
-            setVar('--pad-' + i + '-a', a);
-            setVar('--pad-' + i + '-b', b);
+            a = Array.isArray(pair) ? pair[0] : pair;
+            b = Array.isArray(pair) ? pair[1] : pair;
         }
+        setVar('--pad-' + i + '-a', a);
+        setVar('--pad-' + i + '-b', b);
     }
 
     if (isOutline) {
@@ -110,6 +109,15 @@ export function applyThemeObject(t) {
     } else if (t.padShape) {
         document.documentElement.style.setProperty('--pad-radius', padRadius(t.padShape));
     }
+
+    // Рамка плиты: если пользователь выключил — перебиваем
+    try {
+        const pb = localStorage.getItem('drummachine_plate_border') || 'on';
+        if (pb === 'off') {
+            document.documentElement.style.setProperty('--plate-border-w', '0px');
+            document.documentElement.style.setProperty('--plate-border', 'transparent');
+        }
+    } catch(e) {}
 
     try {
         const meta = document.querySelector('meta[name="theme-color"]');
