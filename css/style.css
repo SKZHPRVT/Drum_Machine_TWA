@@ -235,7 +235,7 @@ html, body {
 .pad.selected-pad { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--accent); }
 .pad.drag-over { box-shadow: 0 0 0 3px var(--btn-text); }
 .pad.dragging { opacity:0.5; transform: scale(0.9); }
-.pad.custom-sample { border-style: dashed; }
+.pad.custom-sample { border-style: solid; }
 
 .pad .pad-pitch {
     position: absolute;
