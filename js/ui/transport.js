@@ -85,7 +85,7 @@ export function restartMetronomeIfOn() {
 export function stopPlayback() {
     state.isPlaying = false;
     el.playBtn.disabled = false;
-    el.stopBtn.disabled = true;
+    el.stopBtn.disabled = false;
     el.recordBtn.disabled = false;
     el.clearBtn.disabled = false;
     setStatus('ready');
@@ -121,7 +121,12 @@ export function startPlayback() {
 
     const now = state.audioCtx.currentTime;
 
-    state.recordedEvents.forEach(function(e) {
+    const events = state.recordedEvents
+        .filter(e => typeof e.time === 'number' && e.time >= 0)
+        .slice()
+        .sort((a, b) => a.time - b.time);
+
+    events.forEach(function(e) {
         if (e.padIndex !== undefined) {
             playPad(e.padIndex, now + e.time, {
                 padPitch: e.padPitch || 0,
@@ -133,7 +138,9 @@ export function startPlayback() {
         }
     });
 
-    const lastEventTime = Math.max(...state.recordedEvents.map(e => e.time));
+    const lastEventTime = events.length
+        ? Math.max(0, ...events.map(e => e.time))
+        : 0;
     state.playbackTimeout = setTimeout(stopPlayback, (lastEventTime + 0.5) * 1000);
 }
 
@@ -151,7 +158,7 @@ export function setupTransportUI() {
             el.recordBtn.classList.add('recording');
             el.recordBtn.textContent = '⏺ REC ●';
             el.playBtn.disabled = false;
-            el.stopBtn.disabled = true;
+            el.stopBtn.disabled = false;
             setStatus('recording');
             if (state.isPlaying) stopPlayback();
         } else {
@@ -172,18 +179,19 @@ export function setupTransportUI() {
     el.stopBtn.addEventListener('click', () => {
         stopPlayback();
         stopAllSources();
+        stopMetronome();
         if (state.isRecording) {
             state.isRecording = false;
             el.recordBtn.classList.remove('recording');
             el.recordBtn.textContent = '⏺ REC';
         }
-        el.stopBtn.disabled = true;
+        el.stopBtn.disabled = false;
     });
 
     el.clearBtn.addEventListener('click', function() {
         state.recordedEvents = [];
         el.playBtn.disabled = true;
-        el.stopBtn.disabled = true;
+        el.stopBtn.disabled = false;
         if (state.isPlaying) stopPlayback();
         setStatus('ready');
     });

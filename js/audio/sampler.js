@@ -364,10 +364,33 @@ export function closeSampler() {
     pointers.clear();
 }
 
+function reverseSlice() {
+    const buf = getBuffer();
+    if (!buf || !state.audioCtx) return;
+    const startSample = Math.floor(state.samplerStart * buf.sampleRate);
+    const endSample = Math.floor(state.samplerEnd * buf.sampleRate);
+    const length = Math.max(1, endSample - startSample);
+    const newBuf = state.audioCtx.createBuffer(buf.numberOfChannels, length, buf.sampleRate);
+    for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+        const src = buf.getChannelData(ch).subarray(startSample, endSample);
+        const dst = newBuf.getChannelData(ch);
+        for (let i = 0, j = src.length - 1; i < src.length; i++, j--) {
+            dst[i] = src[j];
+        }
+    }
+    state.samplerBuffer = newBuf;
+    state.samplerStart = 0;
+    state.samplerEnd = newBuf.duration;
+    state.samplerZoom = 1;
+    state.samplerOffset = 0;
+    drawWaveform();
+}
+
 export function setupSamplerUI() {
     if (el.samplerCloseBtn) el.samplerCloseBtn.addEventListener('click', closeSampler);
     if (el.samplerPlayBtn) el.samplerPlayBtn.addEventListener('click', playPreview);
     if (el.samplerSaveBtn) el.samplerSaveBtn.addEventListener('click', saveSlice);
+    if (el.samplerReverseBtn) el.samplerReverseBtn.addEventListener('click', reverseSlice);
 
     const zoomBy = (factor) => {
         const oldZoom = state.samplerZoom || 1;

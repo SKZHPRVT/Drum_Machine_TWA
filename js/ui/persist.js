@@ -8,7 +8,8 @@ export async function saveCurrentPreset() {
     state.presets[state.currentPreset] = {
         layout: [...state.currentLayout],
         pitches: [...state.currentPitches],
-        gains: [...(state.currentGains || Array(16).fill(100))]
+        gains: [...(state.currentGains || Array(16).fill(100))],
+        reverse: [...(state.reversePads || Array(16).fill(false))]
     };
     try {
         localStorage.setItem('drummachine_presets', JSON.stringify(state.presets));
@@ -17,7 +18,7 @@ export async function saveCurrentPreset() {
         localStorage.setItem(GLOBAL_PITCH_KEY, String(state.globalPitchShift));
     } catch(e) {}
     try {
-        await saveLayoutToDB(state.currentPreset, state.currentLayout, state.currentPitches, state.currentGains);
+        await saveLayoutToDB(state.currentPreset, state.currentLayout, state.currentPitches, state.currentGains, state.reversePads);
     } catch(e) {
         console.warn('saveLayoutToDB failed', e);
     }

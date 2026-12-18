@@ -2,7 +2,7 @@
 import { state } from '../state.js';
 import { el } from '../dom.js';
 import { AUDIO_EXTENSIONS, PRESET_COUNT } from '../config.js';
-import { saveSampleToDB, deleteSampleFromDB, saveLayoutToDB } from '../db.js';
+import { saveSampleToDB, deleteSampleFromDB, saveLayoutToDB, updateSampleNameInDB } from '../db.js';
 import { buildSampleList, updatePadsDisplay, changeSelectedPadPitch, changeSelectedPadGain, togglePadReverse, setRetrig } from './pads.js';
 import { saveCurrentPreset } from './presets.js';
 import { setStatus } from './transport.js';
@@ -24,14 +24,36 @@ export function renderSampleList(filter) {
         if (s.index === state.selectedSampleIndex) cls += ' selected';
         if (s.type === 'custom') {
             html += '<div class="' + cls + '" data-sample="' + s.index + '">' + s.name +
+                    '<span class="sample-play" data-play="' + s.index + '" title="Прослушать">▶</span>' +
                     '<span class="sample-edit" data-edit="' + s.index + '" title="Редактировать">✂</span>' +
                     '<span class="sample-rename" data-rename="' + s.index + '" title="Переименовать">✎</span>' +
                     '<span class="sample-del" data-del="' + s.index + '" title="Удалить">🗑</span></div>';
         } else {
-            html += '<div class="' + cls + '" data-sample="' + s.index + '">' + s.name + '</div>';
+            html += '<div class="' + cls + '" data-sample="' + s.index + '">' + s.name +
+                    '<span class="sample-play" data-play="' + s.index + '" title="Прослушать">▶</span></div>';
         }
     }
     el.sampleListEl.innerHTML = html;
+}
+
+function playSampleByIndex(idx) {
+    if (idx == null) return;
+    if (!state.audioCtx) return;
+    if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+
+    let buffer = null;
+    if (idx >= 16) {
+        const ci = idx - 16;
+        if (state.customSamples[ci]) buffer = state.customSamples[ci].buffer;
+    } else {
+        buffer = state.sampleBuffers[idx];
+    }
+    if (!buffer) return;
+
+    const src = state.audioCtx.createBufferSource();
+    src.buffer = buffer;
+    src.connect(state.masterGain);
+    src.start();
 }
 
 async function deleteSampleByIndex(idx) {
@@ -80,7 +102,6 @@ export function toggleSampleList() {
         el.sampleListContainer.classList.add('visible');
         el.sampleBtn.classList.add('active');
         state.editMode = false;
-        if (el.editBtn) el.editBtn.classList.remove('active');
         state.selectedPadIndex = null;
         document.querySelectorAll('.pad.selected-pad').forEach(p => p.classList.remove('selected-pad'));
         renderSampleList();
@@ -106,6 +127,12 @@ export function setupSamplesUI() {
     }
 
     el.sampleListEl.addEventListener('click', (e) => {
+        const play = e.target.closest('.sample-play');
+        if (play) {
+            const idx = parseInt(play.dataset.play);
+            playSampleByIndex(idx);
+            return;
+        }
         const edit = e.target.closest('.sample-edit');
         if (edit) {
             const idx = parseInt(edit.dataset.edit);
@@ -126,10 +153,7 @@ export function setupSamplesUI() {
             if (!trimmed) return;
             cs.name = trimmed;
             if (cs.id) {
-                // обновить запись в IndexedDB
-                saveSampleToDB(trimmed, cs.buffer).then(newId => {
-                    // удалить старую? проще — put с тем же id
-                }).catch(()=>{});
+                updateSampleNameInDB(cs.id, trimmed).catch(()=>{});
             }
             buildSampleList();
             renderSampleList(el.sampleSearch.value);

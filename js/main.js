@@ -4,7 +4,7 @@ import { el } from './dom.js';
 import { DEFAULT_LAYOUT, DEFAULT_PITCHES, PRESET_COUNT } from './config.js';
 import { openDB, loadAllSamplesFromDB, loadAllLayoutsFromDB, clearLayoutsDB } from './db.js';
 import { initAudio, resumeAudio } from './audio/engine.js';
-import { buildSampleList, updatePadsDisplay } from './ui/pads.js';
+import { buildSampleList, updatePadsDisplay, loadRetrigFromStorage } from './ui/pads.js';
 import { updatePresetButtons } from './ui/presets.js';
 import { setupSamplesUI, toggleSampleList } from './ui/samples.js';
 import { setupTransportUI, setStatus } from './ui/transport.js';
@@ -156,6 +156,7 @@ async function init() {
     state.currentPitches = [...state.presets[0].pitches];
 
     loadGlobalPitchFromStorage();
+    loadRetrigFromStorage();
 
     buildSampleList();
     updatePadsDisplay();
@@ -180,6 +181,15 @@ async function init() {
 
     console.log('🥁 Drum Machine ready! ' + state.customSamples.length + ' custom samples loaded.');
 }
+
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+        resumeAudio();
+        if (state.audioCtx && state.audioCtx.state === 'suspended') {
+            state.audioCtx.resume();
+        }
+    }
+});
 
 init().catch(err => {
     console.error('Init failed:', err);

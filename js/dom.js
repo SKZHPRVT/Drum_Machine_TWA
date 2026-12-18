@@ -50,5 +50,6 @@ export const el = {
     samplerTimeEnd: document.getElementById('samplerTimeEnd'),
     samplerZoomIn: document.getElementById('samplerZoomIn'),
     samplerZoomOut: document.getElementById('samplerZoomOut'),
-    samplerZoomReset: document.getElementById('samplerZoomReset')
+    samplerZoomReset: document.getElementById('samplerZoomReset'),
+    samplerReverseBtn: document.getElementById('samplerReverseBtn')
 };

@@ -31,7 +31,8 @@ export async function loadPreset(index) {
         state.presets[state.currentPreset] = {
             layout: [...state.currentLayout],
             pitches: [...state.currentPitches],
-            gains: [...(state.currentGains || Array(16).fill(100))]
+            gains: [...(state.currentGains || Array(16).fill(100))],
+            reverse: [...(state.reversePads || Array(16).fill(false))]
         };
         state.currentPreset = index;
         const dbData = await loadLayoutFromDB(index);
@@ -39,10 +40,12 @@ export async function loadPreset(index) {
             state.currentLayout = [...dbData.layout];
             state.currentPitches = dbData.pitches ? [...dbData.pitches] : [...DEFAULT_PITCHES];
             state.currentGains = dbData.gains ? [...dbData.gains] : Array(16).fill(100);
+            state.reversePads = dbData.reverse ? [...dbData.reverse] : Array(16).fill(false);
             state.presets[index] = {
                 layout: [...state.currentLayout],
                 pitches: [...state.currentPitches],
-                gains: [...state.currentGains]
+                gains: [...state.currentGains],
+                reverse: [...state.reversePads]
             };
         } else {
             state.currentLayout = [...state.presets[index].layout];

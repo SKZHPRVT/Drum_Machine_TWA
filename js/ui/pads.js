@@ -4,6 +4,9 @@ import { el } from '../dom.js';
 import { BUILTIN_NAMES, PITCH_MIN, PITCH_MAX, PAD_COUNT } from '../config.js';
 import { saveCurrentPreset } from './persist.js';
 
+const RETRIG_KEY = 'drummachine_retrig';
+const REVERSE_KEY = 'drummachine_reverse';
+
 export function getPadClass(sampleIndex, pos) {
     if (sampleIndex >= 16) return 'pad-' + (pos !== undefined ? pos : 0);
     return 'pad-' + sampleIndex;
@@ -42,8 +45,17 @@ export function updateSinglePad(pad) {
     if (pitch !== 0) pitchEl.classList.add('has-pitch');
     else pitchEl.classList.remove('has-pitch');
 
-    // retrig active
-    if (pad.classList.contains('retrig-active')) pad.classList.add('retrig-active');
+    // retrig badge
+    const retrigEl = pad.querySelector('.pad-retrig');
+    if (retrigEl) {
+        retrigEl.textContent = (state.retrig && state.retrig !== 'off') ? '↻' : '';
+    }
+
+    // reverse badge
+    const revEl = pad.querySelector('.pad-reverse');
+    if (revEl) {
+        revEl.textContent = (state.reversePads && state.reversePads[pos]) ? '⇄' : '';
+    }
 }
 
 export function updatePadsDisplay() {
@@ -133,18 +145,36 @@ export function togglePadReverse(padIndex) {
     if (padIndex == null) return;
     if (!state.reversePads) state.reversePads = Array(16).fill(false);
     state.reversePads[padIndex] = !state.reversePads[padIndex];
+    try { localStorage.setItem(REVERSE_KEY, JSON.stringify(state.reversePads)); } catch(e) {}
+    const pad = document.querySelector('.pad[data-pad="' + padIndex + '"]');
+    if (pad) updateSinglePad(pad);
     updatePadVolumeUI();
     saveCurrentPreset();
 }
 
 export function setRetrig(mode) {
     state.retrig = mode;
+    try { localStorage.setItem(RETRIG_KEY, mode); } catch(e) {}
     if (el.retrigChips) {
         el.retrigChips.querySelectorAll('.retrig-chip').forEach(btn => {
             btn.classList.toggle('active', btn.dataset.retrig === mode);
         });
     }
+    // обновить бейджи на пэдах
+    document.querySelectorAll('.pad').forEach(p => updateSinglePad(p));
     saveCurrentPreset();
+}
+
+export function loadRetrigFromStorage() {
+    try {
+        const v = localStorage.getItem(RETRIG_KEY);
+        if (v) state.retrig = v;
+        const rev = localStorage.getItem(REVERSE_KEY);
+        if (rev) {
+            const arr = JSON.parse(rev);
+            if (Array.isArray(arr) && arr.length === 16) state.reversePads = arr;
+        }
+    } catch(e) {}
 }
 
 export function buildSampleList() {
