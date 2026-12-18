@@ -37,6 +37,7 @@ export const LONG_PRESS_MS = 400;
 export const PRESET_COUNT = 4;
 export const PAD_COUNT = 16;
 
+// Исходные разноцветные пэды (Dark Neon)
 export const PAD_COLORS = [
     ['#b71c1c', '#f44336'],
     ['#e65100', '#ff9800'],
@@ -58,6 +59,8 @@ export const PAD_COLORS = [
 
 export const PAD_COLORS_BASE = PAD_COLORS.map(p => p[0]);
 
+const WHITE_PADS = Array.from({ length: 16 }, () => ['#ffffff', '#ffffff']);
+
 export const THEMES = {
     dark: {
         name: 'Dark Neon',
@@ -78,29 +81,20 @@ export const THEMES = {
     },
     mpc: {
         name: 'MPC 2000XL',
-        bg: '#a8ada9',          // серый корпус
-        plate: '#647c74',       // серо-зелёная подложка под пэдами
+        bg: '#a8ada9',
+        plate: '#647c74',
         panel: '#8d9490',
-        controlBg: '#e3e1d8',   // светло-серые кнопки
+        controlBg: '#e3e1d8',
         controlText: '#1a1a1a',
         hint: '#3d4744',
-        accent: '#c62828',      // красный MPC
+        accent: '#c62828',
         accentText: '#ffffff',
         padBorder: '#1a1a1a',
         plateBorder: '#3f4b47',
         padText: '#d8d8d8',
         padNumber: 'rgba(255,255,255,0.45)',
         padShape: 'round',
-        pads: [
-            ['#4d4d4d', '#363636'], ['#4d4d4d', '#363636'],
-            ['#4d4d4d', '#363636'], ['#4d4d4d', '#363636'],
-            ['#4d4d4d', '#363636'], ['#4d4d4d', '#363636'],
-            ['#4d4d4d', '#363636'], ['#4d4d4d', '#363636'],
-            ['#4d4d4d', '#363636'], ['#4d4d4d', '#363636'],
-            ['#4d4d4d', '#363636'], ['#4d4d4d', '#363636'],
-            ['#4d4d4d', '#363636'], ['#4d4d4d', '#363636'],
-            ['#4d4d4d', '#363636'], ['#4d4d4d', '#363636']
-        ]
+        pads: Array.from({ length: 16 }, () => ['#4d4d4d', '#363636'])
     },
     outline: {
         name: 'Outline',
@@ -117,7 +111,7 @@ export const THEMES = {
         padText: '#000000',
         padNumber: '#000000',
         padShape: 'sharp',
-        pads: Array.from({ length: 16 }, () => ['#ffffff', '#ffffff'])
+        pads: WHITE_PADS
     }
 };
 

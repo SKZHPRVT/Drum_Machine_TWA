@@ -29,9 +29,24 @@ function padRadius(shape) {
     return '12px';
 }
 
+// Возвращает массив 16 пар [a,b] для темы t (учитывает custom)
+function resolvePads(t) {
+    // custom: mono или dark (разноцветные)
+    if (state.theme === 'custom' && state.customTheme) {
+        if (t.padMode === 'dark' || t.padMode === 'multi') {
+            return PAD_COLORS;
+        }
+        // mono
+        const mono = t.padMonoColor || (state.customPads && state.customPads[0]) || '#ffffff';
+        return Array.from({ length: 16 }, () => [mono, mono]);
+    }
+    // не-custom: из темы
+    return t.pads || PAD_COLORS;
+}
+
 export function applyThemeObject(t) {
     if (!t) return;
-    const isOutline = (t.name === 'Outline' || state.theme === 'outline');
+    const isOutline = (t.name === 'Outline' && state.theme === 'outline');
     const isMpc = (t.name === 'MPC 2000XL');
     const isDark = (t.name === 'Dark Neon');
 
@@ -73,6 +88,7 @@ export function applyThemeObject(t) {
         setVar('--btn-bg', t.controlBg);
         setVar('--btn-text', t.controlText);
     } else {
+        // Custom / fallback
         const autoBorder = luminance(t.bg) > 135 ? '#1a1a1a' : '#ffffff';
         setVar('--pad-border-w', '2px');
         setVar('--plate-border-w', '2px');
@@ -82,38 +98,95 @@ export function applyThemeObject(t) {
         setVar('--btn-text', t.controlText || contrastText(t.bg));
     }
 
-    // ---- Пэды ----
-    const padMode = t.padMode || 'multi';
-    const themePads = t.pads || PAD_COLORS;
-    const isCustom = (state.theme === 'custom' || t.name === 'Custom');
-
-    if (isOutline) {
-        for (let i = 0; i < 16; i++) {
-            setVar('--pad-' + i + '-a', '#ffffff');
-            setVar('--pad-' + i + '-b', '#ffffff');
-        }
-    } else if (isCustom && padMode === 'multi') {
-        for (let i = 0; i < 16; i++) {
-            const pair = PAD_COLORS[i] || ['#3a3a3a', '#555555'];
-            setVar('--pad-' + i + '-a', pair[0]);
-            setVar('--pad-' + i + '-b', pair[1]);
-        }
-    } else if (isCustom && padMode === 'mono') {
-        const mono = t.padMonoColor || (state.customPads && state.customPads[0]) || '#3a3a3a';
-        for (let i = 0; i < 16; i++) {
-            setVar('--pad-' + i + '-a', mono);
-            setVar('--pad-' + i + '-b', mono);
-        }
-    } else {
-        for (let i = 0; i < 16; i++) {
-            const pair = themePads[i] || PAD_COLORS[i] || ['#3a3a3a', '#555555'];
-            const a = Array.isArray(pair) ? pair[0] : pair;
-            const b = Array.isArray(pair) ? pair[1] : pair;
-            setVar('--pad-' + i + '-a', a);
-            setVar('--pad-' + i + '-b', b);
-        }
+    // Пэды
+    const pads = resolvePads(t);
+    for (let i = 0; i < 16; i++) {
+        const pair = pads[i] || ['#3a3a3a', '#555555'];
+        const a = Array.isArray(pair) ? pair[0] : pair;
+        const b = Array.isArray(pair) ? pair[1] : pair;
+        setVar('--pad-' + i + '-a', a);
+        setVar('--pad-' + i + '-b', b);
     }
 
-
     if (isOutline) {
-        document
+        document.documentElement.style.setProperty('--pad-radius', '0px');
+    } else if (t.padShape) {
+        document.documentElement.style.setProperty('--pad-radius', padRadius(t.padShape));
+    }
+
+    // Рамка плиты: off → 0px/transparent
+    try {
+        const pb = localStorage.getItem('drummachine_plate_border') || 'on';
+        if (pb === 'off') {
+            document.documentElement.style.setProperty('--plate-border-w', '0px');
+            document.documentElement.style.setProperty('--plate-border', 'transparent');
+        }
+    } catch(e) {}
+
+    try {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', t.bg);
+        const w = (window.Telegram && window.Telegram.WebApp) || null;
+        if (w) {
+            if (w.setHeaderColor) w.setHeaderColor(t.bg);
+            if (w.setBackgroundColor) w.setBackgroundColor(t.bg);
+        }
+    } catch(e) {}
+}
+
+export function getEffectiveTheme() {
+    if (state.theme === 'custom' && state.customTheme) return state.customTheme;
+    return THEMES[state.theme] || THEMES[DEFAULT_THEME_NAME];
+}
+
+export function applyCurrentTheme() {
+    applyThemeObject(getEffectiveTheme());
+}
+
+export function loadThemeFromStorage() {
+    try {
+        const t = localStorage.getItem(THEME_KEY);
+        if (t === 'dark' || t === 'mpc' || t === 'outline' || t === 'custom') state.theme = t;
+        else state.theme = DEFAULT_THEME_NAME;
+
+        const c = localStorage.getItem(CUSTOM_KEY);
+        if (c) state.customTheme = JSON.parse(c);
+
+        const cp = localStorage.getItem(CUSTOM_PADS_KEY);
+        if (cp) {
+            const arr = JSON.parse(cp);
+            if (Array.isArray(arr) && arr.length === 16) state.customPads = arr;
+        }
+    } catch(e) {
+        state.theme = DEFAULT_THEME_NAME;
+    }
+}
+
+export function saveThemeToStorage() {
+    try {
+        localStorage.setItem(THEME_KEY, state.theme);
+        if (state.customTheme) localStorage.setItem(CUSTOM_KEY, JSON.stringify(state.customTheme));
+        else localStorage.removeItem(CUSTOM_KEY);
+        if (state.customPads) localStorage.setItem(CUSTOM_PADS_KEY, JSON.stringify(state.customPads));
+        else localStorage.removeItem(CUSTOM_PADS_KEY);
+    } catch(e) {}
+}
+
+export function setTheme(name) {
+    if (name !== 'dark' && name !== 'mpc' && name !== 'outline' && name !== 'custom') return;
+    state.theme = name;
+    saveThemeToStorage();
+    applyCurrentTheme();
+}
+
+export function resetCustom() {
+    state.customTheme = null;
+    state.customPads = null;
+    state.theme = DEFAULT_THEME_NAME;
+    try {
+        localStorage.removeItem(CUSTOM_KEY);
+        localStorage.removeItem(CUSTOM_PADS_KEY);
+        localStorage.setItem(THEME_KEY, DEFAULT_THEME_NAME);
+    } catch(e) {}
+    applyCurrentTheme();
+}

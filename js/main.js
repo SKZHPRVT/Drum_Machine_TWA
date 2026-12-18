@@ -78,6 +78,21 @@ async function runLayoutMigration() {
 async function init() {
     setupTWA();
 
+    // Нормализация старых ключей
+    try {
+        const th = localStorage.getItem('drummachine_theme');
+        if (th === null) {
+            localStorage.setItem('drummachine_theme', 'outline');
+        }
+        const ct = localStorage.getItem('drummachine_custom_theme');
+        if (ct) {
+            const obj = JSON.parse(ct);
+            if (obj.padMode === 'multi') obj.padMode = 'dark';
+            if (obj.padMode === 'mono') obj.padMode = 'mono';
+            localStorage.setItem('drummachine_custom_theme', JSON.stringify(obj));
+        }
+    } catch(e) {}
+
     loadThemeFromStorage();
     applyCurrentTheme();
 
