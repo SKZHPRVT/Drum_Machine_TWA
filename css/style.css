@@ -396,3 +396,17 @@ html, body {
     }
 }
 
+
+/* ============ METRONOME ============ */
+#bpmValue {
+    cursor: pointer;
+    transition: color 0.15s, transform 0.1s;
+}
+#bpmValue.metronome-on {
+    color: var(--accent);
+    animation: pulse-metronome 0.6s infinite;
+}
+@keyframes pulse-metronome {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.12); }
+}

@@ -2,7 +2,7 @@
 import { state } from '../state.js';
 import { el } from '../dom.js';
 import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js';
-import { initAudio, playPad, stopAllSources } from '../audio/engine.js';
+import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js';
 import { registerStopPlayback } from './presets.js';
 
 export function setStatus(mode, label) {
@@ -12,6 +12,77 @@ export function setStatus(mode, label) {
     }
     el.statusDot.className = 'status-dot ' + mode;
     el.statusLabel.textContent = label || mode.toUpperCase();
+}
+
+// ============ МЕТРОНОМ ============
+const METRONOME_LOOKAHEAD_MS = 25;
+const METRONOME_SCHEDULE_AHEAD = 0.1; // сек
+
+export function startMetronome() {
+    if (!state.audioCtx) initAudio();
+    if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+    if (state.metronomeOn) return;
+
+    state.metronomeOn = true;
+    state.metronomeBeat = 0;
+    state.metronomeNextTime = state.audioCtx.currentTime + 0.1;
+    el.bpmValue.classList.add('metronome-on');
+    setStatus('playing', 'METRONOME');
+
+    const schedule = () => {
+        if (!state.metronomeOn) return;
+        const now = state.audioCtx.currentTime;
+        while (state.metronomeNextTime < now + METRONOME_SCHEDULE_AHEAD) {
+            const beat = state.metronomeBeat;
+            const accent = (beat === 0);
+            playMetronomeClick(accent, state.metronomeNextTime);
+            state.metronomeBeat = (beat + 1) % 4;
+            const interval = 60 / state.bpm;
+            state.metronomeNextTime += interval;
+        }
+        state.metronomeTimer = setTimeout(schedule, METRONOME_LOOKAHEAD_MS);
+    };
+    schedule();
+}
+
+export function stopMetronome() {
+    state.metronomeOn = false;
+    if (state.metronomeTimer) {
+        clearTimeout(state.metronomeTimer);
+        state.metronomeTimer = null;
+    }
+    el.bpmValue.classList.remove('metronome-on');
+    setStatus('ready');
+}
+
+export function toggleMetronome() {
+    if (state.metronomeOn) stopMetronome();
+    else startMetronome();
+}
+
+// Перезапуск расписания при смене BPM (без остановки состояния)
+export function restartMetronomeIfOn() {
+    if (!state.metronomeOn) return;
+    if (state.metronomeTimer) {
+        clearTimeout(state.metronomeTimer);
+        state.metronomeTimer = null;
+    }
+    // сброс фазы, чтобы новый темп применился сразу
+    state.metronomeBeat = 0;
+    state.metronomeNextTime = state.audioCtx.currentTime + 0.05;
+    const schedule = () => {
+        if (!state.metronomeOn) return;
+        const now = state.audioCtx.currentTime;
+        while (state.metronomeNextTime < now + METRONOME_SCHEDULE_AHEAD) {
+            const beat = state.metronomeBeat;
+            const accent = (beat === 0);
+            playMetronomeClick(accent, state.metronomeNextTime);
+            state.metronomeBeat = (beat + 1) % 4;
+            state.metronomeNextTime += 60 / state.bpm;
+        }
+        state.metronomeTimer = setTimeout(schedule, METRONOME_LOOKAHEAD_MS);
+    };
+    schedule();
 }
 
 export function stopPlayback() {
@@ -123,9 +194,11 @@ export function setupTransportUI() {
         stopBPMChange();
         state.bpm = Math.max(BPM_MIN, Math.min(BPM_MAX, state.bpm + delta));
         el.bpmValue.textContent = state.bpm;
+        restartMetronomeIfOn();
         bpmInterval = setInterval(() => {
             state.bpm = Math.max(BPM_MIN, Math.min(BPM_MAX, state.bpm + delta));
             el.bpmValue.textContent = state.bpm;
+            restartMetronomeIfOn();
         }, BPM_HOLD_INTERVAL);
     };
     const stopBPMChange = () => {
@@ -140,4 +213,9 @@ export function setupTransportUI() {
     el.bpmUp.addEventListener('pointerup', stopBPMChange);
     el.bpmUp.addEventListener('pointerleave', stopBPMChange);
     el.bpmUp.addEventListener('pointercancel', stopBPMChange);
+
+    // Клик по значению BPM — вкл/выкл метроном
+    el.bpmValue.addEventListener('click', () => {
+        toggleMetronome();
+    });
 }

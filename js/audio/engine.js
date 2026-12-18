@@ -115,3 +115,28 @@ export function stopAllSources() {
         }
     }
 }
+
+// ============ МЕТРОНОМ ============
+// Короткий щелчок: accent=true — выше (1500 Гц), иначе 1000 Гц.
+export function playMetronomeClick(accent, when) {
+    if (!state.audioCtx) initAudio();
+    const ctx = state.audioCtx;
+    const t = (typeof when === 'number' && when > 0) ? when : ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.value = accent ? 1500 : 1000;
+
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(accent ? 0.35 : 0.2, t + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+
+    osc.connect(gain);
+    gain.connect(state.masterGain);
+    osc.start(t);
+    osc.stop(t + 0.07);
+    osc.onended = () => {
+        try { osc.disconnect(); gain.disconnect(); } catch(e) {}
+    };
+}

@@ -44,6 +44,12 @@ export const state = {
     activeTouches: new Map(),
     statusTimeout: null,
 
+    // Метроном
+    metronomeOn: false,
+    metronomeTimer: null,
+    metronomeNextTime: 0,
+    metronomeBeat: 0,
+
     // Тема
     theme: 'dark',              // 'mpc' | 'dark' | 'telegram' | 'custom'
     customTheme: null,         // { bg, plate, panel, controlBg, ... , pads: [...] } — если theme === 'custom'

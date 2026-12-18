@@ -23,7 +23,7 @@ export const DEFAULT_PITCHES = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
 export const BPM_MIN = 40;
 export const BPM_MAX = 240;
-export const BPM_DEFAULT = 120;
+export const BPM_DEFAULT = 90;
 export const BPM_HOLD_INTERVAL = 80;
 
 export const PITCH_MIN = -12;
