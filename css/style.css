@@ -201,7 +201,8 @@ html, body {
 /* ============ PADS ============ */
 .pads-wrap {
     flex: 0 0 auto;
-    border: var(--plate-border-w) solid var(--plate-border);
+    border: none;
+    box-shadow: 0 0 0 var(--plate-border-w) var(--plate-border);
     width: var(--pads-size, min(100%, 90vw, 460px));
     max-width: calc(100% - 12px);
     margin: 0 auto;
@@ -703,7 +704,7 @@ html, body {
 .retrig-control {
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 8px;
     margin-bottom: 6px;
 }
@@ -769,6 +770,18 @@ html, body {
 .pad-reverse { bottom: 4px; left: 4px; }
 
 .sample-play {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    border: 1px solid var(--control-border);
+    font-size: 10px;
+    cursor: pointer;
+}
+
+.sample-stop {
     display: inline-block;
     margin-left: 4px;
     padding: 0 4px;

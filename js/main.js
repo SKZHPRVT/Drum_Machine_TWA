@@ -4,7 +4,7 @@ import { el } from './dom.js';
 import { DEFAULT_LAYOUT, DEFAULT_PITCHES, PRESET_COUNT } from './config.js';
 import { openDB, loadAllSamplesFromDB, loadAllLayoutsFromDB, clearLayoutsDB } from './db.js';
 import { initAudio, resumeAudio } from './audio/engine.js';
-import { buildSampleList, updatePadsDisplay, loadRetrigFromStorage } from './ui/pads.js';
+import { buildSampleList, updatePadsDisplay, loadRetrigFromStorage, setRetrig } from './ui/pads.js';
 import { updatePresetButtons } from './ui/presets.js';
 import { setupSamplesUI, toggleSampleList } from './ui/samples.js';
 import { setupTransportUI, setStatus } from './ui/transport.js';
@@ -146,7 +146,9 @@ async function init() {
         if (dbLayouts[idx] && idx >= 0 && idx < PRESET_COUNT) {
             state.presets[idx] = {
                 layout: dbLayouts[idx].layout || [...DEFAULT_LAYOUT],
-                pitches: dbLayouts[idx].pitches || [...DEFAULT_PITCHES]
+                pitches: dbLayouts[idx].pitches || [...DEFAULT_PITCHES],
+                gains: dbLayouts[idx].gains || Array(16).fill(100),
+                reverse: dbLayouts[idx].reverse || Array(16).fill(false)
             };
         }
     }
@@ -154,9 +156,15 @@ async function init() {
     state.currentPreset = 0;
     state.currentLayout = [...state.presets[0].layout];
     state.currentPitches = [...state.presets[0].pitches];
+    state.currentGains = [...(state.presets[0].gains || Array(16).fill(100))];
+    state.reversePads = [...(state.presets[0].reverse || Array(16).fill(false))];
+    state.currentGains = [...(state.presets[0].gains || Array(16).fill(100))];
+    state.reversePads = [...(state.presets[0].reverse || Array(16).fill(false))];
 
     loadGlobalPitchFromStorage();
     loadRetrigFromStorage();
+    setRetrig(state.retrig);
+    setRetrig(state.retrig);
 
     buildSampleList();
     updatePadsDisplay();

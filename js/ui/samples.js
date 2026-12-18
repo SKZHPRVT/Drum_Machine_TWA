@@ -7,6 +7,7 @@ import { buildSampleList, updatePadsDisplay, changeSelectedPadPitch, changeSelec
 import { saveCurrentPreset } from './presets.js';
 import { setStatus } from './transport.js';
 import { openSampler } from '../audio/sampler.js';
+import { stopAllSources } from '../audio/engine.js';
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const MAX_SAMPLE_NAME = 32;
@@ -25,12 +26,14 @@ export function renderSampleList(filter) {
         if (s.type === 'custom') {
             html += '<div class="' + cls + '" data-sample="' + s.index + '">' + s.name +
                     '<span class="sample-play" data-play="' + s.index + '" title="Прослушать">▶</span>' +
+                    '<span class="sample-stop" data-stop="' + s.index + '" title="Стоп">⏹</span>' +
                     '<span class="sample-edit" data-edit="' + s.index + '" title="Редактировать">✂</span>' +
                     '<span class="sample-rename" data-rename="' + s.index + '" title="Переименовать">✎</span>' +
                     '<span class="sample-del" data-del="' + s.index + '" title="Удалить">🗑</span></div>';
         } else {
             html += '<div class="' + cls + '" data-sample="' + s.index + '">' + s.name +
-                    '<span class="sample-play" data-play="' + s.index + '" title="Прослушать">▶</span></div>';
+                    '<span class="sample-play" data-play="' + s.index + '" title="Прослушать">▶</span>' +
+                    '<span class="sample-stop" data-stop="' + s.index + '" title="Стоп">⏹</span></div>';
         }
     }
     el.sampleListEl.innerHTML = html;
@@ -127,6 +130,11 @@ export function setupSamplesUI() {
     }
 
     el.sampleListEl.addEventListener('click', (e) => {
+        const stop = e.target.closest('.sample-stop');
+        if (stop) {
+            stopAllSources();
+            return;
+        }
         const play = e.target.closest('.sample-play');
         if (play) {
             const idx = parseInt(play.dataset.play);
