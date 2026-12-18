@@ -169,7 +169,7 @@ function renderSettingsPanel() {
     html += '<div class="settings-section"><div class="settings-title">Цвет пэдов</div>';
     html += '<label class="color-row"><span>Монотонная заливка</span><span class="color-ring"><input type="color" id="setPadColor" value="' + padCol + '"></span></label>';
     html += '<div class="theme-chips" style="margin-top:6px">';
-    html += '<button class="theme-chip' + (padMode === 'multi' ? ' active' : '') + '" data-padmode="multi">Разноцветные</button>';
+    html += '<button class="theme-chip' + (padMode === 'multi' ? ' active' : '') + '" data-padmode="multi">Dark Neon</button>';
     html += '<button class="theme-chip' + (padMode === 'mono' ? ' active' : '') + '" data-padmode="mono">Монотонная</button>';
     html += '</div></div>';
 

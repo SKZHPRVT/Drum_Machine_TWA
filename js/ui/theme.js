@@ -80,21 +80,20 @@ export function applyThemeObject(t) {
         setVar('--btn-text', t.controlText || contrastText(t.bg));
     }
 
-    // Пэды
+    // ---- Пэды ----
     const padMode = t.padMode || 'multi';
     const themePads = t.pads || PAD_COLORS;
     const useCustomPads = (state.theme === 'custom' && state.customPads);
 
     for (let i = 0; i < 16; i++) {
         let a, b;
-        if (useCustomPads && state.customPads[i]) {
-            a = state.customPads[i]; b = state.customPads[i];
-        } else if (padMode === 'mono' && t.padMonoColor) {
-            a = t.padMonoColor; b = t.padMonoColor;
-        } else if (padMode === 'multi') {
-            // Всегда исходные цвета Dark Neon
+        if (state.theme === 'custom' && padMode === 'multi') {
+            // Dark Neon в Custom — исходные разноцветные
             const pair = PAD_COLORS[i] || ['#3a3a3a', '#555555'];
             a = pair[0]; b = pair[1];
+        } else if (state.theme === 'custom' && padMode === 'mono') {
+            const mono = t.padMonoColor || (state.customPads && state.customPads[0]) || '#3a3a3a';
+            a = mono; b = mono;
         } else {
             const pair = themePads[i] || PAD_COLORS[i] || ['#3a3a3a', '#555555'];
             a = Array.isArray(pair) ? pair[0] : pair;
@@ -110,7 +109,7 @@ export function applyThemeObject(t) {
         document.documentElement.style.setProperty('--pad-radius', padRadius(t.padShape));
     }
 
-    // Рамка плиты: если пользователь выключил — перебиваем
+    // Рамка плиты: off → 0px/transparent
     try {
         const pb = localStorage.getItem('drummachine_plate_border') || 'on';
         if (pb === 'off') {
