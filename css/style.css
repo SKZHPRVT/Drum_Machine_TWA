@@ -831,3 +831,43 @@ html, body {
     font-size: 10px;
     cursor: pointer;
 }
+
+.pad-pitch-label { font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* Pad control buttons (round) */
+.pad-pitch-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: var(--control-border-w) solid var(--control-border);
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.pad-pitch-btn:active {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--accent);
+}
+.pad-pitch-label {
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-size: 11px;
+}
+.pad-pitch-value {
+    font-weight: 800;
+    font-size: 13px;
+    min-width: 28px;
+    text-align: center;
+}
+.pad-reverse-btn.active {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--accent);
+}

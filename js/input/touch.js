@@ -26,7 +26,7 @@ function cancelLongPress() {
 }
 
 function retrigStepMs(mode) {
-    const map = { '1/1': 0.25, '1/2': 0.5, '1/4': 1, '1/8': 2, '1/16': 4, '1/32': 8 };
+    const map = { '1/1': 8, '1/2': 4, '1/4': 2, '1/8': 1, '1/16': 0.5, '1/32': 0.25 };
     const mult = map[mode] || 0;
     if (!mult) return 0;
     return (60000 / state.bpm) / mult;

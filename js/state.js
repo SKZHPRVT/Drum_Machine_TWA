@@ -62,5 +62,6 @@ export const state = {
     samplerPlaying: false,
     samplerSource: null,
     samplerZoom: 1,
-    samplerOffset: 0
+    samplerOffset: 0,
+    reversedBuffers: new Map()
 };

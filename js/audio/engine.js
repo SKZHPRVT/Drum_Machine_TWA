@@ -44,6 +44,7 @@ export function resumeAudio() {
 
 function reverseBuffer(buffer) {
     if (!buffer) return null;
+    if (!state.reversedBuffers) state.reversedBuffers = new Map();
     if (state.reversedBuffers.has(buffer)) return state.reversedBuffers.get(buffer);
     const ctx = state.audioCtx;
     const rev = ctx.createBuffer(buffer.numberOfChannels, buffer.length, buffer.sampleRate);
