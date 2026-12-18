@@ -87,25 +87,27 @@ export function applyThemeObject(t) {
     const themePads = t.pads || PAD_COLORS;
 
     if (isOutline) {
-        // Outline — всегда белые пэды
         for (let i = 0; i < 16; i++) {
             setVar('--pad-' + i + '-a', '#ffffff');
             setVar('--pad-' + i + '-b', '#ffffff');
         }
+    } else if (state.theme === 'custom' && padMode === 'multi') {
+        for (let i = 0; i < 16; i++) {
+            const pair = PAD_COLORS[i] || ['#3a3a3a', '#555555'];
+            setVar('--pad-' + i + '-a', pair[0]);
+            setVar('--pad-' + i + '-b', pair[1]);
+        }
+    } else if (state.theme === 'custom' && padMode === 'mono') {
+        const mono = t.padMonoColor || (state.customPads && state.customPads[0]) || '#3a3a3a';
+        for (let i = 0; i < 16; i++) {
+            setVar('--pad-' + i + '-a', mono);
+            setVar('--pad-' + i + '-b', mono);
+        }
     } else {
         for (let i = 0; i < 16; i++) {
-            let a, b;
-            if (state.theme === 'custom' && padMode === 'multi') {
-                const pair = PAD_COLORS[i] || ['#3a3a3a', '#555555'];
-                a = pair[0]; b = pair[1];
-            } else if (state.theme === 'custom' && padMode === 'mono') {
-                const mono = t.padMonoColor || (state.customPads && state.customPads[0]) || '#3a3a3a';
-                a = mono; b = mono;
-            } else {
-                const pair = themePads[i] || PAD_COLORS[i] || ['#3a3a3a', '#555555'];
-                a = Array.isArray(pair) ? pair[0] : pair;
-                b = Array.isArray(pair) ? pair[1] : pair;
-            }
+            const pair = themePads[i] || PAD_COLORS[i] || ['#3a3a3a', '#555555'];
+            const a = Array.isArray(pair) ? pair[0] : pair;
+            const b = Array.isArray(pair) ? pair[1] : pair;
             setVar('--pad-' + i + '-a', a);
             setVar('--pad-' + i + '-b', b);
         }
@@ -117,7 +119,6 @@ export function applyThemeObject(t) {
         document.documentElement.style.setProperty('--pad-radius', padRadius(t.padShape));
     }
 
-    // Рамка плиты: off → 0px/transparent
     try {
         const pb = localStorage.getItem('drummachine_plate_border') || 'on';
         if (pb === 'off') {

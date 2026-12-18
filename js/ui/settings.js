@@ -90,18 +90,21 @@ function applyPlateBorder(mode) {
 function loadPlateBorder() { try { return localStorage.getItem(PLATE_BORDER_KEY) || 'on'; } catch(e) { return 'on'; } }
 function savePlateBorder(k) { try { localStorage.setItem(PLATE_BORDER_KEY, k); } catch(e) {} }
 
-// Убедиться, что мы в Custom (снимок текущей темы) + применить изменение
+// Перейти в Custom (снимок текущей темы)
 function ensureCustom() {
     if (state.theme === 'custom' && state.customTheme) return;
     const base = getEffectiveTheme();
-    state.customTheme = JSON.parse(JSON.stringify(base));
-    state.customTheme.name = 'Custom';
-    state.customTheme.padMode = state.customTheme.padMode || 'mono';
-    state.customTheme.padMonoColor = state.customTheme.padMonoColor || defaultPadColor(base);
-    state.customTheme.controlBorder = state.customTheme.controlBorder || (luminance(base.bg) > 135 ? '#1a1a1a' : '#ffffff');
-    state.customTheme.plateBorder = state.customTheme.plateBorder || base.plateBorder || base.padBorder || 'transparent';
-    state.customPads = state.customPads || (base.pads || PAD_COLORS).map(p => Array.isArray(p) ? p[0] : p);
+    const snap = JSON.parse(JSON.stringify(base));
+    snap.name = 'Custom';
+    snap.padMode = snap.padMode || 'mono';
+    snap.padMonoColor = snap.padMonoColor || defaultPadColor(base);
+    snap.controlBorder = snap.controlBorder || (luminance(base.bg) > 135 ? '#1a1a1a' : '#ffffff');
+    snap.plateBorder = snap.plateBorder || base.plateBorder || base.padBorder || 'transparent';
+    snap.pads = (base.pads || PAD_COLORS).map(p => Array.isArray(p) ? [p[0], p[1]] : [p, p]);
+    state.customTheme = snap;
+    state.customPads = (base.pads || PAD_COLORS).map(p => Array.isArray(p) ? p[0] : p);
     state.theme = 'custom';
+    saveThemeToStorage();
 }
 
 function renderSettingsPanel() {
@@ -192,14 +195,14 @@ function renderSettingsPanel() {
         html += '</div>';
     }
 
-    // Только «Сброс» — без «Применить»
+    // Только «Сброс»
     html += '<div class="settings-actions">';
     html += '<button class="sample-action-btn delete-btn" id="settingsResetBtn">↺ Сброс</button>';
     html += '</div>';
 
     panel.innerHTML = html;
 
-    // ---- Live-изменения: сразу применяем + сохраняем ----
+    // Live-изменения
     panel.querySelector('#setBg').addEventListener('input', (e) => {
         ensureCustom();
         const val = e.target.value;
@@ -301,6 +304,7 @@ function renderSettingsPanel() {
     panel.querySelectorAll('.theme-chip[data-padshape]').forEach(btn => {
         btn.addEventListener('click', () => {
             const shape = btn.dataset.padshape;
+            ensureCustom();
             savePadShape(shape);
             renderSettingsPanel();
             requestAnimationFrame(() => applyPadShape(shape));
@@ -312,6 +316,7 @@ function renderSettingsPanel() {
     panel.querySelectorAll('.theme-chip[data-padsratio]').forEach(btn => {
         btn.addEventListener('click', () => {
             const key = btn.dataset.padsratio;
+            ensureCustom();
             savePadsRatio(key);
             renderSettingsPanel();
             requestAnimationFrame(() => applyPadsRatio(key));
@@ -323,6 +328,7 @@ function renderSettingsPanel() {
     panel.querySelectorAll('.theme-chip[data-padssize]').forEach(btn => {
         btn.addEventListener('click', () => {
             const key = btn.dataset.padssize;
+            ensureCustom();
             savePadsSize(key);
             renderSettingsPanel();
             requestAnimationFrame(() => applyPadsSize(key));
@@ -334,6 +340,7 @@ function renderSettingsPanel() {
     panel.querySelectorAll('.theme-chip[data-plateborder]').forEach(btn => {
         btn.addEventListener('click', () => {
             const mode = btn.dataset.plateborder;
+            ensureCustom();
             savePlateBorder(mode);
             renderSettingsPanel();
             requestAnimationFrame(() => applyPlateBorder(mode));
@@ -341,7 +348,7 @@ function renderSettingsPanel() {
         });
     });
 
-    // Режим пэдов
+    // Режим пэдов (моно / Dark Neon)
     panel.querySelectorAll('.theme-chip[data-padmode]').forEach(btn => {
         btn.addEventListener('click', () => {
             const mode = btn.dataset.padmode;
@@ -351,6 +358,9 @@ function renderSettingsPanel() {
             if (mode === 'mono') {
                 const elc = panel.querySelector('#setPadColor');
                 state.customTheme.padMonoColor = elc ? elc.value : (state.customTheme.padMonoColor || defaultPadColor(tcur));
+            } else {
+                // multi — не используем customPads
+                state.customPads = null;
             }
             saveThemeToStorage();
             applyCurrentTheme();
