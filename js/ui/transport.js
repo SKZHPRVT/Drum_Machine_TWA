@@ -1,4 +1,4 @@
-// ============ ТРАНСПОРТ: REC/PLAY/STOP/CLR, BPM, VOLUME ============
+// ============ ТРАНСПОРТ ============
 import { state } from '../state.js';
 import { el } from '../dom.js';
 import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js';
@@ -16,7 +16,7 @@ export function setStatus(mode, label) {
 
 // ============ МЕТРОНОМ ============
 const METRONOME_LOOKAHEAD_MS = 25;
-const METRONOME_SCHEDULE_AHEAD = 0.1; // сек
+const METRONOME_SCHEDULE_AHEAD = 0.1;
 
 export function startMetronome() {
     if (!state.audioCtx) initAudio();
@@ -37,8 +37,7 @@ export function startMetronome() {
             const accent = (beat === 0);
             playMetronomeClick(accent, state.metronomeNextTime);
             state.metronomeBeat = (beat + 1) % 4;
-            const interval = 60 / state.bpm;
-            state.metronomeNextTime += interval;
+            state.metronomeNextTime += 60 / state.bpm;
         }
         state.metronomeTimer = setTimeout(schedule, METRONOME_LOOKAHEAD_MS);
     };
@@ -60,14 +59,12 @@ export function toggleMetronome() {
     else startMetronome();
 }
 
-// Перезапуск расписания при смене BPM (без остановки состояния)
 export function restartMetronomeIfOn() {
     if (!state.metronomeOn) return;
     if (state.metronomeTimer) {
         clearTimeout(state.metronomeTimer);
         state.metronomeTimer = null;
     }
-    // сброс фазы, чтобы новый темп применился сразу
     state.metronomeBeat = 0;
     state.metronomeNextTime = state.audioCtx.currentTime + 0.05;
     const schedule = () => {
@@ -129,6 +126,8 @@ export function startPlayback() {
             playPad(e.padIndex, now + e.time, {
                 padPitch: e.padPitch || 0,
                 globalPitch: e.globalPitchShift || 0,
+                gain: e.gain !== undefined ? e.gain : undefined,
+                reverse: e.reverse !== undefined ? e.reverse : undefined,
                 isPlayback: true
             });
         }
@@ -142,7 +141,7 @@ let bpmInterval = null;
 
 export function setupTransportUI() {
     el.recordBtn.addEventListener('click', function() {
-        if (state.editMode || state.sampleSelectMode) return;
+        if (state.editMode) return;
         if (!state.audioCtx) initAudio();
         if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
 
@@ -166,13 +165,16 @@ export function setupTransportUI() {
     });
 
     el.playBtn.addEventListener('click', function() {
-        if (state.editMode || state.sampleSelectMode) return;
+        if (state.editMode) return;
         if (!state.audioCtx) initAudio();
         if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
         startPlayback();
     });
 
-    el.stopBtn.addEventListener('click', stopPlayback);
+    el.stopBtn.addEventListener('click', () => {
+        stopPlayback();
+        stopAllSources();
+    });
 
     el.clearBtn.addEventListener('click', function() {
         state.recordedEvents = [];
@@ -214,7 +216,6 @@ export function setupTransportUI() {
     el.bpmUp.addEventListener('pointerleave', stopBPMChange);
     el.bpmUp.addEventListener('pointercancel', stopBPMChange);
 
-    // Клик по значению BPM — вкл/выкл метроном
     el.bpmValue.addEventListener('click', () => {
         toggleMetronome();
     });

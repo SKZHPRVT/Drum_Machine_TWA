@@ -32,18 +32,20 @@ async function switchBank(newIndex) {
 }
 
 export function setupHeaderUI() {
-    el.editBtn.addEventListener('click', function() {
-        if (state.sampleSelectMode) toggleSampleList();
-        state.editMode = !state.editMode;
-        if (state.editMode) {
-            el.editBtn.classList.add('active');
-            setStatus('editing', 'EDIT MODE');
-        } else {
-            el.editBtn.classList.remove('active');
-            setStatus('ready', 'READY');
-        }
-        updatePadsDisplay();
-    });
+    if (el.editBtn) {
+        el.editBtn.addEventListener('click', function() {
+            if (state.sampleSelectMode) toggleSampleList();
+            state.editMode = !state.editMode;
+            if (state.editMode) {
+                el.editBtn.classList.add('active');
+                setStatus('editing', 'EDIT MODE');
+            } else {
+                el.editBtn.classList.remove('active');
+                setStatus('ready', 'READY');
+            }
+            updatePadsDisplay();
+        });
+    }
 
     el.sampleBtn.addEventListener('click', toggleSampleList);
 

@@ -10,6 +10,7 @@ export function initAudio() {
     if (state.audioCtx) return;
     const Ctx = window.AudioContext || window.webkitAudioContext;
     state.audioCtx = new Ctx({ latencyHint: 'interactive' });
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e) {}
     state.masterGain = state.audioCtx.createGain();
     state.masterGain.gain.value = state.volume;
     state.masterGain.connect(state.audioCtx.destination);
@@ -41,10 +42,26 @@ export function resumeAudio() {
     return Promise.resolve();
 }
 
+function reverseBuffer(buffer) {
+    if (!buffer) return null;
+    if (state.reversedBuffers.has(buffer)) return state.reversedBuffers.get(buffer);
+    const ctx = state.audioCtx;
+    const rev = ctx.createBuffer(buffer.numberOfChannels, buffer.length, buffer.sampleRate);
+    for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+        const src = buffer.getChannelData(ch);
+        const dst = rev.getChannelData(ch);
+        for (let i = 0, j = src.length - 1; i < src.length; i++, j--) {
+            dst[i] = src[j];
+        }
+    }
+    state.reversedBuffers.set(buffer, rev);
+    return rev;
+}
+
 /**
  * @param {number} padIndex
- * @param {number} [time] — если передан, планируем на это время; иначе currentTime
- * @param {{padPitch?: number, globalPitch?: number}} [opts] — явные питчи (для playback)
+ * @param {number} [time]
+ * @param {{padPitch?: number, globalPitch?: number, isPlayback?: boolean, gain?: number, reverse?: boolean}} [opts]
  */
 export function playPad(padIndex, time, opts) {
     if (!state.audioCtx) initAudio();
@@ -65,6 +82,12 @@ export function playPad(padIndex, time, opts) {
         ? opts.globalPitch
         : state.globalPitchShift;
     const totalPitch = padPitch + globalPitch;
+    const padGain = (opts && opts.gain !== undefined)
+        ? opts.gain
+        : ((state.currentGains && state.currentGains[padIndex] !== undefined ? state.currentGains[padIndex] : 100) / 100);
+    const useReverse = (opts && opts.reverse !== undefined)
+        ? opts.reverse
+        : !!(state.reversePads && state.reversePads[padIndex]);
 
     let buffer;
     if (sampleIndex >= 16) {
@@ -77,10 +100,20 @@ export function playPad(padIndex, time, opts) {
     }
     if (!buffer) return;
 
+    if (useReverse) {
+        const rev = reverseBuffer(buffer);
+        if (rev) buffer = rev;
+    }
+
     const source = state.audioCtx.createBufferSource();
     source.buffer = buffer;
     source.playbackRate.value = Math.pow(2, totalPitch / 12);
-    source.connect(state.masterGain);
+
+    const gainNode = state.audioCtx.createGain();
+    gainNode.gain.value = Math.max(0, Math.min(1, padGain));
+
+    source.connect(gainNode);
+    gainNode.connect(state.masterGain);
 
     const when = (typeof time === 'number' && time > 0)
         ? time
@@ -92,16 +125,17 @@ export function playPad(padIndex, time, opts) {
         if (state.activeSources[padIndex] === source) {
             state.activeSources[padIndex] = null;
         }
+        try { gainNode.disconnect(); } catch(e) {}
     };
 
-    // Запись только для «живых» нажатий, не для playback (playback не пишет в recordedEvents,
-    // т.к. isRecording в этот момент false — но guard не помешает).
     if (state.isRecording && !(opts && opts.isPlayback)) {
         state.recordedEvents.push({
             padIndex: padIndex,
             sampleIndex: sampleIndex,
             padPitch: padPitch,
             globalPitchShift: globalPitch,
+            gain: padGain,
+            reverse: useReverse,
             time: when - state.recordingStartTime
         });
     }
@@ -116,8 +150,6 @@ export function stopAllSources() {
     }
 }
 
-// ============ МЕТРОНОМ ============
-// Короткий щелчок: accent=true — выше (1500 Гц), иначе 1000 Гц.
 export function playMetronomeClick(accent, when) {
     if (!state.audioCtx) initAudio();
     const ctx = state.audioCtx;

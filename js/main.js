@@ -43,7 +43,7 @@ function setupTWA() {
             else if (state.infoOpen) toggleInfo();
             else if (state.settingsOpen) toggleSettings();
             else if (state.sampleSelectMode) toggleSampleList();
-            else if (state.editMode) el.editBtn.click();
+            else if (state.editMode) { state.editMode = false; }
             else t.close();
         });
         t.BackButton.show();

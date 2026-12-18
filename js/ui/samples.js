@@ -78,7 +78,7 @@ export function toggleSampleList() {
         el.sampleListContainer.classList.add('visible');
         el.sampleBtn.classList.add('active');
         state.editMode = false;
-        el.editBtn.classList.remove('active');
+        if (el.editBtn) el.editBtn.classList.remove('active');
         state.selectedPadIndex = null;
         document.querySelectorAll('.pad.selected-pad').forEach(p => p.classList.remove('selected-pad'));
         renderSampleList();
