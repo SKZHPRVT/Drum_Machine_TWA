@@ -35,7 +35,7 @@ function retrigStepMs(mode) {
 function startRetrig(touchId, idx) {
     const tick = () => {
         if (!state.activeTouches.has(touchId)) return;
-        const mode = state.retrig;
+        const mode = (state.retrigPads && state.retrigPads[idx]) || 'off';
         if (!mode || mode === 'off') return;
         const step = retrigStepMs(mode);
         if (step <= 0) return;
@@ -43,7 +43,7 @@ function startRetrig(touchId, idx) {
         const t = setTimeout(tick, step);
         state.activeTouches.set('retrig-' + touchId, t);
     };
-    const mode = state.retrig;
+    const mode = (state.retrigPads && state.retrigPads[idx]) || 'off';
     if (mode && mode !== 'off') {
         const step = retrigStepMs(mode);
         if (step > 0) {
