@@ -12,15 +12,19 @@ function setVar(name, value) {
 }
 
 function luminance(hex) {
-    if (!hex || typeof hex !== 'string') return 0;
-    const c = hex.replace('#', '');
-    if (c.length < 6) return 0;
+    if (!hex || typeof hex !== 'string') return 128;
+    let c = hex.replace('#', '');
+    if (c.length === 3) c = c[0]+c[0]+c[1]+c[1]+c[2]+c[2];
+    if (c.length < 6) return 128;
     const r = parseInt(c.substring(0, 2), 16);
     const g = parseInt(c.substring(2, 4), 16);
     const b = parseInt(c.substring(4, 6), 16);
     return 0.299 * r + 0.587 * g + 0.114 * b;
 }
-function contrastText(hex) { return luminance(hex) > 128 ? '#000000' : '#ffffff'; }
+
+function contrastText(hex) {
+    return luminance(hex) > 135 ? '#000000' : '#ffffff';
+}
 
 function padRadius(shape) {
     if (shape === 'sharp' || shape === 'square') return '0px';
@@ -32,6 +36,7 @@ export function applyThemeObject(t) {
     if (!t) return;
     const isOutline = (t.name === 'Outline' || t.padBorder === '#000000' || state.theme === 'outline');
     const isMpc = (t.name === 'MPC 2000XL');
+    const isDark = (t.name === 'Dark Neon');
 
     setVar('--app-bg', t.bg);
     setVar('--plate-bg', t.plate);
@@ -44,37 +49,53 @@ export function applyThemeObject(t) {
     setVar('--pad-border', t.padBorder);
     setVar('--pad-text', t.padText);
     setVar('--pad-number', t.padNumber);
+    setVar('--plate-border', t.plateBorder || t.padBorder || 'transparent');
     setVar('--app-header-color', t.bg);
 
     if (isOutline) {
         setVar('--pad-border-w', '4px');
-        setVar('--plate-border', '#000000');
+        setVar('--plate-border-w', '3px');
         setVar('--control-border', '#000000');
         setVar('--control-border-w', '2px');
         setVar('--btn-bg', '#ffffff');
         setVar('--btn-text', '#000000');
     } else if (isMpc) {
         setVar('--pad-border-w', '2px');
-        setVar('--plate-border', '#1a1a1a');
+        setVar('--plate-border-w', '2px');
         setVar('--control-border', '#1a1a1a');
         setVar('--control-border-w', '2px');
-        setVar('--btn-bg', '#e8e4dc');
-        setVar('--btn-text', '#1a1a1a');
-    } else {
+        setVar('--btn-bg', t.controlBg);
+        setVar('--btn-text', t.controlText);
+    } else if (isDark) {
         setVar('--pad-border-w', '2px');
-        setVar('--plate-border', 'transparent');
+        setVar('--plate-border-w', '2px');
         setVar('--control-border', 'transparent');
         setVar('--control-border-w', '1px');
         setVar('--btn-bg', t.controlBg);
         setVar('--btn-text', t.controlText);
+    } else {
+        // Custom / fallback
+        const autoBorder = luminance(t.bg) > 135 ? '#1a1a1a' : '#ffffff';
+        setVar('--pad-border-w', '2px');
+        setVar('--plate-border-w', '2px');
+        setVar('--control-border', t.controlBorder || autoBorder);
+        setVar('--control-border-w', '2px');
+        setVar('--btn-bg', t.controlBg || t.bg);
+        setVar('--btn-text', t.controlText || contrastText(t.bg));
     }
 
+    // Пэды
     const themePads = t.pads || PAD_COLORS;
-    const useCustom = (state.theme === 'custom' && state.customPads);
+    const useCustomPads = (state.theme === 'custom' && state.customPads);
+    const padMode = t.padMode || 'multi';
+
     for (let i = 0; i < 16; i++) {
-        if (useCustom && state.customPads[i]) {
+        if (useCustomPads && state.customPads[i]) {
             setVar('--pad-' + i + '-a', state.customPads[i]);
             setVar('--pad-' + i + '-b', state.customPads[i]);
+        } else if (padMode === 'mono' && t.padMonoColor) {
+            setVar('--pad-' + i + '-a', t.padMonoColor);
+            setVar('--pad-' + i + '-b', t.padMonoColor);
         } else {
             const pair = themePads[i] || PAD_COLORS[i] || ['#3a3a3a', '#555555'];
             const a = Array.isArray(pair) ? pair[0] : pair;
@@ -145,6 +166,7 @@ export function snapshotToCustom() {
     state.customTheme = JSON.parse(JSON.stringify(t));
     state.customTheme.name = 'Custom';
     if (!state.customTheme.pads) state.customTheme.pads = PAD_COLORS;
+    state.customTheme.padMode = state.customTheme.padMode || 'multi';
     state.theme = 'custom';
     saveThemeToStorage();
     applyCurrentTheme();

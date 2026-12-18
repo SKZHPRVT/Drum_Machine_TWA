@@ -81,7 +81,6 @@ async function init() {
     loadThemeFromStorage();
     applyCurrentTheme();
 
-    // Применить сохранённые размер/форму/пропорции пэдов
     try {
         const SIZES = {
             s:  'min(100%, 78vw, 360px)',
@@ -96,7 +95,6 @@ async function init() {
         document.documentElement.style.setProperty('--pad-radius', radius);
         const rt = localStorage.getItem('drummachine_pads_ratio') || 'square';
         document.documentElement.style.setProperty('--pads-ratio', rt === 'rect' ? '4 / 5' : '1 / 1');
-        // Outline всегда sharp
         if (state.theme === 'outline') {
             document.documentElement.style.setProperty('--pad-radius', '0px');
         }

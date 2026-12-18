@@ -70,6 +70,7 @@ export const THEMES = {
         accent: '#ff4757',
         accentText: '#ffffff',
         padBorder: 'transparent',
+        plateBorder: 'transparent',
         padText: '#ffffff',
         padNumber: 'rgba(255,255,255,0.7)',
         padShape: 'round',
@@ -77,27 +78,28 @@ export const THEMES = {
     },
     mpc: {
         name: 'MPC 2000XL',
-        bg: '#d4d0c8',
-        plate: '#c8c4bc',
-        panel: '#b8b4ac',
-        controlBg: '#e8e4dc',
+        bg: '#a8ada9',          // серый корпус
+        plate: '#647c74',       // серо-зелёная подложка под пэдами
+        panel: '#8d9490',
+        controlBg: '#e3e1d8',   // светло-серые кнопки
         controlText: '#1a1a1a',
-        hint: '#5a564e',
-        accent: '#d32f2f',
+        hint: '#3d4744',
+        accent: '#c62828',      // красный MPC
         accentText: '#ffffff',
         padBorder: '#1a1a1a',
-        padText: '#d0d0d0',
+        plateBorder: '#3f4b47',
+        padText: '#d8d8d8',
         padNumber: 'rgba(255,255,255,0.45)',
         padShape: 'round',
         pads: [
-            ['#4a4a4a', '#2e2e2e'], ['#4a4a4a', '#2e2e2e'],
-            ['#4a4a4a', '#2e2e2e'], ['#4a4a4a', '#2e2e2e'],
-            ['#4a4a4a', '#2e2e2e'], ['#4a4a4a', '#2e2e2e'],
-            ['#4a4a4a', '#2e2e2e'], ['#4a4a4a', '#2e2e2e'],
-            ['#4a4a4a', '#2e2e2e'], ['#4a4a4a', '#2e2e2e'],
-            ['#4a4a4a', '#2e2e2e'], ['#4a4a4a', '#2e2e2e'],
-            ['#4a4a4a', '#2e2e2e'], ['#4a4a4a', '#2e2e2e'],
-            ['#4a4a4a', '#2e2e2e'], ['#4a4a4a', '#2e2e2e']
+            ['#4d4d4d', '#363636'], ['#4d4d4d', '#363636'],
+            ['#4d4d4d', '#363636'], ['#4d4d4d', '#363636'],
+            ['#4d4d4d', '#363636'], ['#4d4d4d', '#363636'],
+            ['#4d4d4d', '#363636'], ['#4d4d4d', '#363636'],
+            ['#4d4d4d', '#363636'], ['#4d4d4d', '#363636'],
+            ['#4d4d4d', '#363636'], ['#4d4d4d', '#363636'],
+            ['#4d4d4d', '#363636'], ['#4d4d4d', '#363636'],
+            ['#4d4d4d', '#363636'], ['#4d4d4d', '#363636']
         ]
     },
     outline: {
@@ -111,19 +113,11 @@ export const THEMES = {
         accent: '#000000',
         accentText: '#ffffff',
         padBorder: '#000000',
+        plateBorder: '#000000',
         padText: '#000000',
         padNumber: '#000000',
         padShape: 'sharp',
-        pads: [
-            ['#ffffff', '#ffffff'], ['#ffffff', '#ffffff'],
-            ['#ffffff', '#ffffff'], ['#ffffff', '#ffffff'],
-            ['#ffffff', '#ffffff'], ['#ffffff', '#ffffff'],
-            ['#ffffff', '#ffffff'], ['#ffffff', '#ffffff'],
-            ['#ffffff', '#ffffff'], ['#ffffff', '#ffffff'],
-            ['#ffffff', '#ffffff'], ['#ffffff', '#ffffff'],
-            ['#ffffff', '#ffffff'], ['#ffffff', '#ffffff'],
-            ['#ffffff', '#ffffff'], ['#ffffff', '#ffffff']
-        ]
+        pads: Array.from({ length: 16 }, () => ['#ffffff', '#ffffff'])
     }
 };
 
