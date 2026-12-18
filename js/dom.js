@@ -15,6 +15,7 @@ export const el = {
     editBtn: document.getElementById('editBtn'),
     sampleBtn: document.getElementById('sampleBtn'),
     settingsBtn: document.getElementById('settingsBtn'),
+    donateBtn: document.getElementById('donateBtn'),
     settingsPanel: document.getElementById('settingsPanel'),
     sampleListContainer: document.getElementById('sampleListContainer'),
     sampleListEl: document.getElementById('sampleList'),

@@ -1,7 +1,7 @@
 // ============ КНОПКИ ШАПКИ: EDIT, SAMPLE, GLOBAL PITCH, BANK NAV, PRESET BAR ============
 import { state } from '../state.js';
 import { el } from '../dom.js';
-import { PITCH_MIN, PITCH_MAX } from '../config.js';
+import { PITCH_MIN, PITCH_MAX, DONATE_URL_TG, DONATE_URL_WEB } from '../config.js';
 import { updatePadsDisplay } from './pads.js';
 import { loadPreset, saveCurrentPreset, updatePresetButtons, resetRecordingOnBankSwitch } from './presets.js';
 import { toggleSampleList } from './samples.js';
@@ -46,6 +46,17 @@ export function setupHeaderUI() {
     });
 
     el.sampleBtn.addEventListener('click', toggleSampleList);
+
+    if (el.donateBtn) {
+        el.donateBtn.addEventListener('click', () => {
+            const t = tg();
+            if (t && t.openTelegramLink) {
+                t.openTelegramLink(DONATE_URL_TG);
+            } else {
+                window.open(DONATE_URL_WEB, '_blank');
+            }
+        });
+    }
 
     el.globalPitchUpBtn.addEventListener('click', () => shiftGlobalPitch(1));
     el.globalPitchDownBtn.addEventListener('click', () => shiftGlobalPitch(-1));

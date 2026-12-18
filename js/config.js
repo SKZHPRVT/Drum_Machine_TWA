@@ -116,3 +116,7 @@ export const THEMES = {
 };
 
 export const DEFAULT_THEME_NAME = 'outline';
+
+// ============ ДОНАТ (Tribute) ============
+export const DONATE_URL_TG = 'https://t.me/tribute/app?startapp=dWMJ';
+export const DONATE_URL_WEB = 'https://web.tribute.tg/d/WMJ';
