@@ -24,12 +24,51 @@ export function renderSampleList(filter) {
         if (s.index === state.selectedSampleIndex) cls += ' selected';
         if (s.type === 'custom') {
             html += '<div class="' + cls + '" data-sample="' + s.index + '">' + s.name +
-                    '<span class="sample-edit" data-edit="' + s.index + '" title="Редактировать">✂</span></div>';
+                    '<span class="sample-edit" data-edit="' + s.index + '" title="Редактировать">✂</span>' +
+                    '<span class="sample-del" data-del="' + s.index + '" title="Удалить">🗑</span></div>';
         } else {
             html += '<div class="' + cls + '" data-sample="' + s.index + '">' + s.name + '</div>';
         }
     }
     el.sampleListEl.innerHTML = html;
+}
+
+async function deleteSampleByIndex(idx) {
+    if (idx == null || idx < 16) return;
+    const ci = idx - 16;
+    if (!state.customSamples[ci]) return;
+    if (!confirm('Удалить "' + state.customSamples[ci].name + '"?')) return;
+
+    const removedIndex = idx;
+    await deleteSampleFromDB(state.customSamples[ci].id);
+    state.customSamples.splice(ci, 1);
+
+    for (let p = 0; p < PRESET_COUNT; p++) {
+        const layout = state.presets[p].layout;
+        for (let i = 0; i < layout.length; i++) {
+            if (layout[i] === removedIndex) layout[i] = 0;
+            else if (layout[i] > removedIndex) layout[i] -= 1;
+        }
+    }
+    for (let i = 0; i < state.currentLayout.length; i++) {
+        if (state.currentLayout[i] === removedIndex) state.currentLayout[i] = 0;
+        else if (state.currentLayout[i] > removedIndex) state.currentLayout[i] -= 1;
+    }
+    state.presets[state.currentPreset] = {
+        layout: [...state.currentLayout],
+        pitches: [...state.currentPitches]
+    };
+
+    state.selectedSampleIndex = null;
+    buildSampleList();
+    renderSampleList(el.sampleSearch.value);
+    updatePadsDisplay();
+
+    for (let p = 0; p < PRESET_COUNT; p++) {
+        try { await saveLayoutToDB(p, state.presets[p].layout, state.presets[p].pitches); } catch(e) {}
+    }
+    saveCurrentPreset();
+    window.dispatchEvent(new CustomEvent('samples-changed'));
 }
 
 export function toggleSampleList() {
@@ -71,6 +110,12 @@ export function setupSamplesUI() {
             const ci = idx - 16;
             const cs = state.customSamples[ci];
             if (cs && cs.buffer) openSampler(cs.buffer, cs.name);
+            return;
+        }
+        const del = e.target.closest('.sample-del');
+        if (del) {
+            const idx = parseInt(del.dataset.del);
+            deleteSampleByIndex(idx);
             return;
         }
         const item = e.target.closest('.sample-item');
@@ -129,40 +174,7 @@ export function setupSamplesUI() {
     });
 
     el.deleteSampleBtn.addEventListener('click', async function() {
-        if (state.selectedSampleIndex == null || state.selectedSampleIndex < 16) return;
-        const ci = state.selectedSampleIndex - 16;
-        if (!state.customSamples[ci]) return;
-        if (!confirm('Удалить "' + state.customSamples[ci].name + '"?')) return;
-
-        const removedIndex = state.selectedSampleIndex;
-        await deleteSampleFromDB(state.customSamples[ci].id);
-        state.customSamples.splice(ci, 1);
-
-        for (let p = 0; p < PRESET_COUNT; p++) {
-            const layout = state.presets[p].layout;
-            for (let i = 0; i < layout.length; i++) {
-                if (layout[i] === removedIndex) layout[i] = 0;
-                else if (layout[i] > removedIndex) layout[i] -= 1;
-            }
-        }
-        for (let i = 0; i < state.currentLayout.length; i++) {
-            if (state.currentLayout[i] === removedIndex) state.currentLayout[i] = 0;
-            else if (state.currentLayout[i] > removedIndex) state.currentLayout[i] -= 1;
-        }
-        state.presets[state.currentPreset] = {
-            layout: [...state.currentLayout],
-            pitches: [...state.currentPitches]
-        };
-
-        state.selectedSampleIndex = null;
-        buildSampleList();
-        renderSampleList(el.sampleSearch.value);
-        updatePadsDisplay();
-
-        for (let p = 0; p < PRESET_COUNT; p++) {
-            try { await saveLayoutToDB(p, state.presets[p].layout, state.presets[p].pitches); } catch(e) {}
-        }
-        saveCurrentPreset();
+        await deleteSampleByIndex(state.selectedSampleIndex);
     });
 
     el.sampleSearch.addEventListener('input', function() {

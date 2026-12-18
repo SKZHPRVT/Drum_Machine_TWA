@@ -7,8 +7,16 @@ import { saveCurrentPreset } from '../ui/presets.js';
 
 let canvas = null;
 let ctx2d = null;
-let dragMode = null;
+let dragMode = null; // 'start' | 'end' | 'pan' | null
 let pointerId = null;
+let pointers = new Map(); // pointerId -> {x,y}
+let pinchStartDist = 0;
+let pinchStartZoom = 1;
+let pinchStartOffset = 0;
+let lastTapTime = 0;
+
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 16;
 
 function getBuffer() { return state.samplerBuffer; }
 
@@ -18,6 +26,18 @@ function getColors() {
         bg: cs.getPropertyValue('--app-bg').trim() || '#ffffff',
         text: cs.getPropertyValue('--control-text').trim() || '#000000',
         accent: cs.getPropertyValue('--accent').trim() || '#ff4757'
+    };
+}
+
+function visibleRange() {
+    const buf = getBuffer();
+    if (!buf) return { start: 0, end: 0 };
+    const dur = buf.duration;
+    const zoom = state.samplerZoom || 1;
+    const offset = state.samplerOffset || 0;
+    return {
+        start: offset * dur,
+        end: Math.min(dur, (offset + 1 / zoom) * dur)
     };
 }
 
@@ -35,8 +55,15 @@ function drawWaveform() {
     if (!buf) return;
 
     const ch = buf.getChannelData(0);
-    const len = ch.length;
-    const step = Math.max(1, Math.floor(len / w));
+    const dur = buf.duration;
+    const zoom = state.samplerZoom || 1;
+    const offset = state.samplerOffset || 0;
+    const startSec = offset * dur;
+    const endSec = Math.min(dur, (offset + 1 / zoom) * dur);
+    const startSample = Math.floor(startSec * buf.sampleRate);
+    const endSample = Math.floor(endSec * buf.sampleRate);
+    const visibleLen = Math.max(1, endSample - startSample);
+    const step = Math.max(1, Math.floor(visibleLen / w));
     const mid = h / 2;
 
     ctx2d.strokeStyle = c.text;
@@ -44,9 +71,9 @@ function drawWaveform() {
     ctx2d.beginPath();
     for (let x = 0; x < w; x++) {
         let min = 1, max = -1;
-        const start = x * step;
-        const end = Math.min(len, start + step);
-        for (let i = start; i < end; i++) {
+        const s = startSample + x * step;
+        const e = Math.min(endSample, s + step);
+        for (let i = s; i < e; i++) {
             const v = ch[i];
             if (v < min) min = v;
             if (v > max) max = v;
@@ -58,19 +85,27 @@ function drawWaveform() {
     }
     ctx2d.stroke();
 
-    const dur = buf.duration;
-    const startX = (state.samplerStart / dur) * w;
-    const endX = (state.samplerEnd / dur) * w;
+    // маркеры в экранных координатах
+    const toX = (sec) => ((sec / dur) - offset) * zoom * w;
+    const startX = toX(state.samplerStart);
+    const endX = toX(state.samplerEnd);
 
-    ctx2d.fillStyle = 'rgba(255,71,87,0.15)';
-    ctx2d.fillRect(startX, 0, endX - startX, h);
+    // выделение (только видимая часть)
+    const selStart = Math.max(0, Math.min(w, startX));
+    const selEnd = Math.max(0, Math.min(w, endX));
+    if (selEnd > selStart) {
+        ctx2d.fillStyle = 'rgba(255,71,87,0.15)';
+        ctx2d.fillRect(selStart, 0, selEnd - selStart, h);
+    }
 
     ctx2d.strokeStyle = c.accent;
     ctx2d.lineWidth = 2;
-    ctx2d.beginPath();
-    ctx2d.moveTo(startX, 0); ctx2d.lineTo(startX, h);
-    ctx2d.moveTo(endX, 0); ctx2d.lineTo(endX, h);
-    ctx2d.stroke();
+    if (startX >= -2 && startX <= w + 2) {
+        ctx2d.beginPath(); ctx2d.moveTo(startX, 0); ctx2d.lineTo(startX, h); ctx2d.stroke();
+    }
+    if (endX >= -2 && endX <= w + 2) {
+        ctx2d.beginPath(); ctx2d.moveTo(endX, 0); ctx2d.lineTo(endX, h); ctx2d.stroke();
+    }
 
     if (el.samplerTimeStart) el.samplerTimeStart.textContent = state.samplerStart.toFixed(2) + 's';
     if (el.samplerTimeEnd) el.samplerTimeEnd.textContent = state.samplerEnd.toFixed(2) + 's';
@@ -92,7 +127,9 @@ function xToTime(clientX) {
     const rel = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
     const buf = getBuffer();
     if (!buf) return 0;
-    return rel * buf.duration;
+    const zoom = state.samplerZoom || 1;
+    const offset = state.samplerOffset || 0;
+    return Math.max(0, Math.min(buf.duration, (offset + rel / zoom) * buf.duration));
 }
 
 function pickMarker(clientX) {
@@ -101,12 +138,14 @@ function pickMarker(clientX) {
     const buf = getBuffer();
     if (!buf) return null;
     const dur = buf.duration;
-    const startX = (state.samplerStart / dur) * rect.width;
-    const endX = (state.samplerEnd / dur) * rect.width;
+    const zoom = state.samplerZoom || 1;
+    const offset = state.samplerOffset || 0;
+    const startX = ((state.samplerStart / dur) - offset) * zoom * rect.width;
+    const endX = ((state.samplerEnd / dur) - offset) * zoom * rect.width;
     const dStart = Math.abs(relX - startX);
     const dEnd = Math.abs(relX - endX);
     if (dStart < 18 || dEnd < 18) return dStart <= dEnd ? 'start' : 'end';
-    return relX < (startX + endX) / 2 ? 'start' : 'end';
+    return null;
 }
 
 function moveMarker(t) {
@@ -121,24 +160,102 @@ function moveMarker(t) {
     drawWaveform();
 }
 
+function clampOffset() {
+    const buf = getBuffer();
+    if (!buf) return;
+    const zoom = state.samplerZoom || 1;
+    const maxOff = Math.max(0, 1 - 1 / zoom);
+    state.samplerOffset = Math.max(0, Math.min(maxOff, state.samplerOffset || 0));
+}
+
 function onPointerDown(e) {
     if (!canvas || !getBuffer()) return;
-    dragMode = pickMarker(e.clientX);
-    pointerId = e.pointerId;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try { canvas.setPointerCapture(e.pointerId); } catch(err) {}
-    moveMarker(xToTime(e.clientX));
+
+    if (pointers.size === 2) {
+        // pinch start
+        const pts = Array.from(pointers.values());
+        pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        pinchStartZoom = state.samplerZoom || 1;
+        pinchStartOffset = state.samplerOffset || 0;
+        dragMode = 'pinch';
+        return;
+    }
+
+    if (pointers.size === 1) {
+        // double-tap reset
+        const now = Date.now();
+        if (now - lastTapTime < 300) {
+            state.samplerZoom = 1;
+            state.samplerOffset = 0;
+            drawWaveform();
+            lastTapTime = 0;
+            return;
+        }
+        lastTapTime = now;
+
+        const marker = pickMarker(e.clientX);
+        if (marker) {
+            dragMode = marker;
+            pointerId = e.pointerId;
+            moveMarker(xToTime(e.clientX));
+        } else {
+            dragMode = 'pan';
+            pointerId = e.pointerId;
+        }
+    }
 }
 
 function onPointerMove(e) {
-    if (dragMode === null || e.pointerId !== pointerId) return;
-    moveMarker(xToTime(e.clientX));
+    if (!pointers.has(e.pointerId)) return;
+    const prev = pointers.get(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (dragMode === 'pinch' && pointers.size === 2) {
+        const pts = Array.from(pointers.values());
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        const ratio = dist / Math.max(1, pinchStartDist);
+        const newZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, pinchStartZoom * ratio));
+        // сохранить центр
+        const centerX = (pts[0].x + pts[1].x) / 2;
+        const rect = canvas.getBoundingClientRect();
+        const relCenter = (centerX - rect.left) / rect.width;
+        const timeAtCenter = (pinchStartOffset + relCenter / pinchStartZoom);
+        state.samplerZoom = newZoom;
+        state.samplerOffset = timeAtCenter - relCenter / newZoom;
+        clampOffset();
+        drawWaveform();
+        return;
+    }
+
+    if (dragMode === 'start' || dragMode === 'end') {
+        if (e.pointerId !== pointerId) return;
+        moveMarker(xToTime(e.clientX));
+        return;
+    }
+
+    if (dragMode === 'pan') {
+        if (e.pointerId !== pointerId) return;
+        const rect = canvas.getBoundingClientRect();
+        const dx = (e.clientX - prev.x) / rect.width;
+        const zoom = state.samplerZoom || 1;
+        state.samplerOffset = (state.samplerOffset || 0) - dx / zoom;
+        clampOffset();
+        drawWaveform();
+    }
 }
 
 function onPointerUp(e) {
-    if (pointerId !== null && e.pointerId !== pointerId) return;
-    dragMode = null;
-    pointerId = null;
+    pointers.delete(e.pointerId);
     try { if (canvas) canvas.releasePointerCapture(e.pointerId); } catch(err) {}
+    if (pointers.size === 0) {
+        dragMode = null;
+        pointerId = null;
+    } else if (pointers.size === 1) {
+        dragMode = null;
+        pointerId = null;
+    }
 }
 
 function stopPreview() {
@@ -210,6 +327,8 @@ export function openSampler(buffer, name) {
     state.samplerName = name || 'SAMPLE';
     state.samplerStart = 0;
     state.samplerEnd = buffer.duration;
+    state.samplerZoom = 1;
+    state.samplerOffset = 0;
     state.samplerOpen = true;
     state.samplerPlaying = false;
     if (el.samplerNameInput) el.samplerNameInput.value = state.samplerName;
@@ -230,6 +349,8 @@ export function closeSampler() {
     stopPreview();
     state.samplerOpen = false;
     state.samplerBuffer = null;
+    state.samplerZoom = 1;
+    state.samplerOffset = 0;
     el.samplerPanel.classList.remove('visible');
     window.removeEventListener('resize', resizeCanvas);
     if (canvas) {
@@ -240,6 +361,7 @@ export function closeSampler() {
         canvas = null;
         ctx2d = null;
     }
+    pointers.clear();
 }
 
 export function setupSamplerUI() {

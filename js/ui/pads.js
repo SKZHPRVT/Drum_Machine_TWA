@@ -3,8 +3,8 @@ import { state } from '../state.js';
 import { BUILTIN_NAMES, PITCH_MIN, PITCH_MAX, PAD_COUNT } from '../config.js';
 import { saveCurrentPreset } from './persist.js';
 
-export function getPadClass(sampleIndex) {
-    if (sampleIndex >= 16) return 'pad-custom';
+export function getPadClass(sampleIndex, pos) {
+    if (sampleIndex >= 16) return 'pad-' + (pos !== undefined ? pos : 0);
     return 'pad-' + sampleIndex;
 }
 
@@ -26,7 +26,7 @@ export function updateSinglePad(pad) {
     const wasActive = pad.classList.contains('active');
 
     pad.className = 'pad';
-    pad.classList.add(getPadClass(si));
+    pad.classList.add(getPadClass(si, pos));
     if (si >= 16) pad.classList.add('custom-sample');
     if (state.editMode) pad.classList.add('edit-mode');
     if (state.sampleSelectMode) pad.classList.add('sample-select-mode');

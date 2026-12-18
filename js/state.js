@@ -58,5 +58,7 @@ export const state = {
     samplerStart: 0,
     samplerEnd: 0,
     samplerPlaying: false,
-    samplerSource: null
+    samplerSource: null,
+    samplerZoom: 1,
+    samplerOffset: 0
 };
