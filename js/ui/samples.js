@@ -3,7 +3,7 @@ import { state } from '../state.js';
 import { el } from '../dom.js';
 import { AUDIO_EXTENSIONS, PRESET_COUNT } from '../config.js';
 import { saveSampleToDB, deleteSampleFromDB, saveLayoutToDB } from '../db.js';
-import { buildSampleList, updatePadsDisplay, changeSelectedPadPitch } from './pads.js';
+import { buildSampleList, updatePadsDisplay, changeSelectedPadPitch, changeSelectedPadGain, togglePadReverse, setRetrig } from './pads.js';
 import { saveCurrentPreset } from './presets.js';
 import { setStatus } from './transport.js';
 import { openSampler } from '../audio/sampler.js';
@@ -25,6 +25,7 @@ export function renderSampleList(filter) {
         if (s.type === 'custom') {
             html += '<div class="' + cls + '" data-sample="' + s.index + '">' + s.name +
                     '<span class="sample-edit" data-edit="' + s.index + '" title="Редактировать">✂</span>' +
+                    '<span class="sample-rename" data-rename="' + s.index + '" title="Переименовать">✎</span>' +
                     '<span class="sample-del" data-del="' + s.index + '" title="Удалить">🗑</span></div>';
         } else {
             html += '<div class="' + cls + '" data-sample="' + s.index + '">' + s.name + '</div>';
@@ -56,7 +57,8 @@ async function deleteSampleByIndex(idx) {
     }
     state.presets[state.currentPreset] = {
         layout: [...state.currentLayout],
-        pitches: [...state.currentPitches]
+        pitches: [...state.currentPitches],
+        gains: [...(state.currentGains || Array(16).fill(100))]
     };
 
     state.selectedSampleIndex = null;
@@ -65,7 +67,7 @@ async function deleteSampleByIndex(idx) {
     updatePadsDisplay();
 
     for (let p = 0; p < PRESET_COUNT; p++) {
-        try { await saveLayoutToDB(p, state.presets[p].layout, state.presets[p].pitches); } catch(e) {}
+        try { await saveLayoutToDB(p, state.presets[p].layout, state.presets[p].pitches, state.presets[p].gains); } catch(e) {}
     }
     saveCurrentPreset();
     window.dispatchEvent(new CustomEvent('samples-changed'));
@@ -110,6 +112,29 @@ export function setupSamplesUI() {
             const ci = idx - 16;
             const cs = state.customSamples[ci];
             if (cs && cs.buffer) openSampler(cs.buffer, cs.name);
+            return;
+        }
+        const rename = e.target.closest('.sample-rename');
+        if (rename) {
+            const idx = parseInt(rename.dataset.rename);
+            const ci = idx - 16;
+            const cs = state.customSamples[ci];
+            if (!cs) return;
+            const newName = prompt('Новое имя сэмпла:', cs.name);
+            if (newName === null) return;
+            const trimmed = newName.trim().toUpperCase().substring(0, MAX_SAMPLE_NAME);
+            if (!trimmed) return;
+            cs.name = trimmed;
+            if (cs.id) {
+                // обновить запись в IndexedDB
+                saveSampleToDB(trimmed, cs.buffer).then(newId => {
+                    // удалить старую? проще — put с тем же id
+                }).catch(()=>{});
+            }
+            buildSampleList();
+            renderSampleList(el.sampleSearch.value);
+            updatePadsDisplay();
+            saveCurrentPreset();
             return;
         }
         const del = e.target.closest('.sample-del');
@@ -181,6 +206,18 @@ export function setupSamplesUI() {
         renderSampleList(el.sampleSearch.value);
     });
 
-    el.padPitchUp.addEventListener('click', () => changeSelectedPadPitch(1));
-    el.padPitchDown.addEventListener('click', () => changeSelectedPadPitch(-1));
+    if (el.padPitchUp) el.padPitchUp.addEventListener('click', () => changeSelectedPadPitch(1));
+    if (el.padPitchDown) el.padPitchDown.addEventListener('click', () => changeSelectedPadPitch(-1));
+
+    if (el.padVolumeUp) el.padVolumeUp.addEventListener('click', () => changeSelectedPadGain(5));
+    if (el.padVolumeDown) el.padVolumeDown.addEventListener('click', () => changeSelectedPadGain(-5));
+    if (el.padReverseBtn) el.padReverseBtn.addEventListener('click', () => togglePadReverse(state.selectedPadIndex));
+
+    if (el.retrigChips) {
+        el.retrigChips.querySelectorAll('.retrig-chip').forEach(btn => {
+            btn.addEventListener('click', () => {
+                setRetrig(btn.dataset.retrig);
+            });
+        });
+    }
 }

@@ -16,7 +16,7 @@ let pinchStartOffset = 0;
 let lastTapTime = 0;
 
 const MIN_ZOOM = 1;
-const MAX_ZOOM = 16;
+const MAX_ZOOM = 64;
 
 function getBuffer() { return state.samplerBuffer; }
 
@@ -368,4 +368,23 @@ export function setupSamplerUI() {
     if (el.samplerCloseBtn) el.samplerCloseBtn.addEventListener('click', closeSampler);
     if (el.samplerPlayBtn) el.samplerPlayBtn.addEventListener('click', playPreview);
     if (el.samplerSaveBtn) el.samplerSaveBtn.addEventListener('click', saveSlice);
+
+    const zoomBy = (factor) => {
+        const oldZoom = state.samplerZoom || 1;
+        const newZoom = Math.max(1, Math.min(64, oldZoom * factor));
+        const center = 0.5;
+        const timeAtCenter = (state.samplerOffset || 0) + center / oldZoom;
+        state.samplerZoom = newZoom;
+        state.samplerOffset = timeAtCenter - center / newZoom;
+        const maxOff = Math.max(0, 1 - 1 / newZoom);
+        state.samplerOffset = Math.max(0, Math.min(maxOff, state.samplerOffset));
+        drawWaveform();
+    };
+    if (el.samplerZoomIn) el.samplerZoomIn.addEventListener('click', () => zoomBy(1.5));
+    if (el.samplerZoomOut) el.samplerZoomOut.addEventListener('click', () => zoomBy(1 / 1.5));
+    if (el.samplerZoomReset) el.samplerZoomReset.addEventListener('click', () => {
+        state.samplerZoom = 1;
+        state.samplerOffset = 0;
+        drawWaveform();
+    });
 }

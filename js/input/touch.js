@@ -25,6 +25,13 @@ function cancelLongPress() {
     state.longPressStart = null;
 }
 
+function retrigStepMs() {
+    const map = { '1/4': 1, '1/8': 2, '1/16': 4, '1/32': 8 };
+    const mult = map[state.retrig] || 0;
+    if (!mult) return 0;
+    return (60000 / state.bpm) / mult;
+}
+
 export function setupTouchHandlers() {
     el.padsGrid.addEventListener('touchstart', function(e) {
         if (state.editMode || state.sampleSelectMode) {
@@ -38,6 +45,15 @@ export function setupTouchHandlers() {
                 pad.classList.add('selected-pad');
                 state.selectedPadIndex = parseInt(pad.dataset.pad);
                 updatePadsDisplay();
+
+                // long-press → drag
+                state.dragPadIndex = parseInt(pad.dataset.pad);
+                state.longPressStart = { x: touch.clientX, y: touch.clientY };
+                state.longPressTimer = setTimeout(function() {
+                    state.longPressActive = true;
+                    pad.classList.add('dragging');
+                    hapticDrag();
+                }, LONG_PRESS_MS);
                 return;
             }
 
@@ -66,13 +82,27 @@ export function setupTouchHandlers() {
                 state.activeTouches.set(touch.identifier, idx);
                 pad.classList.add('active');
                 playPad(idx);
+
+                // Retrig
+                if (state.retrig && state.retrig !== 'off') {
+                    const step = retrigStepMs();
+                    if (step > 0) {
+                        const timer = setInterval(() => {
+                            if (state.activeTouches.has(touch.identifier)) {
+                                playPad(idx);
+                            } else {
+                                clearInterval(timer);
+                            }
+                        }, step);
+                        state.activeTouches.set('retrig-' + touch.identifier, timer);
+                    }
+                }
             }
         }
     }, { passive: false });
 
     el.padsGrid.addEventListener('touchmove', function(e) {
-        // Отмена long-press, если палец сдвинулся > 10px до срабатывания
-        if (state.editMode && state.longPressTimer && !state.longPressActive && state.longPressStart) {
+        if ((state.editMode || state.sampleSelectMode) && state.longPressTimer && !state.longPressActive && state.longPressStart) {
             const t = e.changedTouches[0];
             const dx = t.clientX - state.longPressStart.x;
             const dy = t.clientY - state.longPressStart.y;
@@ -82,7 +112,7 @@ export function setupTouchHandlers() {
             }
         }
 
-        if (state.editMode && state.longPressActive && state.dragPadIndex !== null) {
+        if ((state.editMode || state.sampleSelectMode) && state.longPressActive && state.dragPadIndex !== null) {
             e.preventDefault();
             const touch = e.changedTouches[0];
             const pad = getPadAtPoint(touch.clientX, touch.clientY);
@@ -117,6 +147,11 @@ export function setupTouchHandlers() {
 
         for (let i = 0; i < e.changedTouches.length; i++) {
             const touch = e.changedTouches[i];
+            const timer = state.activeTouches.get('retrig-' + touch.identifier);
+            if (timer) {
+                clearInterval(timer);
+                state.activeTouches.delete('retrig-' + touch.identifier);
+            }
             if (state.activeTouches.has(touch.identifier)) {
                 const idx = state.activeTouches.get(touch.identifier);
                 state.activeTouches.delete(touch.identifier);
@@ -134,17 +169,19 @@ export function setupTouchHandlers() {
             p.classList.remove('dragging');
             p.classList.remove('drag-over');
         });
-        state.activeTouches.forEach(function(idx) {
-            const pad = document.querySelector('.pad[data-pad="' + idx + '"]');
+        state.activeTouches.forEach(function(val, key) {
+            if (typeof key === 'string' && key.startsWith('retrig-')) {
+                clearInterval(val);
+                return;
+            }
+            const pad = document.querySelector('.pad[data-pad="' + val + '"]');
             if (pad) pad.classList.remove('active');
         });
         state.activeTouches.clear();
     });
 
-    // contextmenu блокируем только на пэдах, чтобы не ломать поле поиска
     el.padsGrid.addEventListener('contextmenu', function(e) { e.preventDefault(); });
 
-    // Mouse-fallback для десктопа (если нет touch)
     const hasTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
     if (!hasTouch) {
         el.padsGrid.addEventListener('mousedown', function(e) {

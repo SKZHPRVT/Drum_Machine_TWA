@@ -14,7 +14,7 @@
         <div class="header">
             <div class="header-btns">
                 <button class="icon-btn" id="sampleBtn" title="Select sample" aria-label="Select sample">♫</button>
-                                <button class="icon-btn" id="settingsBtn" title="Theme settings" aria-label="Theme settings">⚙</button>
+                <button class="icon-btn" id="settingsBtn" title="Theme settings" aria-label="Theme settings">⚙</button>
                 <button class="icon-btn" id="donateBtn" title="Donate" aria-label="Donate">🍩</button>
                 <button class="icon-btn" id="infoBtn" title="How to use" aria-label="How to use">ℹ</button>
                 <button class="icon-btn" id="globalPitchUpBtn" title="Global Pitch +" aria-label="Global Pitch Up">↑</button>
@@ -47,12 +47,33 @@
                 <button class="sample-panel-close" id="samplePanelClose" aria-label="Close">✕</button>
             </div>
             <input type="text" class="sample-search" id="sampleSearch" placeholder="🔍 Поиск семплов...">
+
             <div class="pad-pitch-control" id="padPitchControl">
                 <span class="pad-pitch-label">🎵 Pitch:</span>
                 <button class="pad-pitch-btn" id="padPitchDown">−</button>
                 <span class="pad-pitch-value" id="padPitchValue">—</span>
                 <button class="pad-pitch-btn" id="padPitchUp">+</button>
             </div>
+
+            <div class="pad-volume-control" id="padVolumeControl">
+                <span class="pad-pitch-label">🔊 Vol:</span>
+                <button class="pad-pitch-btn" id="padVolumeDown">−</button>
+                <span class="pad-pitch-value" id="padVolumeValue">—</span>
+                <button class="pad-pitch-btn" id="padVolumeUp">+</button>
+                <button class="pad-pitch-btn pad-reverse-btn" id="padReverseBtn" title="Reverse">⇄</button>
+            </div>
+
+            <div class="retrig-control" id="retrigControl">
+                <span class="pad-pitch-label">Retrig:</span>
+                <div class="retrig-chips" id="retrigChips">
+                    <button class="retrig-chip active" data-retrig="off">Off</button>
+                    <button class="retrig-chip" data-retrig="1/4">1/4</button>
+                    <button class="retrig-chip" data-retrig="1/8">1/8</button>
+                    <button class="retrig-chip" data-retrig="1/16">1/16</button>
+                    <button class="retrig-chip" data-retrig="1/32">1/32</button>
+                </div>
+            </div>
+
             <div class="sample-list" id="sampleList"></div>
             <div class="sample-actions">
                 <label for="fileInput" class="sample-action-btn upload-btn" style="cursor:pointer;">📁 ЗАГРУЗИТЬ</label>
@@ -93,8 +114,8 @@
         </div>
 
         <div class="controls-row">
-            <button class="btn btn-play" id="playBtn" disabled>▶ PLAY</button>
             <button class="btn btn-stop" id="stopBtn" disabled>■ STOP</button>
+            <button class="btn btn-play" id="playBtn" disabled>▶ PLAY</button>
             <button class="btn btn-clear" id="clearBtn">✕ CLR</button>
         </div>
 
@@ -104,11 +125,11 @@
                 <span id="statusLabel">READY</span>
             </span>
         </div>
-
     </div>
 
     <div class="settings-panel" id="settingsPanel"></div>
     <div class="info-panel" id="infoPanel"></div>
+
     <div class="sampler-panel" id="samplerPanel">
         <div class="sampler-header">
             <span class="sampler-title">Редактор сэмпла</span>
@@ -128,9 +149,13 @@
             <button class="sampler-btn" id="samplerPlayBtn">▶ Прослушать</button>
             <button class="sampler-btn sampler-btn-save" id="samplerSaveBtn">✓ Сохранить фрагмент</button>
         </div>
+        <div class="sampler-controls">
+            <button class="sampler-btn" id="samplerZoomOut">−</button>
+            <button class="sampler-btn" id="samplerZoomReset">⟲</button>
+            <button class="sampler-btn" id="samplerZoomIn">+</button>
+        </div>
     </div>
 
-
-    <script type="module" src="js/main.js?v=11"></script>
+    <script type="module" src="js/main.js?v=12"></script>
 </body>
 </html>

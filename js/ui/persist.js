@@ -7,7 +7,8 @@ const GLOBAL_PITCH_KEY = 'drummachine_global_pitch';
 export async function saveCurrentPreset() {
     state.presets[state.currentPreset] = {
         layout: [...state.currentLayout],
-        pitches: [...state.currentPitches]
+        pitches: [...state.currentPitches],
+        gains: [...(state.currentGains || Array(16).fill(100))]
     };
     try {
         localStorage.setItem('drummachine_presets', JSON.stringify(state.presets));
@@ -16,7 +17,7 @@ export async function saveCurrentPreset() {
         localStorage.setItem(GLOBAL_PITCH_KEY, String(state.globalPitchShift));
     } catch(e) {}
     try {
-        await saveLayoutToDB(state.currentPreset, state.currentLayout, state.currentPitches);
+        await saveLayoutToDB(state.currentPreset, state.currentLayout, state.currentPitches, state.currentGains);
     } catch(e) {
         console.warn('saveLayoutToDB failed', e);
     }

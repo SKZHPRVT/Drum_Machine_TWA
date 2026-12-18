@@ -141,7 +141,6 @@ let bpmInterval = null;
 
 export function setupTransportUI() {
     el.recordBtn.addEventListener('click', function() {
-        if (state.editMode) return;
         if (!state.audioCtx) initAudio();
         if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
 
@@ -165,7 +164,6 @@ export function setupTransportUI() {
     });
 
     el.playBtn.addEventListener('click', function() {
-        if (state.editMode) return;
         if (!state.audioCtx) initAudio();
         if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
         startPlayback();
@@ -174,6 +172,12 @@ export function setupTransportUI() {
     el.stopBtn.addEventListener('click', () => {
         stopPlayback();
         stopAllSources();
+        if (state.isRecording) {
+            state.isRecording = false;
+            el.recordBtn.classList.remove('recording');
+            el.recordBtn.textContent = '⏺ REC';
+        }
+        el.stopBtn.disabled = true;
     });
 
     el.clearBtn.addEventListener('click', function() {

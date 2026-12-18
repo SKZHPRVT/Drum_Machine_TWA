@@ -18,9 +18,9 @@ export function updatePresetButtons() {
 
 export async function loadPreset(index) {
     if (index === state.currentPreset && state.presets[index]) {
-        // Уже на этом банке — просто обновим UI (на случай если поменяли извне)
         state.currentLayout = [...state.presets[index].layout];
-        state.currentPitches = [...state.presets[index].pitches];
+        state.currentPitches = [...(state.presets[index].pitches || DEFAULT_PITCHES)];
+        state.currentGains = [...(state.presets[index].gains || Array(16).fill(100))];
         updatePadsDisplay();
         updatePresetButtons();
         return;
@@ -28,23 +28,26 @@ export async function loadPreset(index) {
     if (state.loadingPreset) return;
     state.loadingPreset = true;
     try {
-        // Сначала зафиксируем текущий банк, чтобы не потерять изменения
         state.presets[state.currentPreset] = {
             layout: [...state.currentLayout],
-            pitches: [...state.currentPitches]
+            pitches: [...state.currentPitches],
+            gains: [...(state.currentGains || Array(16).fill(100))]
         };
         state.currentPreset = index;
         const dbData = await loadLayoutFromDB(index);
         if (dbData && dbData.layout) {
             state.currentLayout = [...dbData.layout];
             state.currentPitches = dbData.pitches ? [...dbData.pitches] : [...DEFAULT_PITCHES];
+            state.currentGains = dbData.gains ? [...dbData.gains] : Array(16).fill(100);
             state.presets[index] = {
                 layout: [...state.currentLayout],
-                pitches: [...state.currentPitches]
+                pitches: [...state.currentPitches],
+                gains: [...state.currentGains]
             };
         } else {
             state.currentLayout = [...state.presets[index].layout];
-            state.currentPitches = [...state.presets[index].pitches];
+            state.currentPitches = [...(state.presets[index].pitches || DEFAULT_PITCHES)];
+            state.currentGains = [...(state.presets[index].gains || Array(16).fill(100))];
         }
         state.selectedPadIndex = null;
         state.selectedSampleIndex = null;

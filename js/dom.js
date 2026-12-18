@@ -12,7 +12,6 @@ export const el = {
     bpmUp: document.getElementById('bpmUp'),
     statusDot: document.getElementById('statusDot'),
     statusLabel: document.getElementById('statusLabel'),
-    editBtn: document.getElementById('editBtn'),
     sampleBtn: document.getElementById('sampleBtn'),
     settingsBtn: document.getElementById('settingsBtn'),
     donateBtn: document.getElementById('donateBtn'),
@@ -35,8 +34,12 @@ export const el = {
     padPitchValue: document.getElementById('padPitchValue'),
     padPitchUp: document.getElementById('padPitchUp'),
     padPitchDown: document.getElementById('padPitchDown'),
+    padVolumeValue: document.getElementById('padVolumeValue'),
+    padVolumeUp: document.getElementById('padVolumeUp'),
+    padVolumeDown: document.getElementById('padVolumeDown'),
+    padReverseBtn: document.getElementById('padReverseBtn'),
+    retrigChips: document.getElementById('retrigChips'),
 
-    // sampler
     samplerPanel: document.getElementById('samplerPanel'),
     samplerCanvas: document.getElementById('samplerCanvas'),
     samplerNameInput: document.getElementById('samplerNameInput'),
@@ -44,5 +47,8 @@ export const el = {
     samplerSaveBtn: document.getElementById('samplerSaveBtn'),
     samplerCloseBtn: document.getElementById('samplerCloseBtn'),
     samplerTimeStart: document.getElementById('samplerTimeStart'),
-    samplerTimeEnd: document.getElementById('samplerTimeEnd')
+    samplerTimeEnd: document.getElementById('samplerTimeEnd'),
+    samplerZoomIn: document.getElementById('samplerZoomIn'),
+    samplerZoomOut: document.getElementById('samplerZoomOut'),
+    samplerZoomReset: document.getElementById('samplerZoomReset')
 };

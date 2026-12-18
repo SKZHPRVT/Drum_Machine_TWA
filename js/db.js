@@ -96,14 +96,15 @@ export function deleteSampleFromDB(id) {
     });
 }
 
-export function saveLayoutToDB(idx, layout, pitches) {
+export function saveLayoutToDB(idx, layout, pitches, gains) {
     return new Promise((resolve, reject) => {
         if (!db) return reject(new Error('DB not opened'));
         const tx = db.transaction('layouts', 'readwrite');
         tx.objectStore('layouts').put({
             presetIndex: idx,
             layout: layout,
-            pitches: pitches
+            pitches: pitches,
+            gains: gains
         });
         tx.oncomplete = () => resolve();
         tx.onerror = (e) => reject(e.target.error);
@@ -141,6 +142,24 @@ export function clearLayoutsDB() {
         if (!db) return resolve();
         const tx = db.transaction('layouts', 'readwrite');
         tx.objectStore('layouts').clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+    });
+}
+
+export function updateSampleNameInDB(id, name) {
+    return new Promise((resolve) => {
+        if (!db) return resolve();
+        const tx = db.transaction('samples', 'readwrite');
+        const store = tx.objectStore('samples');
+        const req = store.get(id);
+        req.onsuccess = () => {
+            const item = req.result;
+            if (item) {
+                item.name = name;
+                store.put(item);
+            }
+        };
         tx.oncomplete = () => resolve();
         tx.onerror = () => resolve();
     });

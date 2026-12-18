@@ -2,7 +2,6 @@
 import { state } from '../state.js';
 import { el } from '../dom.js';
 import { PITCH_MIN, PITCH_MAX, DONATE_URL_TG, DONATE_URL_WEB } from '../config.js';
-import { updatePadsDisplay } from './pads.js';
 import { loadPreset, saveCurrentPreset, updatePresetButtons, resetRecordingOnBankSwitch } from './presets.js';
 import { toggleSampleList } from './samples.js';
 import { setStatus } from './transport.js';
@@ -32,21 +31,6 @@ async function switchBank(newIndex) {
 }
 
 export function setupHeaderUI() {
-    if (el.editBtn) {
-        el.editBtn.addEventListener('click', function() {
-            if (state.sampleSelectMode) toggleSampleList();
-            state.editMode = !state.editMode;
-            if (state.editMode) {
-                el.editBtn.classList.add('active');
-                setStatus('editing', 'EDIT MODE');
-            } else {
-                el.editBtn.classList.remove('active');
-                setStatus('ready', 'READY');
-            }
-            updatePadsDisplay();
-        });
-    }
-
     el.sampleBtn.addEventListener('click', toggleSampleList);
 
     el.globalPitchUpBtn.addEventListener('click', () => shiftGlobalPitch(1));

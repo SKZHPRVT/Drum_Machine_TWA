@@ -1,5 +1,6 @@
 // ============ РЕНДЕР ПЭДОВ ============
 import { state } from '../state.js';
+import { el } from '../dom.js';
 import { BUILTIN_NAMES, PITCH_MIN, PITCH_MAX, PAD_COUNT } from '../config.js';
 import { saveCurrentPreset } from './persist.js';
 
@@ -40,6 +41,9 @@ export function updateSinglePad(pad) {
     pitchEl.textContent = pitch !== 0 ? (pitch > 0 ? '+' : '') + pitch : '';
     if (pitch !== 0) pitchEl.classList.add('has-pitch');
     else pitchEl.classList.remove('has-pitch');
+
+    // retrig active
+    if (pad.classList.contains('retrig-active')) pad.classList.add('retrig-active');
 }
 
 export function updatePadsDisplay() {
@@ -47,21 +51,31 @@ export function updatePadsDisplay() {
     const pads = document.querySelectorAll('.pad');
     pads.forEach(pad => updateSinglePad(pad));
     updatePadPitchUI();
+    updatePadVolumeUI();
 }
 
 export function updatePadPitchUI() {
     if (state.selectedPadIndex != null && state.currentPitches[state.selectedPadIndex] !== undefined) {
         const p = state.currentPitches[state.selectedPadIndex];
-        el_padPitchValue.textContent = (p >= 0 ? '+' : '') + p;
+        if (el.padPitchValue) el.padPitchValue.textContent = (p >= 0 ? '+' : '') + p;
     } else {
-        el_padPitchValue.textContent = '—';
+        if (el.padPitchValue) el.padPitchValue.textContent = '—';
     }
 }
 
-// Локальная ссылка на DOM-элемент (чтобы не тянуть dom.js ради одного поля;
-// либо можно импортировать el — но dom.js импортирует state, цикла нет).
-import { el } from '../dom.js';
-const el_padPitchValue = el.padPitchValue;
+export function updatePadVolumeUI() {
+    if (el.padVolumeValue) {
+        if (state.selectedPadIndex != null && state.currentGains && state.currentGains[state.selectedPadIndex] !== undefined) {
+            el.padVolumeValue.textContent = String(state.currentGains[state.selectedPadIndex]);
+        } else {
+            el.padVolumeValue.textContent = '—';
+        }
+    }
+    if (el.padReverseBtn) {
+        const rev = state.selectedPadIndex != null && state.reversePads && state.reversePads[state.selectedPadIndex];
+        el.padReverseBtn.classList.toggle('active', !!rev);
+    }
+}
 
 export function swapPads(posA, posB) {
     if (!Number.isInteger(posA) || !Number.isInteger(posB)) return;
@@ -75,6 +89,10 @@ export function swapPads(posA, posB) {
     const tempPitch = state.currentPitches[posA];
     state.currentPitches[posA] = state.currentPitches[posB];
     state.currentPitches[posB] = tempPitch;
+
+    const tempGain = state.currentGains[posA];
+    state.currentGains[posA] = state.currentGains[posB];
+    state.currentGains[posB] = tempGain;
 
     updatePadsDisplay();
     saveCurrentPreset();
@@ -93,6 +111,40 @@ export function changeSelectedPadPitch(delta) {
     if (state.selectedPadIndex == null) return;
     const newPitch = state.currentPitches[state.selectedPadIndex] + delta;
     setPadPitch(state.selectedPadIndex, newPitch);
+}
+
+export function setPadGain(padIndex, value) {
+    if (padIndex == null) return;
+    const v = Math.max(0, Math.min(100, value));
+    if (!state.currentGains) state.currentGains = Array(16).fill(100);
+    state.currentGains[padIndex] = v;
+    updatePadVolumeUI();
+    saveCurrentPreset();
+}
+
+export function changeSelectedPadGain(delta) {
+    if (state.selectedPadIndex == null) return;
+    const cur = (state.currentGains && state.currentGains[state.selectedPadIndex] !== undefined)
+        ? state.currentGains[state.selectedPadIndex] : 100;
+    setPadGain(state.selectedPadIndex, cur + delta);
+}
+
+export function togglePadReverse(padIndex) {
+    if (padIndex == null) return;
+    if (!state.reversePads) state.reversePads = Array(16).fill(false);
+    state.reversePads[padIndex] = !state.reversePads[padIndex];
+    updatePadVolumeUI();
+    saveCurrentPreset();
+}
+
+export function setRetrig(mode) {
+    state.retrig = mode;
+    if (el.retrigChips) {
+        el.retrigChips.querySelectorAll('.retrig-chip').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.retrig === mode);
+        });
+    }
+    saveCurrentPreset();
 }
 
 export function buildSampleList() {

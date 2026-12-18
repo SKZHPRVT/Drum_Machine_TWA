@@ -697,3 +697,62 @@ html, body {
 .sampler-canvas {
     touch-action: none;
 }
+
+/* ============ NEW CONTROLS ============ */
+.pad-volume-control,
+.retrig-control {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+.pad-reverse-btn.active {
+    background: var(--accent);
+    color: var(--accent-text);
+}
+.retrig-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+.retrig-chip {
+    padding: 4px 8px;
+    border-radius: 8px;
+    border: var(--control-border-w) solid var(--control-border);
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.retrig-chip.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-text);
+}
+.sample-rename {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: var(--accent);
+    color: var(--accent-text);
+    font-size: 10px;
+    cursor: pointer;
+}
+.sample-del {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: #e74c3c;
+    color: #fff;
+    font-size: 10px;
+    cursor: pointer;
+}
+
+/* pad retrig animation */
+.pad.retrig-active {
+    animation: pulse-edit 0.6s infinite;
+}
