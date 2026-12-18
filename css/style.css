@@ -163,7 +163,7 @@ html, body {
 .pad.edit-mode { animation: pulse-edit 1.2s infinite; }
 .pad.sample-select-mode { opacity:0.9; }
 .pad.selected-pad { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--accent); }
-.pad.drag-over { box-shadow: 0 0 0 3px #ffd700; }
+.pad.drag-over { box-shadow: 0 0 0 3px var(--btn-text); }
 .pad.dragging { opacity:0.5; transform: scale(0.9); }
 .pad.custom-sample { border-style: dashed; }
 
@@ -386,7 +386,7 @@ html, body {
 .status-dot.error { background:#e74c3c; }
 
 @keyframes pulse-record { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
-@keyframes pulse-edit { 0%,100%{box-shadow:0 0 0 0 rgba(255,215,0,0.6);} 50%{box-shadow:0 0 0 6px rgba(255,215,0,0);} }
+@keyframes pulse-edit { 0%,100%{box-shadow:0 0 0 2px var(--btn-text);} 50%{box-shadow:0 0 0 6px transparent;} }
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
