@@ -83,7 +83,6 @@ export function applyThemeObject(t) {
     // ---- Пэды ----
     const padMode = t.padMode || 'multi';
     const themePads = t.pads || PAD_COLORS;
-    const useCustomPads = (state.theme === 'custom' && state.customPads);
 
     for (let i = 0; i < 16; i++) {
         let a, b;
@@ -95,6 +94,7 @@ export function applyThemeObject(t) {
             const mono = t.padMonoColor || (state.customPads && state.customPads[0]) || '#3a3a3a';
             a = mono; b = mono;
         } else {
+            // Outline / MPC / Dark Neon — цвета из темы (у Outline — белые)
             const pair = themePads[i] || PAD_COLORS[i] || ['#3a3a3a', '#555555'];
             a = Array.isArray(pair) ? pair[0] : pair;
             b = Array.isArray(pair) ? pair[1] : pair;

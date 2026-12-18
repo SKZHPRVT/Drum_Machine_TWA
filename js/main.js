@@ -90,7 +90,7 @@ async function init() {
         };
         const sz = localStorage.getItem('drummachine_pads_size') || 'm';
         document.documentElement.style.setProperty('--pads-size', SIZES[sz] || SIZES.m);
-        const sh = localStorage.getItem('drummachine_pad_shape') || 'round';
+        const sh = localStorage.getItem('drummachine_pad_shape') || 'sharp';
         const radius = sh === 'sharp' ? '0px' : (sh === 'soft' ? '4px' : '12px');
         document.documentElement.style.setProperty('--pad-radius', radius);
         const rt = localStorage.getItem('drummachine_pads_ratio') || 'square';
