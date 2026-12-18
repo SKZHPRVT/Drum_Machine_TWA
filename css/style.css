@@ -224,6 +224,7 @@ html, body {
     box-sizing: border-box;
     box-sizing: border-box;
     border: var(--pad-border-w) solid var(--pad-border);
+    border-width: var(--pad-border-w);
     display:flex; justify-content:center; align-items:center;
     cursor:pointer; transition: transform 0.08s, filter 0.08s;
     overflow:hidden; touch-action:none;
