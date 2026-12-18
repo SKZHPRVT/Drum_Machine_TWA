@@ -98,6 +98,12 @@ async function init() {
         if (state.theme === 'outline') {
             document.documentElement.style.setProperty('--pad-radius', '0px');
         }
+        // Рамка плиты: off → 0px/transparent
+        const pb = localStorage.getItem('drummachine_plate_border') || 'on';
+        if (pb === 'off') {
+            document.documentElement.style.setProperty('--plate-border-w', '0px');
+            document.documentElement.style.setProperty('--plate-border', 'transparent');
+        }
     } catch(e) {}
 
     await openDB();
