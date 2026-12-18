@@ -359,7 +359,8 @@ function renderSettingsPanel() {
                 const elc = panel.querySelector('#setPadColor');
                 state.customTheme.padMonoColor = elc ? elc.value : (state.customTheme.padMonoColor || defaultPadColor(tcur));
             } else {
-                // multi — не используем customPads
+                // Dark Neon — исходные цвета, customPads сбрасываем
+                state.customTheme.pads = PAD_COLORS.map(p => Array.isArray(p) ? [p[0], p[1]] : [p, p]);
                 state.customPads = null;
             }
             saveThemeToStorage();
