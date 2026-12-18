@@ -88,7 +88,7 @@ html, body {
     display: flex;
     justify-content: center;
     align-items: center;
-    padding: 4px 6px 0;
+    padding: 4px 4px 0;
     flex-wrap: nowrap;
     gap: 4px;
 }
@@ -98,17 +98,22 @@ html, body {
     align-items: center;
     flex-wrap: nowrap;
     justify-content: center;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
 }
+.header-btns::-webkit-scrollbar { display: none; }
 
 .icon-btn {
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
     flex: 0 0 auto;
     border-radius: var(--btn-radius);
     border: var(--control-border-w) solid var(--control-border);
     background: var(--btn-bg);
     color: var(--btn-text);
-    font-size: 12px;
+    font-size: 14px;
     cursor: pointer;
     display: flex;
     justify-content: center;
@@ -124,21 +129,21 @@ html, body {
 .bpm-compact {
     display: flex;
     align-items: center;
-    gap: 3px;
+    gap: 4px;
     background: var(--panel-bg);
-    border-radius: 14px;
-    padding: 3px 6px;
+    border-radius: 16px;
+    padding: 4px 10px;
     flex: 0 0 auto;
 }
 .bpm-btn {
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
     flex: 0 0 auto;
     border-radius: var(--btn-radius);
     border: var(--control-border-w) solid var(--control-border);
     background: var(--btn-bg);
     color: var(--btn-text);
-    font-size: 13px;
+    font-size: 16px;
     cursor: pointer;
     display: flex;
     justify-content: center;
@@ -147,9 +152,9 @@ html, body {
 }
 .bpm-value {
     color: var(--control-text);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
-    min-width: 28px;
+    min-width: 36px;
     text-align: center;
     cursor: pointer;
     transition: color 0.15s, transform 0.1s;
@@ -163,10 +168,10 @@ html, body {
     50% { transform: scale(1.12); }
 }
 
-@media (max-width: 340px) {
-    .icon-btn { width: 26px; height: 26px; font-size: 11px; }
-    .bpm-btn { width: 18px; height: 18px; font-size: 12px; }
-    .bpm-value { font-size: 12px; min-width: 24px; }
+@media (max-width: 360px) {
+    .icon-btn { width: 28px; height: 28px; font-size: 12px; }
+    .bpm-btn { width: 20px; height: 20px; font-size: 13px; }
+    .bpm-value { font-size: 12px; min-width: 28px; }
     .header-btns { gap: 3px; }
 }
 

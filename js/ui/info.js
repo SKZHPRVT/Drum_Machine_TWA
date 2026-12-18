@@ -33,7 +33,7 @@ function renderInfoPanel() {
         html += '</div>';
     });
     html += '</div>';
-    html += '<div class="info-footer">Разработчик: ' + AUTHOR + ' · v' + APP_VERSION + '</div>';
+    html += '<div class="info-footer">Разработчик: <strong>' + AUTHOR + '</strong></div>';
 
     panel.innerHTML = html;
 
