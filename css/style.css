@@ -419,3 +419,7 @@ html, body {
     background: #f5a623;
     color: #ffffff;
 }
+
+/* Prevent FOUC until theme applied */
+body { visibility: hidden; }
+html.theme-ready body { visibility: visible; }

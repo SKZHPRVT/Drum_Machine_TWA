@@ -120,6 +120,7 @@ async function init() {
             document.documentElement.style.setProperty('--plate-border', 'transparent');
         }
     } catch(e) {}
+    document.documentElement.classList.add('theme-ready');
 
     await openDB();
     await runLayoutMigration();
