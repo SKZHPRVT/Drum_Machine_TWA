@@ -185,7 +185,15 @@ export function loadRetrigFromStorage() {
         if (v) {
             try {
                 const parsed = JSON.parse(v);
-                if (Array.isArray(parsed) && parsed.length === 16) state.retrigPads = parsed;
+                if (Array.isArray(parsed) && parsed.length === 16) {
+                    // Миграция: если все элементы одинаковые (старый глобальный retrig) — сбросить
+                    const allSame = parsed.every(x => x === parsed[0]);
+                    if (allSame && parsed[0] !== 'off') {
+                        state.retrigPads = Array(16).fill('off');
+                    } else {
+                        state.retrigPads = parsed;
+                    }
+                }
             } catch(e) {}
         }
         const rev = localStorage.getItem(REVERSE_KEY);
