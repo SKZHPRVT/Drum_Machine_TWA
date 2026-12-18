@@ -121,6 +121,8 @@ async function init() {
         }
     } catch(e) {}
     document.documentElement.classList.add('theme-ready');
+    // fallback: если init() упадёт до конца — всё равно показать
+    setTimeout(() => document.documentElement.classList.add('theme-ready'), 2000);
 
     await openDB();
     await runLayoutMigration();

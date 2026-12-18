@@ -1,44 +1,44 @@
 /* ============ ТЕМА ============ */
 :root {
-    --app-bg: #0d0d0d;
-    --plate-bg: #151515;
-    --panel-bg: #1a1a1a;
-    --control-bg: #1a1a1a;
-    --control-text: #ffffff;
-    --hint: #888888;
-    --accent: #ff4757;
+    --app-bg: #ffffff;
+    --plate-bg: #ffffff;
+    --panel-bg: #ffffff;
+    --control-bg: #ffffff;
+    --control-text: #000000;
+    --hint: #666666;
+    --accent: #000000;
     --accent-text: #ffffff;
-    --pad-border: transparent;
-    --pad-border-w: 2px;
-    --plate-border: transparent;
-    --plate-border-w: 2px;
-    --control-border: transparent;
-    --control-border-w: 1px;
-    --btn-bg: #1a1a1a;
-    --btn-text: #ffffff;
-    --pad-text: #ffffff;
-    --pad-number: rgba(255,255,255,0.7);
+    --pad-border: #000000;
+    --pad-border-w: 4px;
+    --plate-border: #000000;
+    --plate-border-w: 3px;
+    --control-border: #000000;
+    --control-border-w: 2px;
+    --btn-bg: #ffffff;
+    --btn-text: #000000;
+    --pad-text: #000000;
+    --pad-number: #000000;
     --btn-radius: 50%;
     --btn-radius-pill: 14px;
-    --pad-radius: 12px;
+    --pad-radius: 0px;
     --pads-ratio: 1 / 1;
 
-    --pad-0-a:  #b71c1c; --pad-0-b:  #f44336;
-    --pad-1-a:  #e65100; --pad-1-b:  #ff9800;
-    --pad-2-a:  #f9a825; --pad-2-b:  #fdd835;
-    --pad-3-a:  #33691e; --pad-3-b:  #8bc34a;
-    --pad-4-a:  #0d47a1; --pad-4-b:  #42a5f5;
-    --pad-5-a:  #4a148c; --pad-5-b:  #ab47bc;
-    --pad-6-a:  #004d40; --pad-6-b:  #26a69a;
-    --pad-7-a:  #880e4f; --pad-7-b:  #ec407a;
-    --pad-8-a:  #bf360c; --pad-8-b:  #ff7043;
-    --pad-9-a:  #e65100; --pad-9-b:  #ffb74d;
-    --pad-10-a: #827717; --pad-10-b: #d4e157;
-    --pad-11-a: #1b5e20; --pad-11-b: #66bb6a;
-    --pad-12-a: #01579b; --pad-12-b: #29b6f6;
-    --pad-13-a: #6a1b9a; --pad-13-b: #ce93d8;
-    --pad-14-a: #00695c; --pad-14-b: #4db6ac;
-    --pad-15-a: #c2185b; --pad-15-b: #f06292;
+    --pad-0-a: #ffffff; --pad-0-b: #ffffff;
+    --pad-1-a: #ffffff; --pad-1-b: #ffffff;
+    --pad-2-a: #ffffff; --pad-2-b: #ffffff;
+    --pad-3-a: #ffffff; --pad-3-b: #ffffff;
+    --pad-4-a: #ffffff; --pad-4-b: #ffffff;
+    --pad-5-a: #ffffff; --pad-5-b: #ffffff;
+    --pad-6-a: #ffffff; --pad-6-b: #ffffff;
+    --pad-7-a: #ffffff; --pad-7-b: #ffffff;
+    --pad-8-a: #ffffff; --pad-8-b: #ffffff;
+    --pad-9-a: #ffffff; --pad-9-b: #ffffff;
+    --pad-10-a: #ffffff; --pad-10-b: #ffffff;
+    --pad-11-a: #ffffff; --pad-11-b: #ffffff;
+    --pad-12-a: #ffffff; --pad-12-b: #ffffff;
+    --pad-13-a: #ffffff; --pad-13-b: #ffffff;
+    --pad-14-a: #ffffff; --pad-14-b: #ffffff;
+    --pad-15-a: #ffffff; --pad-15-b: #ffffff;
 
     --tg-safe-area-top: var(--tg-safe-area-inset-top, env(safe-area-inset-top, 0px));
     --tg-safe-area-bottom: var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
@@ -421,5 +421,5 @@ html, body {
 }
 
 /* Prevent FOUC until theme applied */
-body { visibility: hidden; }
-html.theme-ready body { visibility: visible; }
+html { visibility: hidden; background: #ffffff; }
+html.theme-ready { visibility: visible; }
