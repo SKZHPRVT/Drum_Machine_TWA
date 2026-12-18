@@ -45,13 +45,13 @@ export function updateSinglePad(pad) {
     if (pitch !== 0) pitchEl.classList.add('has-pitch');
     else pitchEl.classList.remove('has-pitch');
 
-    // retrig badge
+    // retrig badge (per-pad)
     let retrigEl = pad.querySelector('.pad-retrig');
     if (!retrigEl) { retrigEl = document.createElement('span'); retrigEl.className = 'pad-retrig'; pad.appendChild(retrigEl); }
     const r = (state.retrigPads && state.retrigPads[pos]) || 'off';
     retrigEl.textContent = r !== 'off' ? '↻' : '';
 
-    // reverse badge
+    // reverse badge (per-pad)
     let revEl = pad.querySelector('.pad-reverse');
     if (!revEl) { revEl = document.createElement('span'); revEl.className = 'pad-reverse'; pad.appendChild(revEl); }
     revEl.textContent = (state.reversePads && state.reversePads[pos]) ? '⇄' : '';
@@ -186,7 +186,6 @@ export function loadRetrigFromStorage() {
             try {
                 const parsed = JSON.parse(v);
                 if (Array.isArray(parsed) && parsed.length === 16) {
-                    // Миграция: если все элементы одинаковые (старый глобальный retrig) — сбросить
                     const allSame = parsed.every(x => x === parsed[0]);
                     if (allSame && parsed[0] !== 'off') {
                         state.retrigPads = Array(16).fill('off');
