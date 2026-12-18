@@ -20,6 +20,8 @@ export const state = {
     sampleSelectMode: false,
     settingsOpen: false,
     infoOpen: false,
+    samplerOpen: false,
+
     currentPreset: 0,
     loadingPreset: false,
     dragPadIndex: null,
@@ -45,17 +47,16 @@ export const state = {
     activeTouches: new Map(),
     statusTimeout: null,
 
-    samplerOpen: false,
+    metronomeOn: false,
+    metronomeTimer: null,
+    metronomeNextTime: 0,
+    metronomeBeat: 0,
+
+    // Sampler editor
     samplerBuffer: null,
     samplerName: '',
     samplerStart: 0,
     samplerEnd: 0,
     samplerPlaying: false,
-    samplerSource: null,
-    samplerEditingId: null,
-
-    metronomeOn: false,
-    metronomeTimer: null,
-    metronomeNextTime: 0,
-    metronomeBeat: 0
+    samplerSource: null
 };

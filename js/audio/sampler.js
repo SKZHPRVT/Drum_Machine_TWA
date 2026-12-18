@@ -3,28 +3,33 @@ import { state } from '../state.js';
 import { el } from '../dom.js';
 import { saveSampleToDB } from '../db.js';
 import { buildSampleList, updatePadsDisplay } from '../ui/pads.js';
-import { renderSampleList } from '../ui/samples.js';
 import { saveCurrentPreset } from '../ui/presets.js';
 
 let canvas = null;
 let ctx2d = null;
-let waveData = null; // Float32Array (downsampled) для отрисовки
-let dragMode = null; // 'start' | 'end' | null
+let dragMode = null;
 let pointerId = null;
 
-function getBuffer() {
-    return state.samplerBuffer;
+function getBuffer() { return state.samplerBuffer; }
+
+function getColors() {
+    const cs = getComputedStyle(document.documentElement);
+    return {
+        bg: cs.getPropertyValue('--app-bg').trim() || '#ffffff',
+        text: cs.getPropertyValue('--control-text').trim() || '#000000',
+        accent: cs.getPropertyValue('--accent').trim() || '#ff4757'
+    };
 }
 
 function drawWaveform() {
     if (!canvas || !ctx2d) return;
+    const w = canvas.width / (window.devicePixelRatio || 1);
+    const h = canvas.height / (window.devicePixelRatio || 1);
     const buf = getBuffer();
-    const w = canvas.width;
-    const h = canvas.height;
-    ctx2d.clearRect(0, 0, w, h);
+    const c = getColors();
 
-    // Фон
-    ctx2d.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--app-bg') || '#ffffff';
+    ctx2d.clearRect(0, 0, w, h);
+    ctx2d.fillStyle = c.bg;
     ctx2d.fillRect(0, 0, w, h);
 
     if (!buf) return;
@@ -34,8 +39,7 @@ function drawWaveform() {
     const step = Math.max(1, Math.floor(len / w));
     const mid = h / 2;
 
-    // waveform
-    ctx2d.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--control-text') || '#000000';
+    ctx2d.strokeStyle = c.text;
     ctx2d.lineWidth = 1;
     ctx2d.beginPath();
     for (let x = 0; x < w; x++) {
@@ -54,24 +58,20 @@ function drawWaveform() {
     }
     ctx2d.stroke();
 
-    // маркеры
     const dur = buf.duration;
     const startX = (state.samplerStart / dur) * w;
     const endX = (state.samplerEnd / dur) * w;
 
-    // выделение
-    ctx2d.fillStyle = 'rgba(255, 71, 87, 0.15)';
+    ctx2d.fillStyle = 'rgba(255,71,87,0.15)';
     ctx2d.fillRect(startX, 0, endX - startX, h);
 
-    // линии
-    ctx2d.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent') || '#ff4757';
+    ctx2d.strokeStyle = c.accent;
     ctx2d.lineWidth = 2;
     ctx2d.beginPath();
     ctx2d.moveTo(startX, 0); ctx2d.lineTo(startX, h);
     ctx2d.moveTo(endX, 0); ctx2d.lineTo(endX, h);
     ctx2d.stroke();
 
-    // время
     if (el.samplerTimeStart) el.samplerTimeStart.textContent = state.samplerStart.toFixed(2) + 's';
     if (el.samplerTimeEnd) el.samplerTimeEnd.textContent = state.samplerEnd.toFixed(2) + 's';
 }
@@ -83,44 +83,30 @@ function resizeCanvas() {
     canvas.width = Math.floor(rect.width * dpr);
     canvas.height = Math.floor(rect.height * dpr);
     ctx2d = canvas.getContext('2d');
-    ctx2d.scale(dpr, dpr);
+    ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawWaveform();
 }
 
-function xToTime(x) {
+function xToTime(clientX) {
     const rect = canvas.getBoundingClientRect();
-    const rel = Math.max(0, Math.min(1, (x - rect.left) / rect.width));
+    const rel = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
     const buf = getBuffer();
     if (!buf) return 0;
     return rel * buf.duration;
 }
 
-function onPointerDown(e) {
-    if (!canvas) return;
+function pickMarker(clientX) {
+    const rect = canvas.getBoundingClientRect();
+    const relX = clientX - rect.left;
     const buf = getBuffer();
-    if (!buf) return;
-    const t = xToTime(e.clientX);
+    if (!buf) return null;
     const dur = buf.duration;
-    // если близко к маркеру — тащим его, иначе ставим start/end
-    const startX = (state.samplerStart / dur) * canvas.getBoundingClientRect().width;
-    const endX = (state.samplerEnd / dur) * canvas.getBoundingClientRect().width;
-    const relX = e.clientX - canvas.getBoundingClientRect().left;
-    if (Math.abs(relX - startX) < 16) dragMode = 'start';
-    else if (Math.abs(relX - endX) < 16) dragMode = 'end';
-    else {
-        // ставим ближайший маркер? проще — двигаем start (или end, если ближе к концу)
-        if (relX < (startX + endX) / 2) dragMode = 'start';
-        else dragMode = 'end';
-    }
-    pointerId = e.pointerId;
-    canvas.setPointerCapture(e.pointerId);
-    moveMarker(t);
-}
-
-function onPointerMove(e) {
-    if (dragMode === null || e.pointerId !== pointerId) return;
-    const t = xToTime(e.clientX);
-    moveMarker(t);
+    const startX = (state.samplerStart / dur) * rect.width;
+    const endX = (state.samplerEnd / dur) * rect.width;
+    const dStart = Math.abs(relX - startX);
+    const dEnd = Math.abs(relX - endX);
+    if (dStart < 18 || dEnd < 18) return dStart <= dEnd ? 'start' : 'end';
+    return relX < (startX + endX) / 2 ? 'start' : 'end';
 }
 
 function moveMarker(t) {
@@ -135,11 +121,24 @@ function moveMarker(t) {
     drawWaveform();
 }
 
+function onPointerDown(e) {
+    if (!canvas || !getBuffer()) return;
+    dragMode = pickMarker(e.clientX);
+    pointerId = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch(err) {}
+    moveMarker(xToTime(e.clientX));
+}
+
+function onPointerMove(e) {
+    if (dragMode === null || e.pointerId !== pointerId) return;
+    moveMarker(xToTime(e.clientX));
+}
+
 function onPointerUp(e) {
-    if (e.pointerId !== pointerId) return;
+    if (pointerId !== null && e.pointerId !== pointerId) return;
     dragMode = null;
     pointerId = null;
-    try { canvas.releasePointerCapture(e.pointerId); } catch(e) {}
+    try { if (canvas) canvas.releasePointerCapture(e.pointerId); } catch(err) {}
 }
 
 function stopPreview() {
@@ -152,10 +151,7 @@ function stopPreview() {
 }
 
 function playPreview() {
-    if (state.samplerPlaying) {
-        stopPreview();
-        return;
-    }
+    if (state.samplerPlaying) { stopPreview(); return; }
     const buf = getBuffer();
     if (!buf || !state.audioCtx) return;
     if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
@@ -198,9 +194,9 @@ async function saveSlice() {
         const dbId = await saveSampleToDB(name, newBuf);
         state.customSamples.push({ id: dbId, name: name, buffer: newBuf });
         buildSampleList();
-        renderSampleList(el.sampleSearch ? el.sampleSearch.value : '');
         updatePadsDisplay();
         saveCurrentPreset();
+        window.dispatchEvent(new CustomEvent('samples-changed'));
         closeSampler();
     } catch (e) {
         console.error('saveSlice failed', e);
@@ -242,6 +238,7 @@ export function closeSampler() {
         canvas.removeEventListener('pointerup', onPointerUp);
         canvas.removeEventListener('pointercancel', onPointerUp);
         canvas = null;
+        ctx2d = null;
     }
 }
 

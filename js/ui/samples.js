@@ -23,7 +23,8 @@ export function renderSampleList(filter) {
         if (s.type === 'custom') cls += ' custom';
         if (s.index === state.selectedSampleIndex) cls += ' selected';
         if (s.type === 'custom') {
-            html += '<div class="' + cls + '" data-sample="' + s.index + '">' + s.name + '<span class="sample-edit" data-edit="' + s.index + '" title="Редактировать">✂</span></div>';
+            html += '<div class="' + cls + '" data-sample="' + s.index + '">' + s.name +
+                    '<span class="sample-edit" data-edit="' + s.index + '" title="Редактировать">✂</span></div>';
         } else {
             html += '<div class="' + cls + '" data-sample="' + s.index + '">' + s.name + '</div>';
         }
@@ -43,10 +44,6 @@ export function toggleSampleList() {
         document.querySelectorAll('.pad.selected-pad').forEach(p => p.classList.remove('selected-pad'));
         renderSampleList();
         updatePadsDisplay();
-        // Прокрутить контейнер, чтобы панель была видна (если открыта ниже)
-        try {
-            el.sampleListContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        } catch(e) {}
         setStatus('selecting', 'SELECT PAD');
     } else {
         el.sampleListContainer.classList.remove('visible');
@@ -73,15 +70,17 @@ export function setupSamplesUI() {
             const idx = parseInt(edit.dataset.edit);
             const ci = idx - 16;
             const cs = state.customSamples[ci];
-            if (cs && cs.buffer) {
-                openSampler(cs.buffer, cs.name);
-            }
+            if (cs && cs.buffer) openSampler(cs.buffer, cs.name);
             return;
         }
         const item = e.target.closest('.sample-item');
         if (!item) return;
         state.selectedSampleIndex = parseInt(item.dataset.sample);
         renderSampleList(el.sampleSearch.value);
+    });
+
+    window.addEventListener('samples-changed', () => {
+        renderSampleList(el.sampleSearch ? el.sampleSearch.value : '');
     });
 
     el.fileInput.addEventListener('change', async function(e) {

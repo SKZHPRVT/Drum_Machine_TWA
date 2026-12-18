@@ -82,7 +82,6 @@ async function runLayoutMigration() {
 async function init() {
     setupTWA();
 
-    // Нормализация старых ключей
     try {
         const th = localStorage.getItem('drummachine_theme');
         if (th === null) localStorage.setItem('drummachine_theme', 'outline');
