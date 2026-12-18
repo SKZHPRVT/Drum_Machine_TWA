@@ -25,9 +25,9 @@ function cancelLongPress() {
     state.longPressStart = null;
 }
 
-function retrigStepMs() {
-    const map = { '1/4': 1, '1/8': 2, '1/16': 4, '1/32': 8 };
-    const mult = map[state.retrig] || 0;
+function retrigStepMs(mode) {
+    const map = { '1/1': 0.25, '1/2': 0.5, '1/4': 1, '1/8': 2, '1/16': 4, '1/32': 8 };
+    const mult = map[mode] || 0;
     if (!mult) return 0;
     return (60000 / state.bpm) / mult;
 }
@@ -84,8 +84,9 @@ export function setupTouchHandlers() {
                 playPad(idx);
 
                 // Retrig
-                if (state.retrig && state.retrig !== 'off') {
-                    const step = retrigStepMs();
+                const rmode = (state.retrigPads && state.retrigPads[idx]) || 'off';
+                if (rmode !== 'off') {
+                    const step = retrigStepMs(rmode);
                     if (step > 0) {
                         const timer = setInterval(() => {
                             if (state.activeTouches.has(touch.identifier)) {

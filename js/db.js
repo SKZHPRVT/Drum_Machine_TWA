@@ -96,7 +96,7 @@ export function deleteSampleFromDB(id) {
     });
 }
 
-export function saveLayoutToDB(idx, layout, pitches, gains, reverse) {
+export function saveLayoutToDB(idx, layout, pitches, gains, reverse, retrig) {
     return new Promise((resolve, reject) => {
         if (!db) return reject(new Error('DB not opened'));
         const tx = db.transaction('layouts', 'readwrite');
@@ -105,7 +105,8 @@ export function saveLayoutToDB(idx, layout, pitches, gains, reverse) {
             layout: layout,
             pitches: pitches,
             gains: gains,
-            reverse: reverse
+            reverse: reverse,
+            retrig: retrig
         });
         tx.oncomplete = () => resolve();
         tx.onerror = (e) => reject(e.target.error);

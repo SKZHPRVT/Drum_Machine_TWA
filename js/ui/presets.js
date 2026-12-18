@@ -21,6 +21,8 @@ export async function loadPreset(index) {
         state.currentLayout = [...state.presets[index].layout];
         state.currentPitches = [...(state.presets[index].pitches || DEFAULT_PITCHES)];
         state.currentGains = [...(state.presets[index].gains || Array(16).fill(100))];
+        state.reversePads = [...(state.presets[index].reverse || Array(16).fill(false))];
+        state.retrigPads = [...(state.presets[index].retrig || Array(16).fill('off'))];
         updatePadsDisplay();
         updatePresetButtons();
         return;
@@ -32,7 +34,8 @@ export async function loadPreset(index) {
             layout: [...state.currentLayout],
             pitches: [...state.currentPitches],
             gains: [...(state.currentGains || Array(16).fill(100))],
-            reverse: [...(state.reversePads || Array(16).fill(false))]
+            reverse: [...(state.reversePads || Array(16).fill(false))],
+            retrig: [...(state.retrigPads || Array(16).fill('off'))]
         };
         state.currentPreset = index;
         const dbData = await loadLayoutFromDB(index);
@@ -41,16 +44,20 @@ export async function loadPreset(index) {
             state.currentPitches = dbData.pitches ? [...dbData.pitches] : [...DEFAULT_PITCHES];
             state.currentGains = dbData.gains ? [...dbData.gains] : Array(16).fill(100);
             state.reversePads = dbData.reverse ? [...dbData.reverse] : Array(16).fill(false);
+            state.retrigPads = dbData.retrig ? [...dbData.retrig] : Array(16).fill('off');
             state.presets[index] = {
                 layout: [...state.currentLayout],
                 pitches: [...state.currentPitches],
                 gains: [...state.currentGains],
-                reverse: [...state.reversePads]
+                reverse: [...state.reversePads],
+                retrig: [...state.retrigPads]
             };
         } else {
             state.currentLayout = [...state.presets[index].layout];
             state.currentPitches = [...(state.presets[index].pitches || DEFAULT_PITCHES)];
             state.currentGains = [...(state.presets[index].gains || Array(16).fill(100))];
+            state.reversePads = [...(state.presets[index].reverse || Array(16).fill(false))];
+            state.retrigPads = [...(state.presets[index].retrig || Array(16).fill('off'))];
         }
         state.selectedPadIndex = null;
         state.selectedSampleIndex = null;
@@ -65,7 +72,7 @@ export async function loadPreset(index) {
 export function resetRecordingOnBankSwitch() {
     state.recordedEvents = [];
     el.playBtn.disabled = true;
-    el.stopBtn.disabled = true;
+    el.stopBtn.disabled = false;
     if (state.isPlaying) stopPlaybackExternal();
     if (state.isRecording) {
         state.isRecording = false;
@@ -75,6 +82,4 @@ export function resetRecordingOnBankSwitch() {
 }
 
 let stopPlaybackExternal = () => {};
-export function registerStopPlayback(fn) {
-    stopPlaybackExternal = fn;
-}
+export function registerStopPlayback(fn) { stopPlaybackExternal = fn; }

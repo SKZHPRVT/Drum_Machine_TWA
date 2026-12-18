@@ -201,8 +201,7 @@ html, body {
 /* ============ PADS ============ */
 .pads-wrap {
     flex: 0 0 auto;
-    border: none;
-    box-shadow: 0 0 0 var(--plate-border-w) var(--plate-border);
+    border: var(--plate-border-w) solid var(--plate-border);
     width: var(--pads-size, min(100%, 90vw, 460px));
     max-width: calc(100% - 12px);
     margin: 0 auto;
@@ -222,6 +221,8 @@ html, body {
 }
 .pad {
     position:relative; border-radius: var(--pad-radius);
+    box-sizing: border-box;
+    box-sizing: border-box;
     border: var(--pad-border-w) solid var(--pad-border);
     display:flex; justify-content:center; align-items:center;
     cursor:pointer; transition: transform 0.08s, filter 0.08s;
@@ -781,6 +782,44 @@ html, body {
     cursor: pointer;
 }
 
+.sample-stop {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    border: 1px solid var(--control-border);
+    font-size: 10px;
+    cursor: pointer;
+}
+
+.pad-reverse-control {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+.sample-stop {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    border: 1px solid var(--control-border);
+    font-size: 10px;
+    cursor: pointer;
+}
+
+.pad-reverse-control {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    margin-bottom: 6px;
+}
 .sample-stop {
     display: inline-block;
     margin-left: 4px;

@@ -4,8 +4,8 @@ import { el } from '../dom.js';
 import { BUILTIN_NAMES, PITCH_MIN, PITCH_MAX, PAD_COUNT } from '../config.js';
 import { saveCurrentPreset } from './persist.js';
 
-const RETRIG_KEY = 'drummachine_retrig';
-const REVERSE_KEY = 'drummachine_reverse';
+const RETRIG_KEY = 'drummachine_retrig_pads';
+const REVERSE_KEY = 'drummachine_reverse_pads';
 
 export function getPadClass(sampleIndex, pos) {
     if (sampleIndex >= 16) return 'pad-' + (pos !== undefined ? pos : 0);
@@ -46,16 +46,15 @@ export function updateSinglePad(pad) {
     else pitchEl.classList.remove('has-pitch');
 
     // retrig badge
-    const retrigEl = pad.querySelector('.pad-retrig');
-    if (retrigEl) {
-        retrigEl.textContent = (state.retrig && state.retrig !== 'off') ? '↻' : '';
-    }
+    let retrigEl = pad.querySelector('.pad-retrig');
+    if (!retrigEl) { retrigEl = document.createElement('span'); retrigEl.className = 'pad-retrig'; pad.appendChild(retrigEl); }
+    const r = (state.retrigPads && state.retrigPads[pos]) || 'off';
+    retrigEl.textContent = r !== 'off' ? '↻' : '';
 
     // reverse badge
-    const revEl = pad.querySelector('.pad-reverse');
-    if (revEl) {
-        revEl.textContent = (state.reversePads && state.reversePads[pos]) ? '⇄' : '';
-    }
+    let revEl = pad.querySelector('.pad-reverse');
+    if (!revEl) { revEl = document.createElement('span'); revEl.className = 'pad-reverse'; pad.appendChild(revEl); }
+    revEl.textContent = (state.reversePads && state.reversePads[pos]) ? '⇄' : '';
 }
 
 export function updatePadsDisplay() {
@@ -64,6 +63,7 @@ export function updatePadsDisplay() {
     pads.forEach(pad => updateSinglePad(pad));
     updatePadPitchUI();
     updatePadVolumeUI();
+    updatePadRetrigUI();
 }
 
 export function updatePadPitchUI() {
@@ -89,6 +89,14 @@ export function updatePadVolumeUI() {
     }
 }
 
+export function updatePadRetrigUI() {
+    if (!el.retrigChips) return;
+    const cur = (state.selectedPadIndex != null && state.retrigPads && state.retrigPads[state.selectedPadIndex]) || 'off';
+    el.retrigChips.querySelectorAll('.retrig-chip').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.retrig === cur);
+    });
+}
+
 export function swapPads(posA, posB) {
     if (!Number.isInteger(posA) || !Number.isInteger(posB)) return;
     if (posA < 0 || posA >= PAD_COUNT || posB < 0 || posB >= PAD_COUNT) return;
@@ -105,6 +113,14 @@ export function swapPads(posA, posB) {
     const tempGain = state.currentGains[posA];
     state.currentGains[posA] = state.currentGains[posB];
     state.currentGains[posB] = tempGain;
+
+    const tempRev = state.reversePads[posA];
+    state.reversePads[posA] = state.reversePads[posB];
+    state.reversePads[posB] = tempRev;
+
+    const tempRetrig = state.retrigPads[posA];
+    state.retrigPads[posA] = state.retrigPads[posB];
+    state.retrigPads[posB] = tempRetrig;
 
     updatePadsDisplay();
     saveCurrentPreset();
@@ -152,23 +168,24 @@ export function togglePadReverse(padIndex) {
     saveCurrentPreset();
 }
 
-export function setRetrig(mode) {
-    state.retrig = mode;
-    try { localStorage.setItem(RETRIG_KEY, mode); } catch(e) {}
-    if (el.retrigChips) {
-        el.retrigChips.querySelectorAll('.retrig-chip').forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.retrig === mode);
-        });
-    }
-    // обновить бейджи на пэдах
-    document.querySelectorAll('.pad').forEach(p => updateSinglePad(p));
+export function setRetrig(padIndex, mode) {
+    if (padIndex == null) return;
+    if (!state.retrigPads) state.retrigPads = Array(16).fill('off');
+    state.retrigPads[padIndex] = mode || 'off';
+    try { localStorage.setItem(RETRIG_KEY, JSON.stringify(state.retrigPads)); } catch(e) {}
+    const pad = document.querySelector('.pad[data-pad="' + padIndex + '"]');
+    if (pad) updateSinglePad(pad);
+    updatePadRetrigUI();
     saveCurrentPreset();
 }
 
 export function loadRetrigFromStorage() {
     try {
         const v = localStorage.getItem(RETRIG_KEY);
-        if (v) state.retrig = v;
+        if (v) {
+            const arr = JSON.parse(v);
+            if (Array.isArray(arr) && arr.length === 16) state.retrigPads = arr;
+        }
         const rev = localStorage.getItem(REVERSE_KEY);
         if (rev) {
             const arr = JSON.parse(rev);

@@ -43,7 +43,6 @@ function playSampleByIndex(idx) {
     if (idx == null) return;
     if (!state.audioCtx) return;
     if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
-
     let buffer = null;
     if (idx >= 16) {
         const ci = idx - 16;
@@ -52,7 +51,6 @@ function playSampleByIndex(idx) {
         buffer = state.sampleBuffers[idx];
     }
     if (!buffer) return;
-
     const src = state.audioCtx.createBufferSource();
     src.buffer = buffer;
     src.connect(state.masterGain);
@@ -83,7 +81,9 @@ async function deleteSampleByIndex(idx) {
     state.presets[state.currentPreset] = {
         layout: [...state.currentLayout],
         pitches: [...state.currentPitches],
-        gains: [...(state.currentGains || Array(16).fill(100))]
+        gains: [...(state.currentGains || Array(16).fill(100))],
+        reverse: [...(state.reversePads || Array(16).fill(false))],
+        retrig: [...(state.retrigPads || Array(16).fill('off'))]
     };
 
     state.selectedSampleIndex = null;
@@ -92,7 +92,7 @@ async function deleteSampleByIndex(idx) {
     updatePadsDisplay();
 
     for (let p = 0; p < PRESET_COUNT; p++) {
-        try { await saveLayoutToDB(p, state.presets[p].layout, state.presets[p].pitches, state.presets[p].gains); } catch(e) {}
+        try { await saveLayoutToDB(p, state.presets[p].layout, state.presets[p].pitches, state.presets[p].gains, state.presets[p].reverse, state.presets[p].retrig); } catch(e) {}
     }
     saveCurrentPreset();
     window.dispatchEvent(new CustomEvent('samples-changed'));
@@ -131,16 +131,9 @@ export function setupSamplesUI() {
 
     el.sampleListEl.addEventListener('click', (e) => {
         const stop = e.target.closest('.sample-stop');
-        if (stop) {
-            stopAllSources();
-            return;
-        }
+        if (stop) { stopAllSources(); return; }
         const play = e.target.closest('.sample-play');
-        if (play) {
-            const idx = parseInt(play.dataset.play);
-            playSampleByIndex(idx);
-            return;
-        }
+        if (play) { playSampleByIndex(parseInt(play.dataset.play)); return; }
         const edit = e.target.closest('.sample-edit');
         if (edit) {
             const idx = parseInt(edit.dataset.edit);
@@ -160,9 +153,7 @@ export function setupSamplesUI() {
             const trimmed = newName.trim().toUpperCase().substring(0, MAX_SAMPLE_NAME);
             if (!trimmed) return;
             cs.name = trimmed;
-            if (cs.id) {
-                updateSampleNameInDB(cs.id, trimmed).catch(()=>{});
-            }
+            if (cs.id) updateSampleNameInDB(cs.id, trimmed).catch(()=>{});
             buildSampleList();
             renderSampleList(el.sampleSearch.value);
             updatePadsDisplay();
@@ -170,11 +161,7 @@ export function setupSamplesUI() {
             return;
         }
         const del = e.target.closest('.sample-del');
-        if (del) {
-            const idx = parseInt(del.dataset.del);
-            deleteSampleByIndex(idx);
-            return;
-        }
+        if (del) { deleteSampleByIndex(parseInt(del.dataset.del)); return; }
         const item = e.target.closest('.sample-item');
         if (!item) return;
         state.selectedSampleIndex = parseInt(item.dataset.sample);
@@ -189,7 +176,6 @@ export function setupSamplesUI() {
         const files = Array.from(e.target.files);
         if (files.length === 0) return;
         if (!state.audioCtx) return;
-
         for (let i = 0; i < files.length; i++) {
             const file = files[i];
             const ext = file.name.split('.').pop().toLowerCase();
@@ -210,7 +196,6 @@ export function setupSamplesUI() {
                 alert('Ошибка загрузки: ' + file.name + '\n' + (err && err.message ? err.message : err));
             }
         }
-
         buildSampleList();
         renderSampleList(el.sampleSearch.value);
         updatePadsDisplay();
@@ -240,7 +225,6 @@ export function setupSamplesUI() {
 
     if (el.padPitchUp) el.padPitchUp.addEventListener('click', () => changeSelectedPadPitch(1));
     if (el.padPitchDown) el.padPitchDown.addEventListener('click', () => changeSelectedPadPitch(-1));
-
     if (el.padVolumeUp) el.padVolumeUp.addEventListener('click', () => changeSelectedPadGain(5));
     if (el.padVolumeDown) el.padVolumeDown.addEventListener('click', () => changeSelectedPadGain(-5));
     if (el.padReverseBtn) el.padReverseBtn.addEventListener('click', () => togglePadReverse(state.selectedPadIndex));
@@ -248,7 +232,8 @@ export function setupSamplesUI() {
     if (el.retrigChips) {
         el.retrigChips.querySelectorAll('.retrig-chip').forEach(btn => {
             btn.addEventListener('click', () => {
-                setRetrig(btn.dataset.retrig);
+                if (state.selectedPadIndex == null) return;
+                setRetrig(state.selectedPadIndex, btn.dataset.retrig);
             });
         });
     }

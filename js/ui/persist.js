@@ -9,19 +9,14 @@ export async function saveCurrentPreset() {
         layout: [...state.currentLayout],
         pitches: [...state.currentPitches],
         gains: [...(state.currentGains || Array(16).fill(100))],
-        reverse: [...(state.reversePads || Array(16).fill(false))]
+        reverse: [...(state.reversePads || Array(16).fill(false))],
+        retrig: [...(state.retrigPads || Array(16).fill('off'))]
     };
+    try { localStorage.setItem('drummachine_presets', JSON.stringify(state.presets)); } catch(e) {}
+    try { localStorage.setItem(GLOBAL_PITCH_KEY, String(state.globalPitchShift)); } catch(e) {}
     try {
-        localStorage.setItem('drummachine_presets', JSON.stringify(state.presets));
-    } catch(e) {}
-    try {
-        localStorage.setItem(GLOBAL_PITCH_KEY, String(state.globalPitchShift));
-    } catch(e) {}
-    try {
-        await saveLayoutToDB(state.currentPreset, state.currentLayout, state.currentPitches, state.currentGains, state.reversePads);
-    } catch(e) {
-        console.warn('saveLayoutToDB failed', e);
-    }
+        await saveLayoutToDB(state.currentPreset, state.currentLayout, state.currentPitches, state.currentGains, state.reversePads, state.retrigPads);
+    } catch(e) { console.warn('saveLayoutToDB failed', e); }
 }
 
 export function loadGlobalPitchFromStorage() {

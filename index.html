@@ -48,6 +48,13 @@
             </div>
             <input type="text" class="sample-search" id="sampleSearch" placeholder="🔍 Поиск семплов...">
 
+            <div class="pad-volume-control" id="padVolumeControl">
+                <span class="pad-pitch-label">🔊 Volume:</span>
+                <button class="pad-pitch-btn" id="padVolumeDown">−</button>
+                <span class="pad-pitch-value" id="padVolumeValue">—</span>
+                <button class="pad-pitch-btn" id="padVolumeUp">+</button>
+            </div>
+
             <div class="pad-pitch-control" id="padPitchControl">
                 <span class="pad-pitch-label">🎵 Pitch:</span>
                 <button class="pad-pitch-btn" id="padPitchDown">−</button>
@@ -55,18 +62,17 @@
                 <button class="pad-pitch-btn" id="padPitchUp">+</button>
             </div>
 
-            <div class="pad-volume-control" id="padVolumeControl">
-                <span class="pad-pitch-label">🔊 Vol:</span>
-                <button class="pad-pitch-btn" id="padVolumeDown">−</button>
-                <span class="pad-pitch-value" id="padVolumeValue">—</span>
-                <button class="pad-pitch-btn" id="padVolumeUp">+</button>
-                <button class="pad-pitch-btn pad-reverse-btn" id="padReverseBtn" title="Reverse">⇄</button>
+            <div class="pad-reverse-control" id="padReverseControl">
+                <span class="pad-pitch-label">Reverse:</span>
+                <button class="pad-pitch-btn pad-reverse-btn" id="padReverseBtn" title="Reverse">+</button>
             </div>
 
             <div class="retrig-control" id="retrigControl">
                 <span class="pad-pitch-label">Retrig:</span>
                 <div class="retrig-chips" id="retrigChips">
                     <button class="retrig-chip active" data-retrig="off">Off</button>
+                    <button class="retrig-chip" data-retrig="1/1">1/1</button>
+                    <button class="retrig-chip" data-retrig="1/2">1/2</button>
                     <button class="retrig-chip" data-retrig="1/4">1/4</button>
                     <button class="retrig-chip" data-retrig="1/8">1/8</button>
                     <button class="retrig-chip" data-retrig="1/16">1/16</button>

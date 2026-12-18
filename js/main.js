@@ -148,7 +148,8 @@ async function init() {
                 layout: dbLayouts[idx].layout || [...DEFAULT_LAYOUT],
                 pitches: dbLayouts[idx].pitches || [...DEFAULT_PITCHES],
                 gains: dbLayouts[idx].gains || Array(16).fill(100),
-                reverse: dbLayouts[idx].reverse || Array(16).fill(false)
+                reverse: dbLayouts[idx].reverse || Array(16).fill(false),
+                retrig: dbLayouts[idx].retrig || Array(16).fill('off')
             };
         }
     }
@@ -158,8 +159,10 @@ async function init() {
     state.currentPitches = [...state.presets[0].pitches];
     state.currentGains = [...(state.presets[0].gains || Array(16).fill(100))];
     state.reversePads = [...(state.presets[0].reverse || Array(16).fill(false))];
+    state.retrigPads = [...(state.presets[0].retrig || Array(16).fill('off'))];
     state.currentGains = [...(state.presets[0].gains || Array(16).fill(100))];
     state.reversePads = [...(state.presets[0].reverse || Array(16).fill(false))];
+    state.retrigPads = [...(state.presets[0].retrig || Array(16).fill('off'))];
 
     loadGlobalPitchFromStorage();
     loadRetrigFromStorage();

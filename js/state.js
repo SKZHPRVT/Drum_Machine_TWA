@@ -35,14 +35,16 @@ export const state = {
     sampleList: [],
 
     presets: [
-        { layout: [...DEFAULT_LAYOUT], pitches: [...DEFAULT_PITCHES], gains: Array(16).fill(100) },
-        { layout: [...DEFAULT_LAYOUT], pitches: [...DEFAULT_PITCHES], gains: Array(16).fill(100) },
-        { layout: [...DEFAULT_LAYOUT], pitches: [...DEFAULT_PITCHES], gains: Array(16).fill(100) },
-        { layout: [...DEFAULT_LAYOUT], pitches: [...DEFAULT_PITCHES], gains: Array(16).fill(100) }
+        { layout: [...DEFAULT_LAYOUT], pitches: [...DEFAULT_PITCHES], gains: Array(16).fill(100), reverse: Array(16).fill(false), retrig: Array(16).fill('off') },
+        { layout: [...DEFAULT_LAYOUT], pitches: [...DEFAULT_PITCHES], gains: Array(16).fill(100), reverse: Array(16).fill(false), retrig: Array(16).fill('off') },
+        { layout: [...DEFAULT_LAYOUT], pitches: [...DEFAULT_PITCHES], gains: Array(16).fill(100), reverse: Array(16).fill(false), retrig: Array(16).fill('off') },
+        { layout: [...DEFAULT_LAYOUT], pitches: [...DEFAULT_PITCHES], gains: Array(16).fill(100), reverse: Array(16).fill(false), retrig: Array(16).fill('off') }
     ],
     currentLayout: [...DEFAULT_LAYOUT],
     currentPitches: [...DEFAULT_PITCHES],
     currentGains: Array(16).fill(100),
+    reversePads: Array(16).fill(false),
+    retrigPads: Array(16).fill('off'),
     globalPitchShift: 0,
 
     activeTouches: new Map(),
@@ -60,10 +62,5 @@ export const state = {
     samplerPlaying: false,
     samplerSource: null,
     samplerZoom: 1,
-    samplerOffset: 0,
-
-    // Retrig / Reverse
-    retrig: 'off',              // 'off' | '1/4' | '1/8' | '1/16' | '1/32'
-    reversePads: Array(16).fill(false),
-    reversedBuffers: new Map()  // AudioBuffer -> reversed AudioBuffer (WeakMap? Map ок)
+    samplerOffset: 0
 };
