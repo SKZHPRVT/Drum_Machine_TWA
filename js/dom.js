@@ -35,5 +35,13 @@ export const el = {
     padPitchValue: document.getElementById('padPitchValue'),
     padPitchUp: document.getElementById('padPitchUp'),
     padPitchDown: document.getElementById('padPitchDown'),
-    appFooter: document.getElementById('appFooter')
+    appFooter: document.getElementById('appFooter'),
+    samplerPanel: document.getElementById('samplerPanel'),
+    samplerCanvas: document.getElementById('samplerCanvas'),
+    samplerNameInput: document.getElementById('samplerNameInput'),
+    samplerPlayBtn: document.getElementById('samplerPlayBtn'),
+    samplerSaveBtn: document.getElementById('samplerSaveBtn'),
+    samplerCloseBtn: document.getElementById('samplerCloseBtn'),
+    samplerTimeStart: document.getElementById('samplerTimeStart'),
+    samplerTimeEnd: document.getElementById('samplerTimeEnd')
 };

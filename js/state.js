@@ -45,6 +45,15 @@ export const state = {
     activeTouches: new Map(),
     statusTimeout: null,
 
+    samplerOpen: false,
+    samplerBuffer: null,
+    samplerName: '',
+    samplerStart: 0,
+    samplerEnd: 0,
+    samplerPlaying: false,
+    samplerSource: null,
+    samplerEditingId: null,
+
     metronomeOn: false,
     metronomeTimer: null,
     metronomeNextTime: 0,

@@ -6,6 +6,7 @@ import { saveSampleToDB, deleteSampleFromDB, saveLayoutToDB } from '../db.js';
 import { buildSampleList, updatePadsDisplay, changeSelectedPadPitch } from './pads.js';
 import { saveCurrentPreset } from './presets.js';
 import { setStatus } from './transport.js';
+import { openSampler } from '../audio/sampler.js';
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const MAX_SAMPLE_NAME = 32;
@@ -21,7 +22,11 @@ export function renderSampleList(filter) {
         let cls = 'sample-item';
         if (s.type === 'custom') cls += ' custom';
         if (s.index === state.selectedSampleIndex) cls += ' selected';
-        html += '<div class="' + cls + '" data-sample="' + s.index + '">' + s.name + '</div>';
+        if (s.type === 'custom') {
+            html += '<div class="' + cls + '" data-sample="' + s.index + '">' + s.name + '<span class="sample-edit" data-edit="' + s.index + '" title="Редактировать">✂</span></div>';
+        } else {
+            html += '<div class="' + cls + '" data-sample="' + s.index + '">' + s.name + '</div>';
+        }
     }
     el.sampleListEl.innerHTML = html;
 }
@@ -63,6 +68,16 @@ export function setupSamplesUI() {
     }
 
     el.sampleListEl.addEventListener('click', (e) => {
+        const edit = e.target.closest('.sample-edit');
+        if (edit) {
+            const idx = parseInt(edit.dataset.edit);
+            const ci = idx - 16;
+            const cs = state.customSamples[ci];
+            if (cs && cs.buffer) {
+                openSampler(cs.buffer, cs.name);
+            }
+            return;
+        }
         const item = e.target.closest('.sample-item');
         if (!item) return;
         state.selectedSampleIndex = parseInt(item.dataset.sample);

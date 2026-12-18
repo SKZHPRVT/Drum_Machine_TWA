@@ -14,6 +14,7 @@ import { loadGlobalPitchFromStorage } from './ui/persist.js';
 import { loadThemeFromStorage, applyCurrentTheme } from './ui/theme.js';
 import { setupSettingsUI, toggleSettings } from './ui/settings.js';
 import { setupInfoUI, toggleInfo } from './ui/info.js';
+import { setupSamplerUI, closeSampler } from './audio/sampler.js';
 
 const LAYOUT_MIGRATION_FLAG = '_layout_v3_migrated';
 
@@ -38,7 +39,8 @@ function setupTWA() {
 
     if (t.BackButton) {
         t.BackButton.onClick(() => {
-            if (state.infoOpen) toggleInfo();
+            if (state.samplerOpen) closeSampler();
+            else if (state.infoOpen) toggleInfo();
             else if (state.settingsOpen) toggleSettings();
             else if (state.sampleSelectMode) toggleSampleList();
             else if (state.editMode) el.editBtn.click();
@@ -174,6 +176,7 @@ async function init() {
     setupHeaderUI();
     setupSettingsUI();
     setupInfoUI();
+    setupSamplerUI();
     setupTouchHandlers();
 
     console.log('🥁 Drum Machine ready! ' + state.customSamples.length + ' custom samples loaded.');
