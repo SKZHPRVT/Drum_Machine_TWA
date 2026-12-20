@@ -143,6 +143,10 @@ export function playPad(padIndex, time, opts) {
 }
 
 export function stopAllSources() {
+    if (state.activeSources['preview']) {
+        try { state.activeSources['preview'].stop(); } catch(e) {}
+        state.activeSources['preview'] = null;
+    }
     for (const key in state.activeSources) {
         if (state.activeSources[key]) {
             try { state.activeSources[key].stop(); } catch(e) {}
