@@ -1,5 +1,5 @@
 // ============ ОБЩЕЕ СОСТОЯНИЕ ============
-import { DEFAULT_LAYOUT, DEFAULT_PITCHES, BPM_DEFAULT, VOLUME_DEFAULT } from './config.js?v=15';
+import { DEFAULT_LAYOUT, DEFAULT_PITCHES, BPM_DEFAULT, VOLUME_DEFAULT } from './config.js?v=16';
 
 export const state = {
     audioCtx: null,
@@ -23,6 +23,7 @@ export const state = {
     playbackVisualTimers: [],
     waitingFirstHit: false,
     isPrecounting: false,
+    precountPickupTime: 0,
     precountTimers: [],
     metronomeAutoStarted: false,
 

@@ -1,10 +1,10 @@
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=15';
-import { el } from '../dom.js?v=15';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=15';
-import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=15';
-import { registerStopPlayback } from './presets.js?v=15';
-import { saveCurrentPreset } from './persist.js?v=15';
+import { state } from '../state.js?v=16';
+import { el } from '../dom.js?v=16';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=16';
+import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=16';
+import { registerStopPlayback } from './presets.js?v=16';
+import { saveCurrentPreset } from './persist.js?v=16';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
@@ -100,6 +100,7 @@ export function cancelPrecount() {
     }
     if (state.isPrecounting) {
         state.isPrecounting = false;
+        state.precountPickupTime = 0;
         el.recordBtn.classList.remove('recording');
         el.recordBtn.textContent = '⏺ REC';
         el.playBtn.disabled = state.recordedEvents.length === 0;
@@ -296,6 +297,8 @@ export function setupTransportUI() {
             const beatSec = 60 / state.bpm;
             const startAudioTime = state.audioCtx.currentTime + 0.05;
             const recStartAudioTime = startAudioTime + beatSec * 4;
+            // Разрешаем захват первого удара за 1 долю до старта (на счёт 4), чтобы ранний тап на РАЗ не терялся
+            state.precountPickupTime = startAudioTime + beatSec * 3;
             const wasMetronomeOn = state.metronomeOn;
             if (!wasMetronomeOn) state.metronomeAutoStarted = true;
 
@@ -317,6 +320,7 @@ export function setupTransportUI() {
             const tStart = setTimeout(() => {
                 if (!state.isPrecounting) return;
                 state.isPrecounting = false;
+                state.precountPickupTime = 0;
                 state.precountTimers = [];
                 state.isRecording = true;
                 state.recordingStartTime = recStartAudioTime;
