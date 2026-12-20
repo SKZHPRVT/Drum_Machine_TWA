@@ -4,6 +4,7 @@ import { el } from '../dom.js';
 import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js';
 import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js';
 import { registerStopPlayback } from './presets.js';
+import { saveCurrentPreset } from './persist.js';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
@@ -230,7 +231,7 @@ export function setupTransportUI() {
         }, BPM_HOLD_INTERVAL);
     };
     const stopBPMChange = () => {
-        if (bpmInterval) { clearInterval(bpmInterval); bpmInterval = null; }
+        if (bpmInterval) { clearInterval(bpmInterval); bpmInterval = null; saveCurrentPreset(); }
     };
 
     el.bpmDown.addEventListener('pointerdown', () => startBPMChange(-1));
