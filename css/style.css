@@ -933,3 +933,11 @@ html, body {
 .pad-retrig.has-retrig, .pad-reverse.has-reverse {
     opacity: 1;
 }
+
+/* Badges hidden unless active */
+.pad-retrig, .pad-reverse {
+    opacity: 0;
+}
+.pad-retrig.has-retrig, .pad-reverse.has-reverse {
+    opacity: 1;
+}
