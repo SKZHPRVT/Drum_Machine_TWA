@@ -201,7 +201,10 @@ export function loadRetrigFromStorage() {
         const rev = localStorage.getItem(REVERSE_KEY);
         if (rev) {
             const arr = JSON.parse(rev);
-            if (Array.isArray(arr) && arr.length === 16) state.reversePads = arr;
+            if (Array.isArray(arr) && arr.length === 16) {
+                const allTrue = arr.every(x => x === true);
+                state.reversePads = allTrue ? Array(16).fill(false) : arr;
+            }
         }
     } catch(e) {}
 }

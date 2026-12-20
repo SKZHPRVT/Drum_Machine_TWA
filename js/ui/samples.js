@@ -58,6 +58,10 @@ function playSampleByIndex(idx) {
         buffer = state.sampleBuffers[idx];
     }
     if (!buffer) return;
+    if (state.activeSources['preview']) {
+        try { state.activeSources['preview'].stop(); } catch(e) {}
+        state.activeSources['preview'] = null;
+    }
     const src = state.audioCtx.createBufferSource();
     src.buffer = buffer;
     src.connect(state.masterGain);
