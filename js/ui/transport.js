@@ -1,10 +1,10 @@
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=13';
-import { el } from '../dom.js?v=13';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=13';
-import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=13';
-import { registerStopPlayback } from './presets.js?v=13';
-import { saveCurrentPreset } from './persist.js?v=13';
+import { state } from '../state.js?v=14';
+import { el } from '../dom.js?v=14';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=14';
+import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=14';
+import { registerStopPlayback } from './presets.js?v=14';
+import { saveCurrentPreset } from './persist.js?v=14';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
@@ -112,10 +112,61 @@ export function cancelPrecount() {
     }
 }
 
+function calcLoopBarsAndDuration(events) {
+    const beatSec = 60 / state.bpm;
+    const barSec = beatSec * 4;
+    if (!events || events.length === 0) return { bars: 1, duration: barSec };
+    const maxTime = Math.max(0, ...events.map(e => e.time));
+    // Небольшой допуск (15% доли), чтобы удар чуть позже 4-й доли не удваивал петлю
+    const effectiveTime = Math.max(0, maxTime - beatSec * 0.15);
+    const bars = Math.max(1, Math.floor(effectiveTime / barSec) + 1);
+    return { bars, duration: bars * barSec };
+}
+
+function scheduleLoopIteration(iterIndex, iterStartTime) {
+    if (!state.isPlaying) return;
+    const loopDur = state.loopDuration;
+    const events = state.recordedEvents
+        .filter(e => typeof e.time === 'number' && e.time >= 0)
+        .slice()
+        .sort((a, b) => a.time - b.time);
+
+    events.forEach(function(e) {
+        if (e.padIndex === undefined) return;
+        const evOffset = e.time % loopDur;
+        const playAt = iterStartTime + evOffset;
+        if (playAt < state.audioCtx.currentTime - 0.01) return;
+
+        playPad(e.padIndex, playAt, {
+            sampleIndex: e.sampleIndex,
+            padPitch: e.padPitch || 0,
+            globalPitch: e.globalPitchShift || 0,
+            gain: e.gain !== undefined ? e.gain : undefined,
+            reverse: e.reverse !== undefined ? e.reverse : undefined,
+            isPlayback: true
+        });
+
+        const delayMs = Math.max(0, (playAt - state.audioCtx.currentTime) * 1000);
+        const tOn = setTimeout(() => {
+            if (!state.isPlaying) return;
+            const pad = document.querySelector('.pad[data-pad="' + e.padIndex + '"]');
+            if (pad) {
+                pad.classList.add('active');
+                const tOff = setTimeout(() => pad.classList.remove('active'), 85);
+                state.playbackVisualTimers.push(tOff);
+            }
+        }, delayMs);
+        state.playbackVisualTimers.push(tOn);
+    });
+}
+
 export function stopPlayback(keepRecording = false) {
     cancelPrecount();
     state.isPlaying = false;
+    state.loopScheduledIter = -1;
     el.playBtn.disabled = state.recordedEvents.length === 0;
+    el.playBtn.classList.remove('looping');
+    el.playBtn.textContent = '▶ PLAY';
     el.stopBtn.disabled = false;
     el.recordBtn.disabled = false;
     el.clearBtn.disabled = false;
@@ -124,6 +175,10 @@ export function stopPlayback(keepRecording = false) {
     if (state.playbackTimeout) {
         clearTimeout(state.playbackTimeout);
         state.playbackTimeout = null;
+    }
+    if (state.loopSchedulerTimer) {
+        clearTimeout(state.loopSchedulerTimer);
+        state.loopSchedulerTimer = null;
     }
     stopAllSources();
 
@@ -150,52 +205,44 @@ export function startPlayback() {
 
     stopAllSources();
     clearPlaybackVisuals();
+    if (state.loopSchedulerTimer) {
+        clearTimeout(state.loopSchedulerTimer);
+        state.loopSchedulerTimer = null;
+    }
+
+    const { bars, duration } = calcLoopBarsAndDuration(state.recordedEvents);
+    state.loopBars = bars;
+    state.loopDuration = duration;
+    state.loopScheduledIter = -1;
 
     state.isPlaying = true;
-    el.playBtn.disabled = true;
+    el.playBtn.disabled = false;
+    el.playBtn.classList.add('looping');
+    el.playBtn.textContent = '🔁 LOOP';
     el.stopBtn.disabled = false;
     el.recordBtn.disabled = false;
     el.clearBtn.disabled = true;
-    setStatus(state.isRecording ? 'recording' : 'playing');
+    setStatus(state.isRecording ? 'recording' : 'playing', 'LOOP · ' + bars + (bars === 1 ? ' BAR' : ' BARS'));
 
-    const now = state.audioCtx.currentTime + 0.02;
-    state.playbackStartTime = now;
-
-    const events = state.recordedEvents
-        .filter(e => typeof e.time === 'number' && e.time >= 0)
-        .slice()
-        .sort((a, b) => a.time - b.time);
-
-    let maxEndTime = 0;
+    const startAt = state.audioCtx.currentTime + 0.03;
+    state.playbackStartTime = startAt;
     state.playbackVisualTimers = [];
 
-    events.forEach(function(e) {
-        if (e.padIndex !== undefined) {
-            const dur = playPad(e.padIndex, now + e.time, {
-                sampleIndex: e.sampleIndex,
-                padPitch: e.padPitch || 0,
-                globalPitch: e.globalPitchShift || 0,
-                gain: e.gain !== undefined ? e.gain : undefined,
-                reverse: e.reverse !== undefined ? e.reverse : undefined,
-                isPlayback: true
-            }) || 0.2;
-            if (e.time + dur > maxEndTime) maxEndTime = e.time + dur;
+    const tickLoop = () => {
+        if (!state.isPlaying) return;
+        const now = state.audioCtx.currentTime;
+        const lookahead = 0.15;
+        const elapsed = Math.max(0, (now + lookahead) - state.playbackStartTime);
+        const targetIter = Math.floor(elapsed / state.loopDuration);
 
-            const delayMs = Math.max(0, (e.time + 0.02) * 1000);
-            const tOn = setTimeout(() => {
-                if (!state.isPlaying) return;
-                const pad = document.querySelector('.pad[data-pad="' + e.padIndex + '"]');
-                if (pad) {
-                    pad.classList.add('active');
-                    const tOff = setTimeout(() => pad.classList.remove('active'), 90);
-                    state.playbackVisualTimers.push(tOff);
-                }
-            }, delayMs);
-            state.playbackVisualTimers.push(tOn);
+        while (state.loopScheduledIter < targetIter) {
+            state.loopScheduledIter += 1;
+            const iterStart = state.playbackStartTime + state.loopScheduledIter * state.loopDuration;
+            scheduleLoopIteration(state.loopScheduledIter, iterStart);
         }
-    });
-
-    state.playbackTimeout = setTimeout(() => stopPlayback(false), Math.max(300, (maxEndTime + 0.15) * 1000));
+        state.loopSchedulerTimer = setTimeout(tickLoop, 25);
+    };
+    tickLoop();
 }
 
 let bpmInterval = null;
@@ -304,17 +351,24 @@ export function setupTransportUI() {
             if (state.metronomeAutoStarted) {
                 state.metronomeAutoStarted = false;
                 stopMetronome();
-            } else {
-                setStatus(state.isPlaying ? 'playing' : 'ready');
             }
-            el.playBtn.disabled = state.recordedEvents.length === 0 || state.isPlaying;
+            if (state.isPlaying) {
+                setStatus('playing', 'LOOP · ' + state.loopBars + (state.loopBars === 1 ? ' BAR' : ' BARS'));
+            } else {
+                setStatus('ready');
+            }
+            el.playBtn.disabled = state.recordedEvents.length === 0;
         }
     });
 
     el.playBtn.addEventListener('click', function() {
         if (!state.audioCtx) initAudio();
         if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
-        startPlayback();
+        if (state.isPlaying) {
+            stopPlayback(false);
+        } else {
+            startPlayback();
+        }
     });
 
     el.stopBtn.addEventListener('click', () => {

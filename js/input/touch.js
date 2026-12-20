@@ -1,9 +1,9 @@
 // ============ ОБРАБОТКА КАСАНИЙ / DRAG&DROP ============
-import { state } from '../state.js?v=13';
-import { el } from '../dom.js?v=13';
-import { LONG_PRESS_MS } from '../config.js?v=13';
-import { playPad, resumeAudio } from '../audio/engine.js?v=13';
-import { updatePadsDisplay, swapPads } from '../ui/pads.js?v=13';
+import { state } from '../state.js?v=14';
+import { el } from '../dom.js?v=14';
+import { LONG_PRESS_MS } from '../config.js?v=14';
+import { playPad, resumeAudio } from '../audio/engine.js?v=14';
+import { updatePadsDisplay, swapPads } from '../ui/pads.js?v=14';
 
 function getPadAtPoint(x, y) {
     const elt = document.elementFromPoint(x, y);

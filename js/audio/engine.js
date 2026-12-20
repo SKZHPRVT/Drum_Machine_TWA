@@ -1,10 +1,10 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=13';
+import { state } from '../state.js?v=14';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=13';
+} from './generators.js?v=14';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -163,7 +163,10 @@ export function playPad(padIndex, time, opts) {
             state.recordingStartTime = when;
             state.waitingFirstHit = false;
         }
-        const evTime = Math.max(0, when - state.recordingStartTime);
+        let evTime = Math.max(0, when - state.recordingStartTime);
+        if (state.isPlaying && state.loopDuration > 0) {
+            evTime = evTime % state.loopDuration;
+        }
         state.recordedEvents.push({
             padIndex: padIndex,
             sampleIndex: sampleIndex,

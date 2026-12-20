@@ -506,6 +506,8 @@ html, body {
 .btn-record { background: var(--btn-bg); color: var(--btn-text); }
 .btn-record.recording { background:#e74c3c; color:#fff; animation: pulse-record 0.7s infinite; }
 .btn-play { flex:1; background: var(--accent); color: var(--accent-text); }
+.btn-play.looping { box-shadow: 0 0 0 2px var(--accent); filter: brightness(1.12); animation: pulse-loop 1.2s infinite; }
+@keyframes pulse-loop { 0%, 100% { opacity: 1; } 50% { opacity: 0.78; } }
 .btn-stop { background: var(--btn-bg); color: var(--btn-text); }
 .btn-clear {
     background:transparent;

@@ -1,5 +1,5 @@
 // ============ ОБЩЕЕ СОСТОЯНИЕ ============
-import { DEFAULT_LAYOUT, DEFAULT_PITCHES, BPM_DEFAULT, VOLUME_DEFAULT } from './config.js?v=13';
+import { DEFAULT_LAYOUT, DEFAULT_PITCHES, BPM_DEFAULT, VOLUME_DEFAULT } from './config.js?v=14';
 
 export const state = {
     audioCtx: null,
@@ -15,6 +15,10 @@ export const state = {
     recordingStartTime: 0,
     isPlaying: false,
     playbackTimeout: null,
+    loopSchedulerTimer: null,
+    loopDuration: 0,
+    loopBars: 1,
+    loopScheduledIter: -1,
     playbackSources: [],
     playbackVisualTimers: [],
     waitingFirstHit: false,
