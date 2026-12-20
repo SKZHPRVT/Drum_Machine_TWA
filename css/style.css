@@ -875,3 +875,53 @@ html, body {
 }
 
 .pad.custom-sample .pad-label { text-decoration: underline; }
+
+/* Unified sample list buttons */
+.sample-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    margin-left: 3px;
+    border-radius: 50%;
+    border: var(--control-border-w) solid var(--control-border);
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    flex: 0 0 auto;
+}
+.sample-btn:active {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--accent);
+}
+.sample-btn.sample-del {
+    background: #e74c3c;
+    color: #fff;
+    border-color: #e74c3c;
+}
+
+/* Pad badges in circles (like pitch) */
+.pad-retrig,
+.pad-reverse {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    border: 1px solid var(--control-border);
+    font-size: 8px;
+    font-weight: 800;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    opacity: 0.95;
+}
+.pad-retrig { top: 4px; left: 4px; }
+.pad-reverse { bottom: 4px; left: 4px; }

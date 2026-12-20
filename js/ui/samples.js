@@ -32,15 +32,15 @@ export function renderSampleList(filter) {
         if (s.index === state.selectedSampleIndex) cls += ' selected';
         if (s.type === 'custom') {
             html += '<div class="' + cls + '" data-sample="' + s.index + '">' + s.name +
-                    '<span class="sample-play" data-play="' + s.index + '" title="Прослушать">▶</span>' +
-                    '<span class="sample-stop" data-stop="' + s.index + '" title="Стоп">⏹</span>' +
-                    '<span class="sample-edit" data-edit="' + s.index + '" title="Редактировать">✂</span>' +
-                    '<span class="sample-rename" data-rename="' + s.index + '" title="Переименовать">✎</span>' +
-                    '<span class="sample-del" data-del="' + s.index + '" title="Удалить">🗑</span></div>';
+                    '<span class="sample-btn sample-play" data-play="' + s.index + '" title="Прослушать">▶</span>' +
+                    '<span class="sample-btn sample-stop" data-stop="' + s.index + '" title="Стоп">⏹</span>' +
+                    '<span class="sample-btn sample-edit" data-edit="' + s.index + '" title="Редактировать">✂</span>' +
+                    '<span class="sample-btn sample-rename" data-rename="' + s.index + '" title="Переименовать">✎</span>' +
+                    '<span class="sample-btn sample-del" data-del="' + s.index + '" title="Удалить">🗑</span></div>';
         } else {
             html += '<div class="' + cls + '" data-sample="' + s.index + '">' + s.name +
-                    '<span class="sample-play" data-play="' + s.index + '" title="Прослушать">▶</span>' +
-                    '<span class="sample-stop" data-stop="' + s.index + '" title="Стоп">⏹</span></div>';
+                    '<span class="sample-btn sample-play" data-play="' + s.index + '" title="Прослушать">▶</span>' +
+                    '<span class="sample-btn sample-stop" data-stop="' + s.index + '" title="Стоп">⏹</span></div>';
         }
     }
     el.sampleListEl.innerHTML = html;
