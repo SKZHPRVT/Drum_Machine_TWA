@@ -207,6 +207,9 @@ async function init() {
                 state.customSamples.push(x);
             }
         });
+        try {
+            localStorage.setItem('drummachine_sample_meta', JSON.stringify(state.customSamples.map(cs => ({ id: cs.id, name: cs.name }))));
+        } catch(e) {}
         buildSampleList();
         updatePadsDisplay();
         window.dispatchEvent(new CustomEvent('samples-changed'));

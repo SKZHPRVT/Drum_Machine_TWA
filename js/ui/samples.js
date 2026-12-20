@@ -178,6 +178,7 @@ export function setupSamplesUI() {
     });
 
     window.addEventListener('samples-changed', () => {
+        syncSampleMeta();
         renderSampleList(el.sampleSearch ? el.sampleSearch.value : '');
     });
 
