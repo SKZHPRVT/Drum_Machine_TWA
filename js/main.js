@@ -7,7 +7,7 @@ import { initAudio, resumeAudio } from './audio/engine.js';
 import { buildSampleList, updatePadsDisplay, loadRetrigFromStorage } from './ui/pads.js';
 import { updatePresetButtons } from './ui/presets.js';
 import { setupSamplesUI, toggleSampleList } from './ui/samples.js';
-import { setupTransportUI, setStatus } from './ui/transport.js';
+import { setupTransportUI, setStatus, loadBpmFromStorage } from './ui/transport.js';
 import { setupHeaderUI } from './ui/header.js';
 import { setupTouchHandlers } from './input/touch.js';
 import { loadGlobalPitchFromStorage } from './ui/persist.js';
@@ -165,6 +165,7 @@ async function init() {
     state.retrigPads = [...(state.presets[0].retrig || Array(16).fill('off'))];
 
     loadGlobalPitchFromStorage();
+    loadBpmFromStorage();
     loadRetrigFromStorage();
 
     buildSampleList();

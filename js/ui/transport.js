@@ -146,6 +146,16 @@ export function startPlayback() {
 
 let bpmInterval = null;
 
+export function loadBpmFromStorage() {
+    try {
+        const v = localStorage.getItem('drummachine_bpm');
+        if (v !== null) {
+            const n = parseInt(v, 10);
+            if (Number.isFinite(n)) state.bpm = Math.max(BPM_MIN, Math.min(BPM_MAX, n));
+        }
+    } catch(e) {}
+}
+
 export function setupTransportUI() {
     el.recordBtn.addEventListener('click', function() {
         if (!state.audioCtx) initAudio();
@@ -208,10 +218,12 @@ export function setupTransportUI() {
         stopBPMChange();
         state.bpm = Math.max(BPM_MIN, Math.min(BPM_MAX, state.bpm + delta));
         el.bpmValue.textContent = state.bpm;
+        try { localStorage.setItem('drummachine_bpm', String(state.bpm)); } catch(e) {}
         restartMetronomeIfOn();
         bpmInterval = setInterval(() => {
             state.bpm = Math.max(BPM_MIN, Math.min(BPM_MAX, state.bpm + delta));
             el.bpmValue.textContent = state.bpm;
+            try { localStorage.setItem('drummachine_bpm', String(state.bpm)); } catch(e) {}
             restartMetronomeIfOn();
         }, BPM_HOLD_INTERVAL);
     };
