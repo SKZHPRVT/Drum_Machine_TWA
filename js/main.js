@@ -1,20 +1,20 @@
 // ============ ТОЧКА ВХОДА ============
-import { state } from './state.js?v=16';
-import { el } from './dom.js?v=16';
-import { DEFAULT_LAYOUT, DEFAULT_PITCHES, PRESET_COUNT } from './config.js?v=16';
-import { openDB, loadAllSamplesFromDB, loadAllLayoutsFromDB, clearLayoutsDB } from './db.js?v=16';
-import { initAudio, resumeAudio } from './audio/engine.js?v=16';
-import { buildSampleList, updatePadsDisplay, loadRetrigFromStorage } from './ui/pads.js?v=16';
-import { updatePresetButtons } from './ui/presets.js?v=16';
-import { setupSamplesUI, toggleSampleList } from './ui/samples.js?v=16';
-import { setupTransportUI, setStatus, loadBpmFromStorage } from './ui/transport.js?v=16';
-import { setupHeaderUI } from './ui/header.js?v=16';
-import { setupTouchHandlers } from './input/touch.js?v=16';
-import { loadGlobalPitchFromStorage } from './ui/persist.js?v=16';
-import { loadThemeFromStorage, applyCurrentTheme } from './ui/theme.js?v=16';
-import { setupSettingsUI, toggleSettings } from './ui/settings.js?v=16';
-import { setupInfoUI, toggleInfo } from './ui/info.js?v=16';
-import { setupSamplerUI, closeSampler } from './audio/sampler.js?v=16';
+import { state } from './state.js?v=17';
+import { el } from './dom.js?v=17';
+import { DEFAULT_LAYOUT, DEFAULT_PITCHES, PRESET_COUNT } from './config.js?v=17';
+import { openDB, loadAllSamplesFromDB, loadAllLayoutsFromDB, clearLayoutsDB } from './db.js?v=17';
+import { initAudio, resumeAudio } from './audio/engine.js?v=17';
+import { buildSampleList, updatePadsDisplay, loadRetrigFromStorage } from './ui/pads.js?v=17';
+import { updatePresetButtons } from './ui/presets.js?v=17';
+import { setupSamplesUI, toggleSampleList } from './ui/samples.js?v=17';
+import { setupTransportUI, setStatus, loadBpmFromStorage } from './ui/transport.js?v=17';
+import { setupHeaderUI } from './ui/header.js?v=17';
+import { setupTouchHandlers } from './input/touch.js?v=17';
+import { loadGlobalPitchFromStorage } from './ui/persist.js?v=17';
+import { loadThemeFromStorage, applyCurrentTheme } from './ui/theme.js?v=17';
+import { setupSettingsUI, toggleSettings } from './ui/settings.js?v=17';
+import { setupInfoUI, toggleInfo } from './ui/info.js?v=17';
+import { setupSamplerUI, closeSampler } from './audio/sampler.js?v=17';
 
 const LAYOUT_MIGRATION_FLAG = '_layout_v3_migrated';
 

@@ -1,10 +1,10 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=16';
+import { state } from '../state.js?v=17';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=16';
+} from './generators.js?v=17';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -135,17 +135,26 @@ export function playPad(padIndex, time, opts) {
 
     const isImmediate = !(typeof time === 'number' && time > 0);
     const when = isImmediate ? state.audioCtx.currentTime : time;
-    source.start(isImmediate ? 0 : when);
 
     if (isPb) {
+        if (!state.playbackPadSources) state.playbackPadSources = {};
+        if (state.playbackPadSources[padIndex]) {
+            try { state.playbackPadSources[padIndex].stop(when); } catch(e) {}
+        }
+        state.playbackPadSources[padIndex] = source;
         if (!state.playbackSources) state.playbackSources = [];
         state.playbackSources.push(source);
     } else {
         state.activeSources[padIndex] = source;
     }
 
+    source.start(isImmediate ? 0 : when);
+
     source.onended = function() {
         if (isPb) {
+            if (state.playbackPadSources && state.playbackPadSources[padIndex] === source) {
+                state.playbackPadSources[padIndex] = null;
+            }
             if (state.playbackSources) {
                 const idx = state.playbackSources.indexOf(source);
                 if (idx !== -1) state.playbackSources.splice(idx, 1);
@@ -198,6 +207,7 @@ export function stopAllSources() {
         }
         state.playbackSources = [];
     }
+    state.playbackPadSources = {};
 }
 
 export function playMetronomeClick(accent, when) {
