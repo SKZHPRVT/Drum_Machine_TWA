@@ -137,6 +137,7 @@ async function init() {
             for (let i = 0; i < PRESET_COUNT; i++) {
                 if (parsed[i]) state.presets[i] = parsed[i];
             }
+            window.__parsedPresets = parsed;
         }
     } catch(e) {}
 
@@ -149,7 +150,8 @@ async function init() {
                 pitches: dbLayouts[idx].pitches || [...DEFAULT_PITCHES],
                 gains: dbLayouts[idx].gains || Array(16).fill(100),
                 reverse: dbLayouts[idx].reverse || Array(16).fill(false),
-                retrig: dbLayouts[idx].retrig || Array(16).fill('off')
+                retrig: dbLayouts[idx].retrig || Array(16).fill('off'),
+                bpm: dbLayouts[idx].bpm != null ? dbLayouts[idx].bpm : (window.__parsedPresets && window.__parsedPresets[idx] && window.__parsedPresets[idx].bpm != null ? window.__parsedPresets[idx].bpm : null)
             };
         }
     }
@@ -160,14 +162,10 @@ async function init() {
     state.currentGains = [...(state.presets[0].gains || Array(16).fill(100))];
     state.reversePads = [...(state.presets[0].reverse || Array(16).fill(false))];
     state.retrigPads = [...(state.presets[0].retrig || Array(16).fill('off'))];
-    if (state.presets[0].bpm != null) state.bpm = state.presets[0].bpm;
-    state.currentGains = [...(state.presets[0].gains || Array(16).fill(100))];
-    state.reversePads = [...(state.presets[0].reverse || Array(16).fill(false))];
-    state.retrigPads = [...(state.presets[0].retrig || Array(16).fill('off'))];
-    if (state.presets[0].bpm != null) state.bpm = state.presets[0].bpm;
 
     loadGlobalPitchFromStorage();
     loadBpmFromStorage();
+    if (state.presets[0].bpm != null) state.bpm = state.presets[0].bpm;
     loadRetrigFromStorage();
 
     buildSampleList();

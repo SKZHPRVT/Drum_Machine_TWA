@@ -219,13 +219,13 @@ export function setupTransportUI() {
         state.bpm = Math.max(BPM_MIN, Math.min(BPM_MAX, state.bpm + delta));
         el.bpmValue.textContent = state.bpm;
         if (state.presets && state.presets[state.currentPreset]) state.presets[state.currentPreset].bpm = state.bpm;
-        try { localStorage.setItem('drummachine_bpm', String(state.bpm)); } catch(e) {}
+        try { localStorage.setItem('drummachine_bpm', String(state.bpm)); localStorage.setItem('drummachine_presets', JSON.stringify(state.presets)); } catch(e) {}
         restartMetronomeIfOn();
         bpmInterval = setInterval(() => {
             state.bpm = Math.max(BPM_MIN, Math.min(BPM_MAX, state.bpm + delta));
             el.bpmValue.textContent = state.bpm;
             if (state.presets && state.presets[state.currentPreset]) state.presets[state.currentPreset].bpm = state.bpm;
-            try { localStorage.setItem('drummachine_bpm', String(state.bpm)); } catch(e) {}
+            try { localStorage.setItem('drummachine_bpm', String(state.bpm)); localStorage.setItem('drummachine_presets', JSON.stringify(state.presets)); } catch(e) {}
             restartMetronomeIfOn();
         }, BPM_HOLD_INTERVAL);
     };
