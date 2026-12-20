@@ -171,6 +171,19 @@ async function init() {
         }
     } catch(e) {}
 
+    // Если meta пуст, но в раскладке есть custom-пэды (>=16) — загрузить сэмплы до показа,
+    // чтобы не мелькал CUSTOM (только для старых данных без meta).
+    const hasCustomInLayout = state.currentLayout.some(si => si >= 16);
+    if (hasCustomInLayout && state.customSamples.length === 0) {
+        try {
+            const list = await loadAllSamplesFromDB();
+            state.customSamples = list;
+            try {
+                localStorage.setItem('drummachine_sample_meta', JSON.stringify(state.customSamples.map(cs => ({ id: cs.id, name: cs.name }))));
+            } catch(e) {}
+        } catch(e) {}
+    }
+
     buildSampleList();
     updatePadsDisplay();
     el.bpmValue.textContent = state.bpm;
