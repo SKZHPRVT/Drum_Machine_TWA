@@ -35,10 +35,10 @@ export const state = {
     sampleList: [],
 
     presets: [
-        { layout: [...DEFAULT_LAYOUT], pitches: [...DEFAULT_PITCHES], gains: Array(16).fill(100), reverse: Array(16).fill(false), retrig: Array(16).fill('off') },
-        { layout: [...DEFAULT_LAYOUT], pitches: [...DEFAULT_PITCHES], gains: Array(16).fill(100), reverse: Array(16).fill(false), retrig: Array(16).fill('off') },
-        { layout: [...DEFAULT_LAYOUT], pitches: [...DEFAULT_PITCHES], gains: Array(16).fill(100), reverse: Array(16).fill(false), retrig: Array(16).fill('off') },
-        { layout: [...DEFAULT_LAYOUT], pitches: [...DEFAULT_PITCHES], gains: Array(16).fill(100), reverse: Array(16).fill(false), retrig: Array(16).fill('off') }
+        { layout: [...DEFAULT_LAYOUT], pitches: [...DEFAULT_PITCHES], gains: Array(16).fill(100), reverse: Array(16).fill(false), retrig: Array(16).fill('off'), bpm: null },
+        { layout: [...DEFAULT_LAYOUT], pitches: [...DEFAULT_PITCHES], gains: Array(16).fill(100), reverse: Array(16).fill(false), retrig: Array(16).fill('off'), bpm: null },
+        { layout: [...DEFAULT_LAYOUT], pitches: [...DEFAULT_PITCHES], gains: Array(16).fill(100), reverse: Array(16).fill(false), retrig: Array(16).fill('off'), bpm: null },
+        { layout: [...DEFAULT_LAYOUT], pitches: [...DEFAULT_PITCHES], gains: Array(16).fill(100), reverse: Array(16).fill(false), retrig: Array(16).fill('off'), bpm: null }
     ],
     currentLayout: [...DEFAULT_LAYOUT],
     currentPitches: [...DEFAULT_PITCHES],

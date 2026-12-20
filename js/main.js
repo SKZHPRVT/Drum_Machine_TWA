@@ -160,9 +160,11 @@ async function init() {
     state.currentGains = [...(state.presets[0].gains || Array(16).fill(100))];
     state.reversePads = [...(state.presets[0].reverse || Array(16).fill(false))];
     state.retrigPads = [...(state.presets[0].retrig || Array(16).fill('off'))];
+    if (state.presets[0].bpm != null) state.bpm = state.presets[0].bpm;
     state.currentGains = [...(state.presets[0].gains || Array(16).fill(100))];
     state.reversePads = [...(state.presets[0].reverse || Array(16).fill(false))];
     state.retrigPads = [...(state.presets[0].retrig || Array(16).fill('off'))];
+    if (state.presets[0].bpm != null) state.bpm = state.presets[0].bpm;
 
     loadGlobalPitchFromStorage();
     loadBpmFromStorage();

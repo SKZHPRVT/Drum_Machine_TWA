@@ -23,6 +23,9 @@ export async function loadPreset(index) {
         state.currentGains = [...(state.presets[index].gains || Array(16).fill(100))];
         state.reversePads = [...(state.presets[index].reverse || Array(16).fill(false))];
         state.retrigPads = [...(state.presets[index].retrig || Array(16).fill('off'))];
+        const bpmVal = (state.presets[index].bpm != null) ? state.presets[index].bpm : (state.presets[0].bpm != null ? state.presets[0].bpm : state.bpm);
+        state.bpm = bpmVal;
+        if (el.bpmValue) el.bpmValue.textContent = state.bpm;
         updatePadsDisplay();
         updatePresetButtons();
         return;
@@ -35,7 +38,8 @@ export async function loadPreset(index) {
             pitches: [...state.currentPitches],
             gains: [...(state.currentGains || Array(16).fill(100))],
             reverse: [...(state.reversePads || Array(16).fill(false))],
-            retrig: [...(state.retrigPads || Array(16).fill('off'))]
+            retrig: [...(state.retrigPads || Array(16).fill('off'))],
+            bpm: state.bpm
         };
         state.currentPreset = index;
         const dbData = await loadLayoutFromDB(index);
@@ -45,12 +49,16 @@ export async function loadPreset(index) {
             state.currentGains = dbData.gains ? [...dbData.gains] : Array(16).fill(100);
             state.reversePads = dbData.reverse ? [...dbData.reverse] : Array(16).fill(false);
             state.retrigPads = dbData.retrig ? [...dbData.retrig] : Array(16).fill('off');
+            const bpmVal = (dbData.bpm != null) ? dbData.bpm : (state.presets[0].bpm != null ? state.presets[0].bpm : state.bpm);
+            state.bpm = bpmVal;
+            if (el.bpmValue) el.bpmValue.textContent = state.bpm;
             state.presets[index] = {
                 layout: [...state.currentLayout],
                 pitches: [...state.currentPitches],
                 gains: [...state.currentGains],
                 reverse: [...state.reversePads],
-                retrig: [...state.retrigPads]
+                retrig: [...state.retrigPads],
+                bpm: state.bpm
             };
         } else {
             state.currentLayout = [...state.presets[index].layout];
@@ -58,6 +66,9 @@ export async function loadPreset(index) {
             state.currentGains = [...(state.presets[index].gains || Array(16).fill(100))];
             state.reversePads = [...(state.presets[index].reverse || Array(16).fill(false))];
             state.retrigPads = [...(state.presets[index].retrig || Array(16).fill('off'))];
+        const bpmVal = (state.presets[index].bpm != null) ? state.presets[index].bpm : (state.presets[0].bpm != null ? state.presets[0].bpm : state.bpm);
+        state.bpm = bpmVal;
+        if (el.bpmValue) el.bpmValue.textContent = state.bpm;
         }
         state.selectedPadIndex = null;
         state.selectedSampleIndex = null;
