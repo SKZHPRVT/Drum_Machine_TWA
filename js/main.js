@@ -113,6 +113,10 @@ async function init() {
         if (state.theme === 'outline') {
             document.documentElement.style.setProperty('--pad-radius', '0px');
         }
+        const pbw = localStorage.getItem('drummachine_pad_border_w');
+        if (pbw) document.documentElement.style.setProperty('--pad-border-w', pbw + 'px');
+        const plbw = localStorage.getItem('drummachine_plate_border_w');
+        if (plbw) document.documentElement.style.setProperty('--plate-border-w', plbw + 'px');
         const pb = localStorage.getItem('drummachine_plate_border') || 'on';
         if (pb === 'off') {
             document.documentElement.style.setProperty('--plate-border-w', '0px');

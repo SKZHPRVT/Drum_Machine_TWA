@@ -124,6 +124,13 @@ export function applyThemeObject(t) {
     } catch(e) {}
 
     try {
+        const pbw = localStorage.getItem('drummachine_pad_border_w');
+        if (pbw) document.documentElement.style.setProperty('--pad-border-w', pbw + 'px');
+        const plbw = localStorage.getItem('drummachine_plate_border_w');
+        if (plbw) document.documentElement.style.setProperty('--plate-border-w', plbw + 'px');
+    } catch(e) {}
+
+    try {
         const meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.setAttribute('content', t.bg);
         const w = (window.Telegram && window.Telegram.WebApp) || null;
