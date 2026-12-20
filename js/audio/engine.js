@@ -9,8 +9,17 @@ import {
 export function initAudio() {
     if (state.audioCtx) return;
     const Ctx = window.AudioContext || window.webkitAudioContext;
-    state.audioCtx = new Ctx({ latencyHint: 'interactive' });
+    state.audioCtx = new Ctx({ latencyHint: 0.005 });
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e) {}
+    // Тихий осциллятор keep-alive, чтобы Android/браузер не усыплял аудио-поток между ударами
+    try {
+        const keepOsc = state.audioCtx.createOscillator();
+        const keepGain = state.audioCtx.createGain();
+        keepGain.gain.value = 0.00001;
+        keepOsc.connect(keepGain);
+        keepGain.connect(state.audioCtx.destination);
+        keepOsc.start();
+    } catch(e) {}
     state.masterGain = state.audioCtx.createGain();
     state.masterGain.gain.value = state.volume;
     state.masterGain.connect(state.audioCtx.destination);
@@ -110,23 +119,29 @@ export function playPad(padIndex, time, opts) {
     source.buffer = buffer;
     source.playbackRate.value = Math.pow(2, totalPitch / 12);
 
-    const gainNode = state.audioCtx.createGain();
-    gainNode.gain.value = Math.max(0, Math.min(1, padGain));
+    const clampedGain = Math.max(0, Math.min(1, padGain));
+    let gainNode = null;
+    if (clampedGain < 0.999) {
+        gainNode = state.audioCtx.createGain();
+        gainNode.gain.value = clampedGain;
+        source.connect(gainNode);
+        gainNode.connect(state.masterGain);
+    } else {
+        source.connect(state.masterGain);
+    }
 
-    source.connect(gainNode);
-    gainNode.connect(state.masterGain);
-
-    const when = (typeof time === 'number' && time > 0)
-        ? time
-        : state.audioCtx.currentTime;
-    source.start(when);
+    const isImmediate = !(typeof time === 'number' && time > 0);
+    const when = isImmediate ? state.audioCtx.currentTime : time;
+    source.start(isImmediate ? 0 : when);
 
     state.activeSources[padIndex] = source;
     source.onended = function() {
         if (state.activeSources[padIndex] === source) {
             state.activeSources[padIndex] = null;
         }
-        try { gainNode.disconnect(); } catch(e) {}
+        if (gainNode) {
+            try { gainNode.disconnect(); } catch(e) {}
+        }
     };
 
     if (state.isRecording && !(opts && opts.isPlayback)) {

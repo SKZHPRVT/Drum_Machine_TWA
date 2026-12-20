@@ -105,12 +105,13 @@ export function setupTouchHandlers() {
         for (let i = 0; i < e.changedTouches.length; i++) {
             const touch = e.changedTouches[i];
             if (state.activeTouches.has(touch.identifier)) continue;
-            const pad = getPadAtPoint(touch.clientX, touch.clientY);
+            const targetEl = touch.target || e.target;
+            const pad = targetEl && targetEl.closest ? targetEl.closest('.pad') : getPadAtPoint(touch.clientX, touch.clientY);
             if (pad) {
-                const idx = parseInt(pad.dataset.pad);
+                const idx = parseInt(pad.dataset.pad, 10);
                 state.activeTouches.set(touch.identifier, idx);
-                pad.classList.add('active');
                 playPad(idx);
+                pad.classList.add('active');
                 startRetrig(touch.identifier, idx);
             }
         }
