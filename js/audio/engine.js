@@ -1,10 +1,10 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js';
+import { state } from '../state.js?v=13';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js';
+} from './generators.js?v=13';
 
 export function initAudio() {
     if (state.audioCtx) return;
