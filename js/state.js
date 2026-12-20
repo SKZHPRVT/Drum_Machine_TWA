@@ -18,6 +18,9 @@ export const state = {
     playbackSources: [],
     playbackVisualTimers: [],
     waitingFirstHit: false,
+    isPrecounting: false,
+    precountTimers: [],
+    metronomeAutoStarted: false,
 
     editMode: false,
     sampleSelectMode: false,

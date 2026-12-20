@@ -93,7 +93,27 @@ function clearPlaybackVisuals() {
     });
 }
 
+export function cancelPrecount() {
+    if (state.precountTimers) {
+        for (const t of state.precountTimers) clearTimeout(t);
+        state.precountTimers = [];
+    }
+    if (state.isPrecounting) {
+        state.isPrecounting = false;
+        el.recordBtn.classList.remove('recording');
+        el.recordBtn.textContent = '⏺ REC';
+        el.playBtn.disabled = state.recordedEvents.length === 0;
+        if (state.metronomeAutoStarted) {
+            state.metronomeAutoStarted = false;
+            stopMetronome();
+        } else {
+            setStatus(state.isPlaying ? 'playing' : 'ready');
+        }
+    }
+}
+
 export function stopPlayback(keepRecording = false) {
+    cancelPrecount();
     state.isPlaying = false;
     el.playBtn.disabled = state.recordedEvents.length === 0;
     el.stopBtn.disabled = false;
@@ -112,6 +132,10 @@ export function stopPlayback(keepRecording = false) {
         state.waitingFirstHit = false;
         el.recordBtn.classList.remove('recording');
         el.recordBtn.textContent = '⏺ REC';
+        if (state.metronomeAutoStarted) {
+            state.metronomeAutoStarted = false;
+            stopMetronome();
+        }
     }
     setStatus(state.isRecording ? 'recording' : 'ready');
 }
@@ -191,30 +215,98 @@ export function setupTransportUI() {
         if (!state.audioCtx) initAudio();
         if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
 
-        if (!state.isRecording) {
-            state.isRecording = true;
-            el.recordBtn.classList.add('recording');
-            el.recordBtn.textContent = '⏺ REC ●';
-            el.stopBtn.disabled = false;
-            setStatus('recording');
+        // Повторный клик во время отсчёта отменяет запись
+        if (state.isPrecounting) {
+            cancelPrecount();
+            return;
+        }
 
+        if (!state.isRecording) {
             if (state.isPlaying && state.playbackStartTime) {
-                // Овердаб: пишем поверх текущего воспроизведения с той же стартовой точки
+                // Овердаб: пишем сразу поверх текущего воспроизведения без отсчёта
+                state.isRecording = true;
+                el.recordBtn.classList.add('recording');
+                el.recordBtn.textContent = '⏺ REC ●';
+                el.stopBtn.disabled = false;
+                setStatus('recording');
                 state.recordingStartTime = state.playbackStartTime;
                 state.waitingFirstHit = false;
-            } else {
-                // Новая запись: стартуем отсчёт ровно с первого удара (без тишины в начале)
-                state.recordedEvents = [];
-                state.recordingStartTime = state.audioCtx.currentTime;
-                state.waitingFirstHit = !state.metronomeOn;
-                el.playBtn.disabled = true;
+                return;
             }
+
+            // Новая запись: отсчёт 1 такт (4 удара: 1-2-3-4) по текущему BPM
+            cancelPrecount();
+            state.recordedEvents = [];
+            state.isPrecounting = true;
+            state.waitingFirstHit = false;
+            el.playBtn.disabled = true;
+            el.stopBtn.disabled = false;
+            el.recordBtn.classList.add('recording');
+
+            const beatSec = 60 / state.bpm;
+            const startAudioTime = state.audioCtx.currentTime + 0.05;
+            const recStartAudioTime = startAudioTime + beatSec * 4;
+            const wasMetronomeOn = state.metronomeOn;
+            if (!wasMetronomeOn) state.metronomeAutoStarted = true;
+
+            // Планируем 4 точных аудио-клика отсчёта и визуальные цифры 1..4
+            for (let b = 0; b < 4; b++) {
+                const clickTime = startAudioTime + b * beatSec;
+                playMetronomeClick(b === 0, clickTime);
+                const delayMs = Math.max(0, (clickTime - state.audioCtx.currentTime) * 1000);
+                const tVis = setTimeout(() => {
+                    if (!state.isPrecounting) return;
+                    el.recordBtn.textContent = '⏺ ' + (b + 1);
+                    setStatus('recording', 'COUNT ' + (b + 1));
+                }, delayMs);
+                state.precountTimers.push(tVis);
+            }
+
+            // Старт записи ровно на 5-й доле (начало 2-го такта)
+            const startDelayMs = Math.max(0, (recStartAudioTime - state.audioCtx.currentTime) * 1000);
+            const tStart = setTimeout(() => {
+                if (!state.isPrecounting) return;
+                state.isPrecounting = false;
+                state.precountTimers = [];
+                state.isRecording = true;
+                state.recordingStartTime = recStartAudioTime;
+                el.recordBtn.textContent = '⏺ REC ●';
+                setStatus('recording');
+
+                // Продолжаем метроном в такт с записью
+                if (state.metronomeTimer) {
+                    clearTimeout(state.metronomeTimer);
+                    state.metronomeTimer = null;
+                }
+                state.metronomeOn = true;
+                state.metronomeBeat = 0;
+                state.metronomeNextTime = recStartAudioTime;
+                el.bpmValue.classList.add('metronome-on');
+                const schedule = () => {
+                    if (!state.metronomeOn) return;
+                    const now = state.audioCtx.currentTime;
+                    while (state.metronomeNextTime < now + METRONOME_SCHEDULE_AHEAD) {
+                        const beat = state.metronomeBeat;
+                        playMetronomeClick(beat === 0, state.metronomeNextTime);
+                        state.metronomeBeat = (beat + 1) % 4;
+                        state.metronomeNextTime += 60 / state.bpm;
+                    }
+                    state.metronomeTimer = setTimeout(schedule, METRONOME_LOOKAHEAD_MS);
+                };
+                schedule();
+            }, startDelayMs);
+            state.precountTimers.push(tStart);
         } else {
             state.isRecording = false;
             state.waitingFirstHit = false;
             el.recordBtn.classList.remove('recording');
             el.recordBtn.textContent = '⏺ REC';
-            setStatus(state.isPlaying ? 'playing' : 'ready');
+            if (state.metronomeAutoStarted) {
+                state.metronomeAutoStarted = false;
+                stopMetronome();
+            } else {
+                setStatus(state.isPlaying ? 'playing' : 'ready');
+            }
             el.playBtn.disabled = state.recordedEvents.length === 0 || state.isPlaying;
         }
     });
@@ -238,6 +330,7 @@ export function setupTransportUI() {
     });
 
     el.clearBtn.addEventListener('click', function() {
+        cancelPrecount();
         state.recordedEvents = [];
         el.playBtn.disabled = true;
         el.stopBtn.disabled = false;
