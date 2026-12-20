@@ -9,7 +9,7 @@ import { setStatus } from './transport.js';
 import { openSampler } from '../audio/sampler.js';
 import { stopAllSources } from '../audio/engine.js';
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const MAX_FILE_SIZE = 50 * 1024 * 1024;
 const MAX_SAMPLE_NAME = 32;
 
 export function renderSampleList(filter) {
