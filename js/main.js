@@ -95,8 +95,6 @@ async function init() {
 
     loadThemeFromStorage();
     applyCurrentTheme();
-    document.documentElement.classList.add('theme-ready');
-    setTimeout(() => document.documentElement.classList.add('theme-ready'), 2000);
 
     try {
         const SIZES = {
@@ -180,6 +178,9 @@ async function init() {
         el.globalPitchUpBtn.style.color = state.globalPitchShift > 0 ? 'var(--accent)' : '';
         el.globalPitchDownBtn.style.color = state.globalPitchShift < 0 ? 'var(--accent)' : '';
     }
+
+    document.documentElement.classList.add('theme-ready');
+    setTimeout(() => document.documentElement.classList.add('theme-ready'), 2000);
 
     setupSamplesUI();
     setupTransportUI();
