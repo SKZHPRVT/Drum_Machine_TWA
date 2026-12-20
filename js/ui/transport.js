@@ -1,10 +1,10 @@
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=14';
-import { el } from '../dom.js?v=14';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=14';
-import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=14';
-import { registerStopPlayback } from './presets.js?v=14';
-import { saveCurrentPreset } from './persist.js?v=14';
+import { state } from '../state.js?v=15';
+import { el } from '../dom.js?v=15';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=15';
+import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=15';
+import { registerStopPlayback } from './presets.js?v=15';
+import { saveCurrentPreset } from './persist.js?v=15';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
@@ -117,9 +117,12 @@ function calcLoopBarsAndDuration(events) {
     const barSec = beatSec * 4;
     if (!events || events.length === 0) return { bars: 1, duration: barSec };
     const maxTime = Math.max(0, ...events.map(e => e.time));
-    // Небольшой допуск (15% доли), чтобы удар чуть позже 4-й доли не удваивал петлю
-    const effectiveTime = Math.max(0, maxTime - beatSec * 0.15);
-    const bars = Math.max(1, Math.floor(effectiveTime / barSec) + 1);
+    // Допуск почти в целую долю (0.85 beat), чтобы поздний удар на 4-й доле не добавлял пустой такт
+    const effectiveTime = Math.max(0, maxTime - beatSec * 0.85);
+    let bars = Math.max(1, Math.floor(effectiveTime / barSec) + 1);
+    // Округляем 3 такта до 4, 5-7 до 8 (стандартная квадратная сетка 1 / 2 / 4 / 8 тактов)
+    if (bars === 3) bars = 4;
+    else if (bars >= 5 && bars <= 7) bars = 8;
     return { bars, duration: bars * barSec };
 }
 

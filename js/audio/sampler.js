@@ -1,9 +1,9 @@
 // ============ РЕДАКТОР СЭМПЛА (WAVEFORM) ============
-import { state } from '../state.js?v=14';
-import { el } from '../dom.js?v=14';
-import { saveSampleToDB } from '../db.js?v=14';
-import { buildSampleList, updatePadsDisplay } from '../ui/pads.js?v=14';
-import { saveCurrentPreset } from '../ui/presets.js?v=14';
+import { state } from '../state.js?v=15';
+import { el } from '../dom.js?v=15';
+import { saveSampleToDB } from '../db.js?v=15';
+import { buildSampleList, updatePadsDisplay } from '../ui/pads.js?v=15';
+import { saveCurrentPreset } from '../ui/presets.js?v=15';
 
 let canvas = null;
 let ctx2d = null;
