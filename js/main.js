@@ -126,8 +126,6 @@ async function init() {
     initAudio();
     resumeAudio();
 
-    state.customSamples = await loadAllSamplesFromDB();
-
     try {
         const saved = localStorage.getItem('drummachine_presets');
         if (saved) {
@@ -179,6 +177,7 @@ async function init() {
         el.globalPitchDownBtn.style.color = state.globalPitchShift < 0 ? 'var(--accent)' : '';
     }
 
+    // Показываем экран уже с правильной темой/BPM/раскладкой (без 90/дефолтных пэдов)
     document.documentElement.classList.add('theme-ready');
     setTimeout(() => document.documentElement.classList.add('theme-ready'), 2000);
 
@@ -190,7 +189,16 @@ async function init() {
     setupSamplerUI();
     setupTouchHandlers();
 
-    console.log('🥁 Drum Machine ready! ' + state.customSamples.length + ' custom samples loaded.');
+    // Сэмплы — фоном (13 МБ MP3 не блокирует показ)
+    loadAllSamplesFromDB().then(list => {
+        state.customSamples = list;
+        buildSampleList();
+        updatePadsDisplay();
+        window.dispatchEvent(new CustomEvent('samples-changed'));
+        console.log('🥁 Drum Machine ready! ' + state.customSamples.length + ' custom samples loaded.');
+    }).catch(err => {
+        console.error('loadAllSamplesFromDB failed', err);
+    });
 }
 
 document.addEventListener('visibilitychange', () => {
@@ -206,4 +214,5 @@ init().catch(err => {
     console.error('Init failed:', err);
     const label = document.getElementById('statusLabel');
     if (label) label.textContent = 'INIT ERROR: ' + (err && err.message ? err.message : err);
+    document.documentElement.classList.add('theme-ready');
 });
