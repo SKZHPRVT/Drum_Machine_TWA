@@ -51,8 +51,6 @@
 body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
 
 /* ============ FOUC ============ */
-html { visibility: hidden; background: #ffffff; }
-html.theme-ready { visibility: visible; }
 
 /* ============ FULLSCREEN ============ */
 html, body {
