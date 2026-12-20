@@ -50,11 +50,14 @@ export function updateSinglePad(pad) {
     if (!retrigEl) { retrigEl = document.createElement('span'); retrigEl.className = 'pad-retrig'; pad.appendChild(retrigEl); }
     const r = (state.retrigPads && state.retrigPads[pos]) || 'off';
     retrigEl.textContent = r !== 'off' ? '↻' : '';
+    retrigEl.classList.toggle('has-retrig', r !== 'off');
 
     // reverse badge (per-pad)
     let revEl = pad.querySelector('.pad-reverse');
     if (!revEl) { revEl = document.createElement('span'); revEl.className = 'pad-reverse'; pad.appendChild(revEl); }
-    revEl.textContent = (state.reversePads && state.reversePads[pos]) ? '⇄' : '';
+    const rv = !!(state.reversePads && state.reversePads[pos]);
+    revEl.textContent = rv ? '⇄' : '';
+    revEl.classList.toggle('has-reverse', rv);
 }
 
 export function updatePadsDisplay() {

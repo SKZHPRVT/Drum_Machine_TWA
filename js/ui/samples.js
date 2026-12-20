@@ -62,6 +62,8 @@ function playSampleByIndex(idx) {
     src.buffer = buffer;
     src.connect(state.masterGain);
     src.start();
+    state.activeSources['preview'] = src;
+    src.onended = () => { if (state.activeSources['preview'] === src) state.activeSources['preview'] = null; };
 }
 
 async function deleteSampleByIndex(idx) {
