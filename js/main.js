@@ -164,6 +164,13 @@ async function init() {
     if (state.presets[0].bpm != null) state.bpm = state.presets[0].bpm;
     loadRetrigFromStorage();
 
+    try {
+        const meta = JSON.parse(localStorage.getItem('drummachine_sample_meta') || '[]');
+        if (Array.isArray(meta)) {
+            state.customSamples = meta.map(m => ({ id: m.id, name: m.name, buffer: null }));
+        }
+    } catch(e) {}
+
     buildSampleList();
     updatePadsDisplay();
     el.bpmValue.textContent = state.bpm;
@@ -191,7 +198,15 @@ async function init() {
 
     // Сэмплы — фоном (13 МБ MP3 не блокирует показ)
     loadAllSamplesFromDB().then(list => {
-        state.customSamples = list;
+        const byId = new Map(list.map(x => [x.id, x]));
+        state.customSamples.forEach(cs => {
+            if (byId.has(cs.id)) cs.buffer = byId.get(cs.id).buffer;
+        });
+        list.forEach(x => {
+            if (!state.customSamples.some(cs => cs.id === x.id)) {
+                state.customSamples.push(x);
+            }
+        });
         buildSampleList();
         updatePadsDisplay();
         window.dispatchEvent(new CustomEvent('samples-changed'));

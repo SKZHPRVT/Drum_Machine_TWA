@@ -12,6 +12,13 @@ import { stopAllSources } from '../audio/engine.js';
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 const MAX_SAMPLE_NAME = 32;
 
+function syncSampleMeta() {
+    try {
+        const meta = state.customSamples.map(cs => ({ id: cs.id, name: cs.name }));
+        localStorage.setItem('drummachine_sample_meta', JSON.stringify(meta));
+    } catch(e) {}
+}
+
 export function renderSampleList(filter) {
     filter = filter || '';
     const f = filter.toLowerCase();
@@ -66,6 +73,7 @@ async function deleteSampleByIndex(idx) {
     const removedIndex = idx;
     await deleteSampleFromDB(state.customSamples[ci].id);
     state.customSamples.splice(ci, 1);
+    syncSampleMeta();
 
     for (let p = 0; p < PRESET_COUNT; p++) {
         const layout = state.presets[p].layout;
@@ -153,6 +161,7 @@ export function setupSamplesUI() {
             const trimmed = newName.trim().toUpperCase().substring(0, MAX_SAMPLE_NAME);
             if (!trimmed) return;
             cs.name = trimmed;
+            syncSampleMeta();
             if (cs.id) updateSampleNameInDB(cs.id, trimmed).catch(()=>{});
             buildSampleList();
             renderSampleList(el.sampleSearch.value);
@@ -191,6 +200,7 @@ export function setupSamplesUI() {
                 const name = file.name.replace(/\.[^/.]+$/, '').substring(0, MAX_SAMPLE_NAME).toUpperCase();
                 const dbId = await saveSampleToDB(name, audioBuffer);
                 state.customSamples.push({ id: dbId, name: name, buffer: audioBuffer });
+                syncSampleMeta();
             } catch(err) {
                 console.error('Failed to load sample:', file.name, err);
                 alert('Ошибка загрузки: ' + file.name + '\n' + (err && err.message ? err.message : err));
