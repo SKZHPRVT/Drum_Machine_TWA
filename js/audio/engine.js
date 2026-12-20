@@ -79,12 +79,15 @@ export function playPad(padIndex, time, opts) {
         state.audioCtx.resume();
     }
 
-    if (state.activeSources[padIndex]) {
+    const isPb = !!(opts && opts.isPlayback);
+    if (!isPb && state.activeSources[padIndex]) {
         try { state.activeSources[padIndex].stop(); } catch(e) {}
         state.activeSources[padIndex] = null;
     }
 
-    const sampleIndex = state.currentLayout[padIndex];
+    const sampleIndex = (opts && opts.sampleIndex !== undefined)
+        ? opts.sampleIndex
+        : state.currentLayout[padIndex];
     const padPitch = (opts && opts.padPitch !== undefined)
         ? opts.padPitch
         : (state.currentPitches[padIndex] || 0);
@@ -134,9 +137,20 @@ export function playPad(padIndex, time, opts) {
     const when = isImmediate ? state.audioCtx.currentTime : time;
     source.start(isImmediate ? 0 : when);
 
-    state.activeSources[padIndex] = source;
+    if (isPb) {
+        if (!state.playbackSources) state.playbackSources = [];
+        state.playbackSources.push(source);
+    } else {
+        state.activeSources[padIndex] = source;
+    }
+
     source.onended = function() {
-        if (state.activeSources[padIndex] === source) {
+        if (isPb) {
+            if (state.playbackSources) {
+                const idx = state.playbackSources.indexOf(source);
+                if (idx !== -1) state.playbackSources.splice(idx, 1);
+            }
+        } else if (state.activeSources[padIndex] === source) {
             state.activeSources[padIndex] = null;
         }
         if (gainNode) {
@@ -144,7 +158,12 @@ export function playPad(padIndex, time, opts) {
         }
     };
 
-    if (state.isRecording && !(opts && opts.isPlayback)) {
+    if (state.isRecording && !isPb) {
+        if (state.waitingFirstHit) {
+            state.recordingStartTime = when;
+            state.waitingFirstHit = false;
+        }
+        const evTime = Math.max(0, when - state.recordingStartTime);
         state.recordedEvents.push({
             padIndex: padIndex,
             sampleIndex: sampleIndex,
@@ -152,9 +171,10 @@ export function playPad(padIndex, time, opts) {
             globalPitchShift: globalPitch,
             gain: padGain,
             reverse: useReverse,
-            time: when - state.recordingStartTime
+            time: evTime
         });
     }
+    return buffer.duration / source.playbackRate.value;
 }
 
 export function stopAllSources() {
@@ -167,6 +187,12 @@ export function stopAllSources() {
             try { state.activeSources[key].stop(); } catch(e) {}
             state.activeSources[key] = null;
         }
+    }
+    if (state.playbackSources) {
+        for (const src of state.playbackSources) {
+            try { src.stop(); } catch(e) {}
+        }
+        state.playbackSources = [];
     }
 }
 

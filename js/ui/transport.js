@@ -83,13 +83,23 @@ export function restartMetronomeIfOn() {
     schedule();
 }
 
-export function stopPlayback() {
+function clearPlaybackVisuals() {
+    if (state.playbackVisualTimers) {
+        for (const t of state.playbackVisualTimers) clearTimeout(t);
+        state.playbackVisualTimers = [];
+    }
+    document.querySelectorAll('.pad.active').forEach(p => {
+        if (!state.activeTouches || state.activeTouches.size === 0) p.classList.remove('active');
+    });
+}
+
+export function stopPlayback(keepRecording = false) {
     state.isPlaying = false;
-    el.playBtn.disabled = false;
+    el.playBtn.disabled = state.recordedEvents.length === 0;
     el.stopBtn.disabled = false;
     el.recordBtn.disabled = false;
     el.clearBtn.disabled = false;
-    setStatus('ready');
+    clearPlaybackVisuals();
 
     if (state.playbackTimeout) {
         clearTimeout(state.playbackTimeout);
@@ -97,11 +107,13 @@ export function stopPlayback() {
     }
     stopAllSources();
 
-    if (state.isRecording) {
+    if (!keepRecording && state.isRecording) {
         state.isRecording = false;
+        state.waitingFirstHit = false;
         el.recordBtn.classList.remove('recording');
         el.recordBtn.textContent = '⏺ REC';
     }
+    setStatus(state.isRecording ? 'recording' : 'ready');
 }
 
 registerStopPlayback(stopPlayback);
@@ -110,39 +122,56 @@ export function startPlayback() {
     if (state.recordedEvents.length === 0) return;
     if (!state.audioCtx) initAudio();
     if (!state.audioCtx) return;
+    if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
 
     stopAllSources();
+    clearPlaybackVisuals();
 
     state.isPlaying = true;
     el.playBtn.disabled = true;
     el.stopBtn.disabled = false;
-    el.recordBtn.disabled = true;
+    el.recordBtn.disabled = false;
     el.clearBtn.disabled = true;
-    setStatus('playing');
+    setStatus(state.isRecording ? 'recording' : 'playing');
 
-    const now = state.audioCtx.currentTime;
+    const now = state.audioCtx.currentTime + 0.02;
+    state.playbackStartTime = now;
 
     const events = state.recordedEvents
         .filter(e => typeof e.time === 'number' && e.time >= 0)
         .slice()
         .sort((a, b) => a.time - b.time);
 
+    let maxEndTime = 0;
+    state.playbackVisualTimers = [];
+
     events.forEach(function(e) {
         if (e.padIndex !== undefined) {
-            playPad(e.padIndex, now + e.time, {
+            const dur = playPad(e.padIndex, now + e.time, {
+                sampleIndex: e.sampleIndex,
                 padPitch: e.padPitch || 0,
                 globalPitch: e.globalPitchShift || 0,
                 gain: e.gain !== undefined ? e.gain : undefined,
                 reverse: e.reverse !== undefined ? e.reverse : undefined,
                 isPlayback: true
-            });
+            }) || 0.2;
+            if (e.time + dur > maxEndTime) maxEndTime = e.time + dur;
+
+            const delayMs = Math.max(0, (e.time + 0.02) * 1000);
+            const tOn = setTimeout(() => {
+                if (!state.isPlaying) return;
+                const pad = document.querySelector('.pad[data-pad="' + e.padIndex + '"]');
+                if (pad) {
+                    pad.classList.add('active');
+                    const tOff = setTimeout(() => pad.classList.remove('active'), 90);
+                    state.playbackVisualTimers.push(tOff);
+                }
+            }, delayMs);
+            state.playbackVisualTimers.push(tOn);
         }
     });
 
-    const lastEventTime = events.length
-        ? Math.max(0, ...events.map(e => e.time))
-        : 0;
-    state.playbackTimeout = setTimeout(stopPlayback, (lastEventTime + 0.5) * 1000);
+    state.playbackTimeout = setTimeout(() => stopPlayback(false), Math.max(300, (maxEndTime + 0.15) * 1000));
 }
 
 let bpmInterval = null;
@@ -164,20 +193,29 @@ export function setupTransportUI() {
 
         if (!state.isRecording) {
             state.isRecording = true;
-            state.recordedEvents = [];
-            state.recordingStartTime = state.audioCtx.currentTime;
             el.recordBtn.classList.add('recording');
             el.recordBtn.textContent = '⏺ REC ●';
-            el.playBtn.disabled = false;
             el.stopBtn.disabled = false;
             setStatus('recording');
-            if (state.isPlaying) stopPlayback();
+
+            if (state.isPlaying && state.playbackStartTime) {
+                // Овердаб: пишем поверх текущего воспроизведения с той же стартовой точки
+                state.recordingStartTime = state.playbackStartTime;
+                state.waitingFirstHit = false;
+            } else {
+                // Новая запись: стартуем отсчёт ровно с первого удара (без тишины в начале)
+                state.recordedEvents = [];
+                state.recordingStartTime = state.audioCtx.currentTime;
+                state.waitingFirstHit = !state.metronomeOn;
+                el.playBtn.disabled = true;
+            }
         } else {
             state.isRecording = false;
+            state.waitingFirstHit = false;
             el.recordBtn.classList.remove('recording');
             el.recordBtn.textContent = '⏺ REC';
-            setStatus('ready');
-            if (state.recordedEvents.length === 0) el.playBtn.disabled = true;
+            setStatus(state.isPlaying ? 'playing' : 'ready');
+            el.playBtn.disabled = state.recordedEvents.length === 0 || state.isPlaying;
         }
     });
 

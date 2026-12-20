@@ -15,6 +15,9 @@ export const state = {
     recordingStartTime: 0,
     isPlaying: false,
     playbackTimeout: null,
+    playbackSources: [],
+    playbackVisualTimers: [],
+    waitingFirstHit: false,
 
     editMode: false,
     sampleSelectMode: false,
