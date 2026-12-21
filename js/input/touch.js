@@ -1,11 +1,11 @@
 // ============ ОБРАБОТКА КАСАНИЙ / DRAG&DROP ============
-import { state } from '../state.js?v=41';
-import { el } from '../dom.js?v=41';
-import { LONG_PRESS_MS } from '../config.js?v=41';
-import { playPad, releasePad, resumeAudio } from '../audio/engine.js?v=41';
-import { handlePadModeTap } from '../ui/modes.js?v=41';
-import { registerSyncedRetrig, unregisterSyncedRetrig, hasSyncedHoldRetrig } from '../audio/clock.js?v=41';
-import { updatePadsDisplay, swapPads } from '../ui/pads.js?v=41';
+import { state } from '../state.js?v=43';
+import { el } from '../dom.js?v=43';
+import { LONG_PRESS_MS } from '../config.js?v=43';
+import { playPad, releasePad, resumeAudio } from '../audio/engine.js?v=43';
+import { handlePadModeTap } from '../ui/modes.js?v=43';
+import { registerSyncedRetrig, unregisterSyncedRetrig, hasSyncedHoldRetrig } from '../audio/clock.js?v=43';
+import { updatePadsDisplay, swapPads } from '../ui/pads.js?v=43';
 
 function getPadAtPoint(x, y) {
     const elt = document.elementFromPoint(x, y);
@@ -34,14 +34,26 @@ function retrigStepMs(mode) {
     return (60000 / state.bpm) / mult;
 }
 
+const retrigArmTimers = new Map();
+const RETRIG_HOLD_DELAY_MS = 110;
+
 function startRetrig(touchId, idx) {
     if (state.holdPads && state.holdPads[idx]) return;
     const mode = (state.retrigPads && state.retrigPads[idx]) || 'off';
     if (!mode || mode === 'off') return;
-    registerSyncedRetrig('touch-' + touchId, idx, { isHold: false });
+    stopRetrig(touchId);
+    const armTimer = setTimeout(() => {
+        retrigArmTimers.delete(touchId);
+        registerSyncedRetrig('touch-' + touchId, idx, { isHold: false });
+    }, RETRIG_HOLD_DELAY_MS);
+    retrigArmTimers.set(touchId, armTimer);
 }
 
 function stopRetrig(touchId) {
+    if (retrigArmTimers.has(touchId)) {
+        clearTimeout(retrigArmTimers.get(touchId));
+        retrigArmTimers.delete(touchId);
+    }
     unregisterSyncedRetrig('touch-' + touchId);
 }
 
@@ -169,11 +181,13 @@ export function setupTouchHandlers() {
             p.classList.remove('dragging');
             p.classList.remove('drag-over');
         });
+        retrigArmTimers.forEach((t, id) => {
+            clearTimeout(t);
+            unregisterSyncedRetrig('touch-' + id);
+        });
+        retrigArmTimers.clear();
         state.activeTouches.forEach(function(val, key) {
-            if (typeof key === 'string' && key.startsWith('retrig-')) {
-                clearTimeout(val);
-                return;
-            }
+            unregisterSyncedRetrig('touch-' + key);
             const pad = document.querySelector('.pad[data-pad="' + val + '"]');
             if (pad) pad.classList.remove('active');
         });

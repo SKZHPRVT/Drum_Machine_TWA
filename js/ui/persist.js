@@ -1,6 +1,6 @@
 // ============ ПЕРСИСТЕНТНОСТЬ ПРЕСЕТОВ ============
-import { state } from '../state.js?v=41';
-import { saveLayoutToDB } from '../db.js?v=41';
+import { state } from '../state.js?v=43';
+import { saveLayoutToDB } from '../db.js?v=43';
 
 const GLOBAL_PITCH_KEY = 'drummachine_global_pitch';
 
