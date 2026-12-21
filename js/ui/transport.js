@@ -1,10 +1,10 @@
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=47';
-import { el } from '../dom.js?v=47';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=47';
-import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=47';
-import { registerStopPlayback } from './presets.js?v=47';
-import { saveCurrentPreset } from './persist.js?v=47';
+import { state } from '../state.js?v=48';
+import { el } from '../dom.js?v=48';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=48';
+import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=48';
+import { registerStopPlayback } from './presets.js?v=48';
+import { saveCurrentPreset } from './persist.js?v=48';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
@@ -176,7 +176,9 @@ export function renderClipsSandbox() {
                 e.stopPropagation();
                 const clip = state.clips.find(c => c.id === id);
                 if (clip) {
-                    clip.pauseMult = ((clip.pauseMult || 0) + 1) % 4;
+                    const steps = [0, 1, 2, 4];
+                    const curIdx = steps.indexOf(clip.pauseMult || 0);
+                    clip.pauseMult = steps[(curIdx + 1) % steps.length];
                     renderClipsSandbox();
                 }
                 return;

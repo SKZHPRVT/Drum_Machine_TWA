@@ -1,21 +1,21 @@
 // ============ ТОЧКА ВХОДА ============
-import { state } from './state.js?v=47';
-import { el } from './dom.js?v=47';
-import { DEFAULT_LAYOUT, DEFAULT_PITCHES, PRESET_COUNT } from './config.js?v=47';
-import { openDB, loadAllSamplesFromDB, loadAllLayoutsFromDB, clearLayoutsDB } from './db.js?v=47';
-import { initAudio, resumeAudio } from './audio/engine.js?v=47';
-import { buildSampleList, updatePadsDisplay, loadRetrigFromStorage } from './ui/pads.js?v=47';
-import { updatePresetButtons } from './ui/presets.js?v=47';
-import { setupSamplesUI, toggleSampleList } from './ui/samples.js?v=47';
-import { setupTransportUI, setStatus, loadBpmFromStorage } from './ui/transport.js?v=47';
-import { setupHeaderUI } from './ui/header.js?v=47';
-import { setupTouchHandlers } from './input/touch.js?v=47';
-import { loadGlobalPitchFromStorage } from './ui/persist.js?v=47';
-import { loadThemeFromStorage, applyCurrentTheme } from './ui/theme.js?v=47';
-import { setupSettingsUI, toggleSettings } from './ui/settings.js?v=47';
-import { setupInfoUI, toggleInfo } from './ui/info.js?v=47';
-import { setupSamplerUI, closeSampler } from './audio/sampler.js?v=47';
-import { setupPadModesUI, ensurePadModeArrays, updateModeBadges } from './ui/modes.js?v=47';
+import { state } from './state.js?v=48';
+import { el } from './dom.js?v=48';
+import { DEFAULT_LAYOUT, DEFAULT_PITCHES, PRESET_COUNT } from './config.js?v=48';
+import { openDB, loadAllSamplesFromDB, loadAllLayoutsFromDB, clearLayoutsDB } from './db.js?v=48';
+import { initAudio, resumeAudio } from './audio/engine.js?v=48';
+import { buildSampleList, updatePadsDisplay, loadRetrigFromStorage } from './ui/pads.js?v=48';
+import { updatePresetButtons } from './ui/presets.js?v=48';
+import { setupSamplesUI, toggleSampleList } from './ui/samples.js?v=48';
+import { setupTransportUI, setStatus, loadBpmFromStorage } from './ui/transport.js?v=48';
+import { setupHeaderUI } from './ui/header.js?v=48';
+import { setupTouchHandlers } from './input/touch.js?v=48';
+import { loadGlobalPitchFromStorage } from './ui/persist.js?v=48';
+import { loadThemeFromStorage, applyCurrentTheme } from './ui/theme.js?v=48';
+import { setupSettingsUI, toggleSettings } from './ui/settings.js?v=48';
+import { setupInfoUI, toggleInfo } from './ui/info.js?v=48';
+import { setupSamplerUI, closeSampler } from './audio/sampler.js?v=48';
+import { setupPadModesUI, ensurePadModeArrays, updateModeBadges } from './ui/modes.js?v=48';
 
 const LAYOUT_MIGRATION_FLAG = '_layout_v3_migrated';
 
