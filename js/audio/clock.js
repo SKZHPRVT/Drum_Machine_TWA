@@ -1,50 +1,43 @@
-// ============ ЕДИНЫЙ МАСТЕР-КЛОК (BPM SYNC ДЛЯ RETRIG / HOLD / МЕТРОНОМА) ============
-import { state } from '../state.js?v=27';
-import { playPad } from './engine.js?v=27';
+// ============ ЕДИНЫЙ МАСТЕР-КЛОК (БЕЗ ДРЕЙФА И СЪЕЗЖАНИЯ РИТМА) ============
+import { state } from '../state.js?v=28';
+import { playPad } from './engine.js?v=28';
 
 const LOOKAHEAD_MS = 20;
-const SCHEDULE_AHEAD_SEC = 0.08;
+const SCHEDULE_AHEAD_SEC = 0.1;
 
-// Количество 1/32 шагов на один удар для каждого режима retrig
-const STEP_32_MAP = {
-    '1/1': 32,
-    '1/2': 16,
-    '1/4': 8,
-    '1/8': 4,
-    '1/16': 2,
-    '1/32': 1
+const MULT_MAP = {
+    '1/1': 8,
+    '1/2': 4,
+    '1/4': 2,
+    '1/8': 1,
+    '1/16': 0.5,
+    '1/32': 0.25
 };
 
 let clockTimer = null;
-let originTime = 0;
-let lastScheduledTick = -1;
+let anchorTime = 0;
 
-// Активные ретриги: Map<key, { padIndex: number, isHold: boolean, startTick: number }>
+// Map<key, { padIndex: number, isHold: boolean, nextTime: number }>
 const activeRetrigEntries = new Map();
-
-export function getClockOrigin() {
-    return originTime;
-}
-
-export function resetClockIfIdle() {
-    if (activeRetrigEntries.size === 0 && !state.metronomeOn && !state.isPlaying) {
-        stopMasterClock();
-    }
-}
 
 export function stopMasterClock() {
     if (clockTimer) {
         clearTimeout(clockTimer);
         clockTimer = null;
     }
-    originTime = 0;
-    lastScheduledTick = -1;
+    anchorTime = 0;
+}
+
+function getStepSec(padIndex) {
+    const mode = (state.retrigPads && state.retrigPads[padIndex]) || 'off';
+    const mult = MULT_MAP[mode] || 0;
+    if (mult <= 0) return 0;
+    return (60 / (state.bpm || 90)) / mult;
 }
 
 function ensureClockStarted(ctx) {
     if (clockTimer) return;
-    originTime = ctx.currentTime + 0.01;
-    lastScheduledTick = -1;
+    anchorTime = ctx.currentTime;
 
     const tick = () => {
         if (activeRetrigEntries.size === 0) {
@@ -52,33 +45,36 @@ function ensureClockStarted(ctx) {
             return;
         }
         const now = ctx.currentTime;
-        const step32Sec = (60 / (state.bpm || 90)) / 8;
-        const targetTick = Math.floor(((now + SCHEDULE_AHEAD_SEC) - originTime) / step32Sec);
 
-        while (lastScheduledTick < targetTick) {
-            lastScheduledTick += 1;
-            const tickTime = originTime + lastScheduledTick * step32Sec;
-            if (tickTime < now - 0.02) continue;
+        activeRetrigEntries.forEach((entry, key) => {
+            const padIdx = entry.padIndex;
+            if (entry.isHold && !(state.holdPads && state.holdPads[padIdx])) {
+                activeRetrigEntries.delete(key);
+                return;
+            }
+            const stepSec = getStepSec(padIdx);
+            if (stepSec <= 0) {
+                activeRetrigEntries.delete(key);
+                return;
+            }
 
-            activeRetrigEntries.forEach((entry) => {
-                const padIdx = entry.padIndex;
-                if (entry.isHold && !(state.holdPads && state.holdPads[padIdx])) return;
-                const mode = (state.retrigPads && state.retrigPads[padIdx]) || 'off';
-                const period = STEP_32_MAP[mode] || 0;
-                if (period <= 0) return;
+            // Если поток браузера сильно тормознул и nextTime ушёл далеко в прошлое, подтягиваем к ближайшему узлу сетки
+            if (entry.nextTime < now - stepSec) {
+                const missed = Math.ceil((now - entry.nextTime) / stepSec);
+                entry.nextTime += missed * stepSec;
+            }
 
-                // Проверяем попадание в глобальную сетку BPM (с выравниванием по первой доле)
-                if (lastScheduledTick >= entry.startTick && (lastScheduledTick % period === 0)) {
-                    // Пропускаем самый первый удар, если он уже прозвучал мгновенно при тапе
-                    if (lastScheduledTick === entry.startTick && entry.skipFirst) {
-                        entry.skipFirst = false;
-                        return;
-                    }
-                    playPad(padIdx, tickTime, { _fromHoldRetrig: true });
-                }
-            });
+            while (entry.nextTime < now + SCHEDULE_AHEAD_SEC) {
+                const playAt = Math.max(now, entry.nextTime);
+                playPad(padIdx, playAt, { _fromHoldRetrig: true });
+                entry.nextTime += stepSec;
+            }
+        });
+
+        if (activeRetrigEntries.size === 0) {
+            stopMasterClock();
+            return;
         }
-
         clockTimer = setTimeout(tick, LOOKAHEAD_MS);
     };
 
@@ -88,23 +84,35 @@ function ensureClockStarted(ctx) {
 export function registerSyncedRetrig(key, padIndex, opts = {}) {
     const ctx = state.audioCtx;
     if (!ctx) return;
-    const mode = (state.retrigPads && state.retrigPads[padIndex]) || 'off';
-    const period = STEP_32_MAP[mode] || 0;
-    if (period <= 0) return;
+    const stepSec = getStepSec(padIndex);
+    if (stepSec <= 0) return;
 
+    const wasEmpty = activeRetrigEntries.size === 0;
     ensureClockStarted(ctx);
-    const step32Sec = (60 / (state.bpm || 90)) / 8;
-    const currentTick = Math.max(0, Math.floor((ctx.currentTime - originTime) / step32Sec));
 
-    // Если тап попал прямо в узел сетки (или рядом с ним), первый удар уже сыгран при нажатии — следующий строго по сетке
-    const distToGrid = Math.abs((ctx.currentTime - originTime) - currentTick * step32Sec);
-    const skipFirst = (currentTick % period === 0) && (distToGrid < step32Sec * 0.45);
+    const now = ctx.currentTime;
+    let firstNextTime;
+    if (wasEmpty) {
+        // Первый активный пэд задаёт опорную фазу (1-й удар уже прозвучал при тапе в момент now)
+        anchorTime = now;
+        firstNextTime = anchorTime + stepSec;
+    } else {
+        // Все последующие пэды выравниваются строго по опорной сетке anchorTime
+        const baseGrid = (60 / (state.bpm || 90)) / 8; // шаг 1/32
+        const elapsed = Math.max(0, now - anchorTime);
+        const gridIndex = Math.round(elapsed / baseGrid);
+        const snappedNow = anchorTime + gridIndex * baseGrid;
+        // Следующий удар строго через stepSec от ближайшего узла общей сетки
+        firstNextTime = snappedNow + stepSec;
+        while (firstNextTime <= now + 0.005) {
+            firstNextTime += stepSec;
+        }
+    }
 
     activeRetrigEntries.set(key, {
         padIndex,
         isHold: !!opts.isHold,
-        startTick: currentTick,
-        skipFirst
+        nextTime: firstNextTime
     });
 }
 

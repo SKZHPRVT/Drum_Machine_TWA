@@ -1,21 +1,21 @@
 // ============ ТОЧКА ВХОДА ============
-import { state } from './state.js?v=27';
-import { el } from './dom.js?v=27';
-import { DEFAULT_LAYOUT, DEFAULT_PITCHES, PRESET_COUNT } from './config.js?v=27';
-import { openDB, loadAllSamplesFromDB, loadAllLayoutsFromDB, clearLayoutsDB } from './db.js?v=27';
-import { initAudio, resumeAudio } from './audio/engine.js?v=27';
-import { buildSampleList, updatePadsDisplay, loadRetrigFromStorage } from './ui/pads.js?v=27';
-import { updatePresetButtons } from './ui/presets.js?v=27';
-import { setupSamplesUI, toggleSampleList } from './ui/samples.js?v=27';
-import { setupTransportUI, setStatus, loadBpmFromStorage } from './ui/transport.js?v=27';
-import { setupHeaderUI } from './ui/header.js?v=27';
-import { setupTouchHandlers } from './input/touch.js?v=27';
-import { loadGlobalPitchFromStorage } from './ui/persist.js?v=27';
-import { loadThemeFromStorage, applyCurrentTheme } from './ui/theme.js?v=27';
-import { setupSettingsUI, toggleSettings } from './ui/settings.js?v=27';
-import { setupInfoUI, toggleInfo } from './ui/info.js?v=27';
-import { setupSamplerUI, closeSampler } from './audio/sampler.js?v=27';
-import { setupPadModesUI, ensurePadModeArrays } from './ui/modes.js?v=27';
+import { state } from './state.js?v=28';
+import { el } from './dom.js?v=28';
+import { DEFAULT_LAYOUT, DEFAULT_PITCHES, PRESET_COUNT } from './config.js?v=28';
+import { openDB, loadAllSamplesFromDB, loadAllLayoutsFromDB, clearLayoutsDB } from './db.js?v=28';
+import { initAudio, resumeAudio } from './audio/engine.js?v=28';
+import { buildSampleList, updatePadsDisplay, loadRetrigFromStorage } from './ui/pads.js?v=28';
+import { updatePresetButtons } from './ui/presets.js?v=28';
+import { setupSamplesUI, toggleSampleList } from './ui/samples.js?v=28';
+import { setupTransportUI, setStatus, loadBpmFromStorage } from './ui/transport.js?v=28';
+import { setupHeaderUI } from './ui/header.js?v=28';
+import { setupTouchHandlers } from './input/touch.js?v=28';
+import { loadGlobalPitchFromStorage } from './ui/persist.js?v=28';
+import { loadThemeFromStorage, applyCurrentTheme } from './ui/theme.js?v=28';
+import { setupSettingsUI, toggleSettings } from './ui/settings.js?v=28';
+import { setupInfoUI, toggleInfo } from './ui/info.js?v=28';
+import { setupSamplerUI, closeSampler } from './audio/sampler.js?v=28';
+import { setupPadModesUI, ensurePadModeArrays } from './ui/modes.js?v=28';
 
 const LAYOUT_MIGRATION_FLAG = '_layout_v3_migrated';
 
