@@ -1,12 +1,12 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=32';
-import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=32';
-import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=32';
+import { state } from '../state.js?v=33';
+import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=33';
+import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=33';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=32';
+} from './generators.js?v=33';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -25,16 +25,7 @@ export function initAudio() {
     state.masterGain = state.audioCtx.createGain();
     state.masterGain.gain.value = state.volume;
 
-    // Мягкий лимитер на выходе защищает от пиков (CRASH/KICK) и не даёт iOS приглушать общую громкость
-    const limiter = state.audioCtx.createDynamicsCompressor();
-    limiter.threshold.value = -1.5;
-    limiter.knee.value = 3.0;
-    limiter.ratio.value = 12.0;
-    limiter.attack.value = 0.002;
-    limiter.release.value = 0.08;
-
-    state.masterGain.connect(limiter);
-    limiter.connect(state.audioCtx.destination);
+    state.masterGain.connect(state.audioCtx.destination);
 
     state.sampleBuffers = [];
     state.sampleBuffers[0] = generateKick(0.4, 150, 30, 15);
@@ -165,31 +156,9 @@ export function playPad(padIndex, time, opts) {
             source.loop = true;
         }
     }
-    // Если на HOLD-пэде включён Retrig — запускаем залипающий таймер ретрига до повторного нажатия
+    // Подключаем HOLD-ретриг к единому мастер-клоку BPM
     if (!isPb && isHoldMode && retrigMode !== 'off' && !(opts && opts._fromHoldRetrig)) {
-        if (!state.holdRetrigTimers) state.holdRetrigTimers = {};
-        if (state.holdRetrigTimers[padIndex]) {
-            clearTimeout(state.holdRetrigTimers[padIndex]);
-            state.holdRetrigTimers[padIndex] = null;
-        }
-        const multMap = { '1/1': 8, '1/2': 4, '1/4': 2, '1/8': 1, '1/16': 0.5, '1/32': 0.25 };
-        const tickHoldRetrig = () => {
-            if (!state.holdRetrigTimers || !state.holdRetrigTimers[padIndex]) return;
-            const curMode = (state.retrigPads && state.retrigPads[padIndex]) || 'off';
-            const mult = multMap[curMode] || 0;
-            if (!mult || !(state.holdPads && state.holdPads[padIndex])) {
-                state.holdRetrigTimers[padIndex] = null;
-                return;
-            }
-            playPad(padIndex, undefined, { _fromHoldRetrig: true });
-            const stepMs = (60000 / (state.bpm || 90)) / mult;
-            state.holdRetrigTimers[padIndex] = setTimeout(tickHoldRetrig, Math.max(15, stepMs));
-        };
-        const initMult = multMap[retrigMode] || 0;
-        if (initMult > 0) {
-            const stepMs = (60000 / (state.bpm || 90)) / initMult;
-            state.holdRetrigTimers[padIndex] = setTimeout(tickHoldRetrig, Math.max(15, stepMs));
-        }
+        registerSyncedRetrig('hold-' + padIndex, padIndex, { isHold: true });
     }
 
     const clampedGain = Math.max(0, Math.min(1, padGain));
