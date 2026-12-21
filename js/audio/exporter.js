@@ -1,6 +1,6 @@
 // ============ ЭКСПОРТ МАСТЕР-КАНАЛА В MP3 ============
-import { state } from '../state.js?v=99';
-import { getMasterTotalBars } from '../ui/master.js?v=99';
+import { state } from '../state.js?v=100';
+import { getMasterTotalBars } from '../ui/master.js?v=100';
 
 let lameLoadPromise = null;
 
@@ -49,7 +49,7 @@ async function encodeAudioBufferToMp3Blob(audioBuffer, onProgress) {
     const lamejs = await ensureLameJs();
     const numChannels = Math.min(2, audioBuffer.numberOfChannels || 1);
     const sampleRate = audioBuffer.sampleRate || 44100;
-    const kbps = 192;
+    const kbps = 320;
     const mp3encoder = new lamejs.Mp3Encoder(numChannels, sampleRate, kbps);
 
     const left = floatTo16BitPCM(audioBuffer.getChannelData(0));
