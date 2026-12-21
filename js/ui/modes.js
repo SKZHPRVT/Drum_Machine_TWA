@@ -1,8 +1,8 @@
 // ============ РЕЖИМЫ ПЭДОВ: HOLD / BRIDGE (CHOKE) / FX ============
-import { state } from '../state.js?v=19';
-import { el } from '../dom.js?v=19';
-import { saveCurrentPreset } from './persist.js?v=19';
-import { setStatus } from './transport.js?v=19';
+import { state } from '../state.js?v=21';
+import { el } from '../dom.js?v=21';
+import { saveCurrentPreset } from './persist.js?v=21';
+import { setStatus } from './transport.js?v=21';
 
 export function defaultPadFx() {
     return {
@@ -330,7 +330,13 @@ export function setPadMode(mode) {
 export function handlePadModeTap(padIndex) {
     ensurePadModeArrays();
     if (state.padMode === 'hold') {
-        state.holdPads[padIndex] = !state.holdPads[padIndex];
+        const nextState = !state.holdPads[padIndex];
+        state.holdPads[padIndex] = nextState;
+        if (nextState) {
+            playPad(padIndex);
+        } else {
+            stopHoldPad(padIndex);
+        }
         updateModeBadges();
         saveCurrentPreset();
         return true;

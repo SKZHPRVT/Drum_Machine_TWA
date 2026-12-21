@@ -1,9 +1,9 @@
 // ============ ПАНЕЛЬ НАСТРОЕК ============
-import { state } from '../state.js?v=19';
-import { el } from '../dom.js?v=19';
-import { THEMES, PAD_COLORS } from '../config.js?v=19';
-import { applyCurrentTheme, resetCustom, saveThemeToStorage, getEffectiveTheme } from './theme.js?v=19';
-import { setStatus } from './transport.js?v=19';
+import { state } from '../state.js?v=21';
+import { el } from '../dom.js?v=21';
+import { THEMES, PAD_COLORS } from '../config.js?v=21';
+import { applyCurrentTheme, resetCustom, saveThemeToStorage, getEffectiveTheme } from './theme.js?v=21';
+import { setStatus } from './transport.js?v=21';
 
 const PAD_SHAPE_KEY = 'drummachine_pad_shape';
 const PADS_SIZE_KEY = 'drummachine_pads_size';

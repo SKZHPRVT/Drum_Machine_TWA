@@ -1,11 +1,11 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=19';
-import { connectPadWithFx } from '../ui/modes.js?v=19';
+import { state } from '../state.js?v=21';
+import { connectPadWithFx } from '../ui/modes.js?v=21';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=19';
+} from './generators.js?v=21';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -133,6 +133,13 @@ export function playPad(padIndex, time, opts) {
     const source = state.audioCtx.createBufferSource();
     source.buffer = buffer;
     source.playbackRate.value = Math.pow(2, totalPitch / 12);
+    const isHoldMode = !!(state.holdPads && state.holdPads[padIndex]);
+    const retrigMode = (state.retrigPads && state.retrigPads[padIndex]) || 'off';
+    if (isHoldMode && retrigMode === 'off') {
+        if (!isPb || (opts && typeof opts.holdDuration === 'number' && opts.holdDuration > 0)) {
+            source.loop = true;
+        }
+    }
 
     const clampedGain = Math.max(0, Math.min(1, padGain));
     const gainNode = state.audioCtx.createGain();
@@ -220,6 +227,10 @@ export function playPad(padIndex, time, opts) {
 }
 
 export function stopAllSources() {
+    if (Array.isArray(state.holdPads) && state.holdPads.some(Boolean)) {
+        state.holdPads = Array(16).fill(false);
+        document.querySelectorAll('.pad.pad-hold-on').forEach(p => p.classList.remove('pad-hold-on'));
+    }
     if (state.activeSources['preview']) {
         try { state.activeSources['preview'].stop(); } catch(e) {}
         state.activeSources['preview'] = null;
@@ -262,11 +273,8 @@ export function playMetronomeClick(accent, when) {
     };
 }
 
-export function releasePad(padIndex) {
+export function stopHoldPad(padIndex) {
     if (!state.audioCtx) return;
-    const isHold = !!(state.holdPads && state.holdPads[padIndex]);
-    if (!isHold) return;
-
     const now = state.audioCtx.currentTime;
     const src = state.activeSources && state.activeSources[padIndex];
     const g = state.activePadGains && state.activePadGains[padIndex];
@@ -278,7 +286,7 @@ export function releasePad(padIndex) {
         } catch(e) {}
     }
     if (src) {
-        try { src.stop(now + 0.02); } catch(e) {}
+        try { src.loop = false; src.stop(now + 0.02); } catch(e) {}
         state.activeSources[padIndex] = null;
     }
     if (state.activeRecordEvents && state.activeRecordEvents[padIndex]) {
@@ -288,4 +296,8 @@ export function releasePad(padIndex) {
         }
         state.activeRecordEvents[padIndex] = null;
     }
+}
+
+export function releasePad(padIndex) {
+    // Latch HOLD: отпускание пальца не выключает зацикленный через HOLD пэд
 }
