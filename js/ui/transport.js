@@ -1,10 +1,10 @@
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=86';
-import { el } from '../dom.js?v=86';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=86';
-import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=86';
-import { registerStopPlayback } from './presets.js?v=86';
-import { saveCurrentPreset } from './persist.js?v=86';
+import { state } from '../state.js?v=87';
+import { el } from '../dom.js?v=87';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=87';
+import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=87';
+import { registerStopPlayback } from './presets.js?v=87';
+import { saveCurrentPreset } from './persist.js?v=87';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
@@ -113,14 +113,13 @@ export function cancelPrecount() {
     }
 }
 
-function calcLoopBarsAndDuration(events, recordedSpanSec = 0) {
-    const beatSec = 60 / state.bpm;
+function calcLoopBarsAndDuration(events) {
+    const beatSec = 60 / (state.bpm || 90);
     const barSec = beatSec * 4;
     if (!events || events.length === 0) return { bars: 1, duration: barSec };
     const maxEventTime = Math.max(0, ...events.map(e => e.time));
-    // Берём максимум между последним ударом и моментом остановки записи (с допуском 0.65 доли на реакцию пальца)
-    const refTime = Math.max(maxEventTime, recordedSpanSec - beatSec * 0.65);
-    const effectiveTime = Math.max(0, refTime - beatSec * 0.35);
+    // Допуск 0.85 доли: удар на 4-й доле (и даже чуть позже) остаётся внутри 1-го такта без пустого 2-го такта
+    const effectiveTime = Math.max(0, maxEventTime - beatSec * 0.85);
     let bars = Math.max(1, Math.floor(effectiveTime / barSec) + 1);
     if (bars === 3) bars = 4;
     else if (bars >= 5 && bars <= 7) bars = 8;
@@ -228,7 +227,8 @@ export function renderClipsSandbox() {
             (state.isPlaying && clip.enabled) ? 'clip-playing' : ''
         ].filter(Boolean).join(' ');
         return `<div class="${cls}" data-clip-id="${clip.id}">
-            <span>${clip.name} · ${clip.bars}B</span>
+            <span>${clip.name}</span>
+            <span class="clip-pause" data-clip-bars="${clip.id}" title="Длина клипа в тактах (1B / 2B / 4B)">${clip.bars}B</span>
             <span class="clip-pause ${isQ ? 'has-pause' : ''}" data-clip-quant="${clip.id}" title="Квантование 1/16 (Вкл/Выкл)">Q</span>
             <span class="clip-pause ${cycleMult > 1 ? 'has-pause' : ''}" data-clip-pause="${clip.id}" title="Частота повтора: 1× / 2× / 4×">${cycleMult}×</span>
             <span class="clip-del" data-clip-del="${clip.id}" title="Удалить">✕</span>
@@ -245,7 +245,22 @@ export function renderClipsSandbox() {
             const delBtn = e.target.closest('[data-clip-del]');
             const pauseBtn = e.target.closest('[data-clip-pause]');
             const quantBtn = e.target.closest('[data-clip-quant]');
+            const barsBtn = e.target.closest('[data-clip-bars]');
             const id = parseInt(chipEl.dataset.clipId, 10);
+            if (barsBtn) {
+                e.stopPropagation();
+                const clip = state.clips.find(c => c.id === id);
+                if (clip) {
+                    const barSteps = [1, 2, 4, 8];
+                    const nextBars = barSteps[(barSteps.indexOf(clip.bars || 1) + 1) % barSteps.length];
+                    clip.bars = nextBars;
+                    const recBpm = clip.recordedBpm || state.bpm || 90;
+                    clip.duration = nextBars * (60 / recBpm) * 4;
+                    saveClipsToStorage();
+                    renderClipsSandbox();
+                }
+                return;
+            }
             if (quantBtn) {
                 e.stopPropagation();
                 const clip = state.clips.find(c => c.id === id);
@@ -308,11 +323,7 @@ function finalizeCurrentRecordingClip() {
     }
     if (!Array.isArray(state.clips)) state.clips = [];
     state.clipCounter = (state.clipCounter || 0) + 1;
-    const nowCtx = state.audioCtx ? state.audioCtx.currentTime : 0;
-    const recordedSpanSec = (state.recordingStartTime > 0 && nowCtx > state.recordingStartTime)
-        ? (nowCtx - state.recordingStartTime)
-        : 0;
-    const { bars, duration } = calcLoopBarsAndDuration(state.recordedEvents, recordedSpanSec);
+    const { bars, duration } = calcLoopBarsAndDuration(state.recordedEvents);
     const rawValid = state.recordedEvents.filter(e => typeof e.time === 'number' && e.time >= 0);
     const rawCopy = prepareRawClipEvents(rawValid, duration);
 
