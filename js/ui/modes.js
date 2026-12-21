@@ -1,12 +1,12 @@
 // ============ РЕЖИМЫ ПЭДОВ: HOLD / BRIDGE (CHOKE) / FX ============
-import { state } from '../state.js?v=88';
-import { el } from '../dom.js?v=88';
-import { saveCurrentPreset } from './persist.js?v=88';
-import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=88';
-import { setStatus } from './transport.js?v=88';
-import { playPad, stopHoldPad, resumeAudio } from '../audio/engine.js?v=88';
-import { hasSyncedHoldRetrig } from '../audio/clock.js?v=88';
-import { renderSequencerPanel } from './sequencer.js?v=88';
+import { state } from '../state.js?v=89';
+import { el } from '../dom.js?v=89';
+import { saveCurrentPreset } from './persist.js?v=89';
+import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=89';
+import { setStatus } from './transport.js?v=89';
+import { playPad, stopHoldPad, resumeAudio } from '../audio/engine.js?v=89';
+import { hasSyncedHoldRetrig } from '../audio/clock.js?v=89';
+import { renderSequencerPanel } from './sequencer.js?v=89';
 
 export function defaultPadFx() {
     return {
@@ -346,7 +346,7 @@ export function updateModeBadges() {
         padEl.classList.toggle('pad-hold-playing', !isHoldConfigMode && isHoldPlaying);
         padEl.classList.toggle('pad-bridge-on', !!state.bridgePads[idx]);
         padEl.classList.toggle('pad-fx-on', hasActiveFx(state.fxPads[idx]));
-        padEl.classList.toggle('fx-selected-pad', (state.padMode === 'fx' || state.padMode === 'pad' || state.padMode === 'keys' || state.padMode === 'piano' || state.padMode === 'seq') && state.fxSelectedPad === idx);
+        padEl.classList.toggle('fx-selected-pad', (state.padMode === 'fx' || state.padMode === 'pad' || state.padMode === 'keys' || state.padMode === 'piano') && state.fxSelectedPad === idx);
 
         let seqBadge = padEl.querySelector('.pad-seq-badge');
         if (!seqBadge) {
@@ -940,7 +940,6 @@ export function setPadMode(mode) {
     const padBtn = document.getElementById('modePadBtn');
     const keysBtn = document.getElementById('modeKeysBtn');
     const pianoBtn = document.getElementById('modePianoBtn');
-    const seqBtn = document.getElementById('modeSeqBtn');
     const fxBtn = document.getElementById('modeFxBtn');
 
     if (holdBtn) holdBtn.classList.toggle('active-hold', state.padMode === 'hold');
@@ -948,10 +947,9 @@ export function setPadMode(mode) {
     if (padBtn) padBtn.classList.toggle('active-pad', state.padMode === 'pad');
     if (keysBtn) keysBtn.classList.toggle('active-keys', state.padMode === 'keys');
     if (pianoBtn) pianoBtn.classList.toggle('active-piano', state.padMode === 'piano');
-    if (seqBtn) seqBtn.classList.toggle('active-seq', state.padMode === 'seq');
     if (fxBtn) fxBtn.classList.toggle('active-fx', state.padMode === 'fx');
 
-    state.fxSelectedPad = (state.padMode === 'keys' || state.padMode === 'piano' || state.padMode === 'seq') ? (state.lastTouchedPad != null ? state.lastTouchedPad : 0) : null;
+    state.fxSelectedPad = (state.padMode === 'keys' || state.padMode === 'piano') ? (state.lastTouchedPad != null ? state.lastTouchedPad : 0) : null;
     state.fxActiveEffect = null;
     if (!state.padMode) {
         setStatus(state.isRecording ? 'recording' : (state.isPlaying ? 'playing' : 'ready'));
@@ -1017,12 +1015,7 @@ export function handlePadModeTap(padIndex) {
         ));
         return isHoldRunning;
     }
-    if (state.padMode === 'seq') {
-        state.fxSelectedPad = padIndex;
-        renderSequencerPanel();
-        updateModeBadges();
-        return true;
-    }
+
     if (state.padMode === 'fx') {
         if (state.fxSelectedPad !== padIndex) {
             saveCurrentPreset();
@@ -1048,7 +1041,6 @@ export function setupPadModesUI() {
     const padBtn = document.getElementById('modePadBtn');
     const keysBtn = document.getElementById('modeKeysBtn');
     const pianoBtn = document.getElementById('modePianoBtn');
-    const seqBtn = document.getElementById('modeSeqBtn');
     const fxBtn = document.getElementById('modeFxBtn');
 
     if (holdBtn) holdBtn.addEventListener('click', () => setPadMode('hold'));
@@ -1056,7 +1048,6 @@ export function setupPadModesUI() {
     if (padBtn) padBtn.addEventListener('click', () => setPadMode('pad'));
     if (keysBtn) keysBtn.addEventListener('click', () => setPadMode('keys'));
     if (pianoBtn) pianoBtn.addEventListener('click', () => setPadMode('piano'));
-    if (seqBtn) seqBtn.addEventListener('click', () => setPadMode('seq'));
     if (fxBtn) fxBtn.addEventListener('click', () => setPadMode('fx'));
     updateModeBadges();
 }

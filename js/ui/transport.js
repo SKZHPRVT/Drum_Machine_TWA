@@ -1,10 +1,11 @@
+import { getPadLabel } from './pads.js?v=89';
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=88';
-import { el } from '../dom.js?v=88';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=88';
-import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=88';
-import { registerStopPlayback } from './presets.js?v=88';
-import { saveCurrentPreset } from './persist.js?v=88';
+import { state } from '../state.js?v=89';
+import { el } from '../dom.js?v=89';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=89';
+import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=89';
+import { registerStopPlayback } from './presets.js?v=89';
+import { saveCurrentPreset } from './persist.js?v=89';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
@@ -213,8 +214,10 @@ export function renderClipsSandbox() {
     const box = document.getElementById('clipsSandbox');
     if (!box) return;
     if (!hasAnyClips()) {
+        state.editingClipId = null;
         box.innerHTML = '';
         box.classList.remove('has-clips');
+        renderClipStepEditor();
         if (!state.isPlaying) el.playBtn.disabled = true;
         return;
     }
@@ -223,6 +226,7 @@ export function renderClipsSandbox() {
     box.innerHTML = state.clips.map(clip => {
         const cycleMult = clip.cycleMult || 1;
         const isQ = !!clip.quantized;
+        const isEditing = (state.editingClipId === clip.id);
         const cls = [
             'clip-chip',
             clip.enabled ? 'clip-enabled' : '',
@@ -233,6 +237,7 @@ export function renderClipsSandbox() {
             <span class="clip-pause" data-clip-bars="${clip.id}" title="Длина клипа в тактах (1B / 2B / 4B)">${clip.bars}B</span>
             <span class="clip-pause ${isQ ? 'has-pause' : ''}" data-clip-quant="${clip.id}" title="Квантование 1/16 (Вкл/Выкл)">Q</span>
             <span class="clip-pause ${cycleMult > 1 ? 'has-pause' : ''}" data-clip-pause="${clip.id}" title="Частота повтора: 1× / 2× / 4×">${cycleMult}×</span>
+            <span class="clip-pause ${isEditing ? 'has-pause' : ''}" data-clip-seq="${clip.id}" title="Сетка шагов клипа">≡</span>
             <span class="clip-del" data-clip-del="${clip.id}" title="Удалить">✕</span>
         </div>`;
     }).join('');
@@ -245,10 +250,17 @@ export function renderClipsSandbox() {
     box.querySelectorAll('.clip-chip').forEach(chipEl => {
         chipEl.addEventListener('click', (e) => {
             const delBtn = e.target.closest('[data-clip-del]');
+            const seqBtn = e.target.closest('[data-clip-seq]');
             const pauseBtn = e.target.closest('[data-clip-pause]');
             const quantBtn = e.target.closest('[data-clip-quant]');
             const barsBtn = e.target.closest('[data-clip-bars]');
             const id = parseInt(chipEl.dataset.clipId, 10);
+            if (seqBtn) {
+                e.stopPropagation();
+                state.editingClipId = (state.editingClipId === id) ? null : id;
+                renderClipsSandbox();
+                return;
+            }
             if (barsBtn) {
                 e.stopPropagation();
                 const clip = state.clips.find(c => c.id === id);
@@ -293,6 +305,7 @@ export function renderClipsSandbox() {
             }
             if (delBtn) {
                 e.stopPropagation();
+                if (state.editingClipId === id) state.editingClipId = null;
                 state.clips = state.clips.filter(c => c.id !== id);
                 saveClipsToStorage();
                 renderClipsSandbox();
@@ -314,6 +327,149 @@ export function renderClipsSandbox() {
                     setStatus('playing', 'LOOP · ' + maxBars + (maxBars === 1 ? ' BAR' : ' BARS'));
                 }
             }
+        });
+    });
+}
+
+export function renderClipStepEditor() {
+    const editor = document.getElementById('clipSeqEditor');
+    if (!editor) return;
+    if (!state.editingClipId || !Array.isArray(state.clips)) {
+        editor.innerHTML = '';
+        editor.classList.remove('visible');
+        return;
+    }
+    const clip = state.clips.find(c => c.id === state.editingClipId);
+    if (!clip) {
+        state.editingClipId = null;
+        editor.innerHTML = '';
+        editor.classList.remove('visible');
+        return;
+    }
+
+    const bars = Math.max(1, clip.bars || 1);
+    const totalSteps = bars * 16;
+    const recBpm = clip.recordedBpm || state.bpm || 90;
+    const stepDur = ((60 / recBpm) * 4) / 16;
+
+    // Собираем список пэдов, которые есть в этом клипе (или добавляем выбранный пользователем)
+    const padSet = new Set();
+    (clip.events || []).forEach(ev => {
+        if (typeof ev.padIndex === 'number') padSet.add(ev.padIndex);
+    });
+    if (Array.isArray(clip.extraEditorPads)) {
+        clip.extraEditorPads.forEach(p => padSet.add(p));
+    }
+    if (padSet.size === 0) padSet.add(0);
+    const padRows = Array.from(padSet).sort((a, b) => a - b);
+
+    // Матрица активных шагов: padIndex -> Set<step>
+    const stepMap = new Map();
+    padRows.forEach(p => stepMap.set(p, new Set()));
+    (clip.events || []).forEach(ev => {
+        if (typeof ev.padIndex !== 'number') return;
+        const st = Math.round((ev.time || 0) / stepDur) % totalSteps;
+        if (stepMap.has(ev.padIndex)) stepMap.get(ev.padIndex).add(st);
+    });
+
+    let rowsHtml = '';
+    padRows.forEach(p => {
+        const si = state.currentLayout ? state.currentLayout[p] : p;
+        const lbl = getPadLabel(si);
+        const activeSteps = stepMap.get(p);
+        rowsHtml += `<div class="seq-row">
+            <button class="seq-row-label" data-ce-audition="${p}" type="button">${p + 1}. ${lbl}</button>
+            <div class="seq-cells">`;
+        for (let s = 0; s < totalSteps; s++) {
+            const on = activeSteps && activeSteps.has(s);
+            const beatAlt = (s % 4 === 0) ? 'beat-downbeat' : (Math.floor(s / 4) % 2 === 1 ? 'beat-alt' : '');
+            rowsHtml += `<button class="seq-cell ${on ? 'on' : ''} ${beatAlt}" data-ce-pad="${p}" data-ce-step="${s}" type="button"></button>`;
+        }
+        rowsHtml += `</div></div>`;
+    });
+
+    // Выпадающий список для добавления любого другого пэда в этот клип
+    const availablePads = [];
+    for (let p = 0; p < 16; p++) {
+        if (!padSet.has(p)) {
+            const si = state.currentLayout ? state.currentLayout[p] : p;
+            availablePads.push(`<option value="${p}">${p + 1}. ${getPadLabel(si)}</option>`);
+        }
+    }
+
+    editor.innerHTML = `
+        <div class="fx-header">
+            <span class="fx-title">≡ ${clip.name} · ${totalSteps} STEPS</span>
+            <div class="fx-header-actions">
+                ${availablePads.length > 0 ? `<select id="ceAddPadSelect" class="fx-reset-btn"><option value="">+ Пэд</option>${availablePads.join('')}</select>` : ''}
+                <button class="fx-close-btn" id="ceCloseBtn" type="button">✕</button>
+            </div>
+        </div>
+        <div class="seq-scroll-wrap">
+            <div class="seq-table" style="--seq-cols:${totalSteps}">${rowsHtml}</div>
+        </div>
+    `;
+    editor.classList.add('visible');
+
+    editor.querySelector('#ceCloseBtn').addEventListener('click', () => {
+        state.editingClipId = null;
+        renderClipsSandbox();
+    });
+
+    const addSel = editor.querySelector('#ceAddPadSelect');
+    if (addSel) {
+        addSel.addEventListener('change', () => {
+            const p = parseInt(addSel.value, 10);
+            if (!isNaN(p)) {
+                if (!Array.isArray(clip.extraEditorPads)) clip.extraEditorPads = [];
+                if (!clip.extraEditorPads.includes(p)) clip.extraEditorPads.push(p);
+                renderClipStepEditor();
+            }
+        });
+    }
+
+    editor.querySelectorAll('[data-ce-audition]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const p = parseInt(btn.dataset.ceAudition, 10);
+            playPad(p);
+        });
+    });
+
+    editor.querySelectorAll('.seq-cell[data-ce-pad]').forEach(cell => {
+        cell.addEventListener('click', () => {
+            const p = parseInt(cell.dataset.cePad, 10);
+            const s = parseInt(cell.dataset.ceStep, 10);
+            const targetTime = s * stepDur;
+            const tol = stepDur * 0.45;
+
+            // Ищем существующий удар на этом шаге для этого пэда
+            const existingIdx = (clip.events || []).findIndex(ev =>
+                ev.padIndex === p && Math.abs(((ev.time || 0) % (totalSteps * stepDur)) - targetTime) <= tol
+            );
+
+            if (existingIdx !== -1) {
+                // Убираем удар
+                clip.events.splice(existingIdx, 1);
+                cell.classList.remove('on');
+            } else {
+                // Добавляем новый удар с текущими параметрами пэда
+                const newEv = {
+                    padIndex: p,
+                    sampleIndex: state.currentLayout[p],
+                    padPitch: (state.currentPitches && state.currentPitches[p]) || 0,
+                    globalPitchShift: state.globalPitchShift || 0,
+                    gain: ((state.currentGains && state.currentGains[p] !== undefined) ? state.currentGains[p] : 100) / 100,
+                    reverse: !!(state.reversePads && state.reversePads[p]),
+                    fx: state.fxPads && state.fxPads[p] ? { ...state.fxPads[p] } : null,
+                    time: targetTime
+                };
+                clip.events.push(newEv);
+                clip.events.sort((a, b) => a.time - b.time);
+                cell.classList.add('on');
+                playPad(p);
+            }
+            clip.rawEvents = clip.events.map(ev => ({ ...ev }));
+            saveClipsToStorage();
         });
     });
 }
