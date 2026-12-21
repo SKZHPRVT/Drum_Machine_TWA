@@ -1473,3 +1473,77 @@ html, body {
 .pad .pad-seq-badge.has-seq {
     opacity: 1;
 }
+
+/* ============ ЖИВАЯ КЛАВИАТУРА (KEYS) + 7 КНОПОК РЕЖИМОВ ============ */
+.mode-bar.mode-bar-7 {
+    gap: 3px;
+}
+.mode-bar.mode-bar-7 .mode-btn {
+    padding: 0 1px;
+    font-size: 9px;
+    letter-spacing: 0.1px;
+}
+.mode-btn.active-keys {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--accent);
+}
+.live-keys-wrap {
+    position: relative;
+    width: 100%;
+    height: 112px;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+}
+.live-white-keys {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    gap: 2px;
+}
+.live-key-white {
+    flex: 1;
+    height: 100%;
+    border-radius: 0 0 6px 6px;
+    border: 1px solid #333;
+    background: #f6f6f8;
+    color: #222;
+    font-size: 9px;
+    font-weight: 800;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 6px;
+    cursor: pointer;
+    transition: transform 0.05s, background 0.06s;
+}
+.live-key-white.pressed {
+    background: var(--accent);
+    color: var(--accent-text);
+    transform: translateY(2px);
+}
+.live-key-black {
+    position: absolute;
+    top: 0;
+    width: 8.6%;
+    height: 60%;
+    border-radius: 0 0 5px 5px;
+    border: 1px solid #000;
+    background: #1b1b1e;
+    color: #fff;
+    font-size: 8px;
+    font-weight: 700;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 5px;
+    z-index: 3;
+    cursor: pointer;
+    transition: transform 0.05s, background 0.06s;
+}
+.live-key-black.pressed {
+    background: var(--accent);
+    color: var(--accent-text);
+    transform: translateY(2px);
+}

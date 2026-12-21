@@ -1,12 +1,12 @@
 // ============ РЕЖИМЫ ПЭДОВ: HOLD / BRIDGE (CHOKE) / FX ============
-import { state } from '../state.js?v=72';
-import { el } from '../dom.js?v=72';
-import { saveCurrentPreset } from './persist.js?v=72';
-import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=72';
-import { setStatus } from './transport.js?v=72';
-import { stopHoldPad } from '../audio/engine.js?v=72';
-import { hasSyncedHoldRetrig } from '../audio/clock.js?v=72';
-import { renderSequencerPanel } from './sequencer.js?v=72';
+import { state } from '../state.js?v=73';
+import { el } from '../dom.js?v=73';
+import { saveCurrentPreset } from './persist.js?v=73';
+import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=73';
+import { setStatus } from './transport.js?v=73';
+import { playPad, stopHoldPad, resumeAudio } from '../audio/engine.js?v=73';
+import { hasSyncedHoldRetrig } from '../audio/clock.js?v=73';
+import { renderSequencerPanel } from './sequencer.js?v=73';
 
 export function defaultPadFx() {
     return {
@@ -346,7 +346,7 @@ export function updateModeBadges() {
         padEl.classList.toggle('pad-hold-playing', !isHoldConfigMode && isHoldPlaying);
         padEl.classList.toggle('pad-bridge-on', !!state.bridgePads[idx]);
         padEl.classList.toggle('pad-fx-on', hasActiveFx(state.fxPads[idx]));
-        padEl.classList.toggle('fx-selected-pad', (state.padMode === 'fx' || state.padMode === 'pad' || state.padMode === 'piano' || state.padMode === 'seq') && state.fxSelectedPad === idx);
+        padEl.classList.toggle('fx-selected-pad', (state.padMode === 'fx' || state.padMode === 'pad' || state.padMode === 'keys' || state.padMode === 'piano' || state.padMode === 'seq') && state.fxSelectedPad === idx);
 
         let seqBadge = padEl.querySelector('.pad-seq-badge');
         if (!seqBadge) {
@@ -832,11 +832,113 @@ function renderPadParamsPanel() {
     });
 }
 
+function renderLiveKeysPanel() {
+    const panel = document.getElementById('keysPanel');
+    if (!panel) return;
+    if (state.padMode !== 'keys') {
+        panel.innerHTML = '';
+        panel.classList.remove('visible');
+        return;
+    }
+    if (state.fxSelectedPad == null) {
+        state.fxSelectedPad = (state.lastTouchedPad != null) ? state.lastTouchedPad : 0;
+    }
+    if (typeof state.keysOctaveShift !== 'number') {
+        state.keysOctaveShift = 0; // -2 .. +2 октавы
+    }
+
+    const idx = state.fxSelectedPad;
+    const si = state.currentLayout ? state.currentLayout[idx] : idx;
+    const padName = getPadLabel(si);
+    const oct = state.keysOctaveShift;
+    const octLabel = (oct > 0 ? '+' + oct : String(oct)) + ' OCT';
+
+    const whiteNotes = [
+        { semi: 0,  label: 'C' },
+        { semi: 2,  label: 'D' },
+        { semi: 4,  label: 'E' },
+        { semi: 5,  label: 'F' },
+        { semi: 7,  label: 'G' },
+        { semi: 9,  label: 'A' },
+        { semi: 11, label: 'B' },
+        { semi: 12, label: 'C+' }
+    ];
+    // Позиции чёрных клавиш (в % от ширины 8 белых клавиш, каждая по 12.5%)
+    const blackNotes = [
+        { semi: 1,  label: 'C#', leftPct: 8.2 },
+        { semi: 3,  label: 'D#', leftPct: 20.7 },
+        { semi: 6,  label: 'F#', leftPct: 45.7 },
+        { semi: 8,  label: 'G#', leftPct: 58.2 },
+        { semi: 10, label: 'A#', leftPct: 70.7 }
+    ];
+
+    panel.innerHTML = `
+        <div class="fx-header">
+            <span class="fx-title">KEYS · PAD ${idx + 1} (${padName})</span>
+            <div class="fx-header-actions">
+                <button class="fx-reset-btn" id="keysOctDown" type="button">OCT −</button>
+                <span class="fx-val" id="keysOctVal">${octLabel}</span>
+                <button class="fx-reset-btn" id="keysOctUp" type="button">OCT +</button>
+                <button class="fx-close-btn" id="keysCloseBtn" type="button">✕</button>
+            </div>
+        </div>
+        <div class="live-keys-wrap" id="liveKeysWrap">
+            <div class="live-white-keys">
+                ${whiteNotes.map(n => `<div class="live-key-white" data-key-semi="${n.semi}">${n.label}</div>`).join('')}
+            </div>
+            ${blackNotes.map(n => `<div class="live-key-black" data-key-semi="${n.semi}" style="left:${n.leftPct}%">${n.label}</div>`).join('')}
+        </div>
+    `;
+    panel.classList.add('visible');
+
+    panel.querySelector('#keysCloseBtn').addEventListener('click', () => setPadMode(null));
+    panel.querySelector('#keysOctDown').addEventListener('click', () => {
+        state.keysOctaveShift = Math.max(-2, (state.keysOctaveShift || 0) - 1);
+        renderLiveKeysPanel();
+    });
+    panel.querySelector('#keysOctUp').addEventListener('click', () => {
+        state.keysOctaveShift = Math.min(2, (state.keysOctaveShift || 0) + 1);
+        renderLiveKeysPanel();
+    });
+
+    const triggerNoteKey = (keyEl) => {
+        if (!keyEl) return;
+        resumeAudio();
+        const semi = parseInt(keyEl.dataset.keySemi, 10);
+        if (isNaN(semi)) return;
+        const basePitch = (state.currentPitches && state.currentPitches[idx]) || 0;
+        const totalSemi = basePitch + (state.keysOctaveShift || 0) * 12 + semi;
+        keyEl.classList.add('pressed');
+        setTimeout(() => keyEl.classList.remove('pressed'), 130);
+        // Вызываем playPad с _fromPadSeq: true, чтобы играть отдельными нотами даже если в пэд записан паттерн
+        playPad(idx, undefined, { padPitch: totalSemi, _fromPadSeq: true });
+    };
+
+    const wrap = panel.querySelector('#liveKeysWrap');
+    wrap.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        for (let i = 0; i < e.changedTouches.length; i++) {
+            const t = e.changedTouches[i];
+            const hitEl = document.elementFromPoint(t.clientX, t.clientY);
+            const keyEl = hitEl && hitEl.closest('[data-key-semi]');
+            if (keyEl) triggerNoteKey(keyEl);
+        }
+    }, { passive: false });
+
+    wrap.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        const keyEl = e.target.closest('[data-key-semi]');
+        if (keyEl) triggerNoteKey(keyEl);
+    });
+}
+
 export function setPadMode(mode) {
     state.padMode = (state.padMode === mode) ? null : mode;
     const holdBtn = document.getElementById('modeHoldBtn');
     const bridgeBtn = document.getElementById('modeBridgeBtn');
     const padBtn = document.getElementById('modePadBtn');
+    const keysBtn = document.getElementById('modeKeysBtn');
     const pianoBtn = document.getElementById('modePianoBtn');
     const seqBtn = document.getElementById('modeSeqBtn');
     const fxBtn = document.getElementById('modeFxBtn');
@@ -844,11 +946,12 @@ export function setPadMode(mode) {
     if (holdBtn) holdBtn.classList.toggle('active-hold', state.padMode === 'hold');
     if (bridgeBtn) bridgeBtn.classList.toggle('active-bridge', state.padMode === 'bridge');
     if (padBtn) padBtn.classList.toggle('active-pad', state.padMode === 'pad');
+    if (keysBtn) keysBtn.classList.toggle('active-keys', state.padMode === 'keys');
     if (pianoBtn) pianoBtn.classList.toggle('active-piano', state.padMode === 'piano');
     if (seqBtn) seqBtn.classList.toggle('active-seq', state.padMode === 'seq');
     if (fxBtn) fxBtn.classList.toggle('active-fx', state.padMode === 'fx');
 
-    state.fxSelectedPad = (state.padMode === 'piano' || state.padMode === 'seq') ? (state.lastTouchedPad != null ? state.lastTouchedPad : 0) : null;
+    state.fxSelectedPad = (state.padMode === 'keys' || state.padMode === 'piano' || state.padMode === 'seq') ? (state.lastTouchedPad != null ? state.lastTouchedPad : 0) : null;
     state.fxActiveEffect = null;
     if (!state.padMode) {
         setStatus(state.isRecording ? 'recording' : (state.isPlaying ? 'playing' : 'ready'));
@@ -856,6 +959,7 @@ export function setPadMode(mode) {
 
     renderFxPanel();
     renderPadParamsPanel();
+    renderLiveKeysPanel();
     renderSequencerPanel();
     updateModeBadges();
 }
@@ -896,6 +1000,12 @@ export function handlePadModeTap(padIndex) {
             hasSyncedHoldRetrig(padIndex)
         ));
         return isHoldRunning;
+    }
+    if (state.padMode === 'keys') {
+        state.fxSelectedPad = padIndex;
+        renderLiveKeysPanel();
+        updateModeBadges();
+        return false; // при выборе пэда сразу слышим его опорную ноту
     }
     if (state.padMode === 'piano') {
         state.fxSelectedPad = padIndex;
@@ -943,6 +1053,7 @@ export function setupPadModesUI() {
     if (holdBtn) holdBtn.addEventListener('click', () => setPadMode('hold'));
     if (bridgeBtn) bridgeBtn.addEventListener('click', () => setPadMode('bridge'));
     if (padBtn) padBtn.addEventListener('click', () => setPadMode('pad'));
+    if (keysBtn) keysBtn.addEventListener('click', () => setPadMode('keys'));
     if (pianoBtn) pianoBtn.addEventListener('click', () => setPadMode('piano'));
     if (seqBtn) seqBtn.addEventListener('click', () => setPadMode('seq'));
     if (fxBtn) fxBtn.addEventListener('click', () => setPadMode('fx'));

@@ -1,11 +1,11 @@
 // ============ ПРЕСЕТЫ / БАНКИ ============
-import { state } from '../state.js?v=72';
-import { el } from '../dom.js?v=72';
-import { BANK_NAMES, DEFAULT_PITCHES } from '../config.js?v=72';
-import { loadLayoutFromDB } from '../db.js?v=72';
-import { updatePadsDisplay } from './pads.js?v=72';
-import { ensurePadModeArrays, updateModeBadges } from './modes.js?v=72';
-import { saveCurrentPreset } from './persist.js?v=72';
+import { state } from '../state.js?v=73';
+import { el } from '../dom.js?v=73';
+import { BANK_NAMES, DEFAULT_PITCHES } from '../config.js?v=73';
+import { loadLayoutFromDB } from '../db.js?v=73';
+import { updatePadsDisplay } from './pads.js?v=73';
+import { ensurePadModeArrays, updateModeBadges } from './modes.js?v=73';
+import { saveCurrentPreset } from './persist.js?v=73';
 export { saveCurrentPreset };
 
 export function updatePresetButtons() {

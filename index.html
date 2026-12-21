@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#ffffff">
     <title>Drum Machine</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <link rel="stylesheet" href="css/style.css?v=72">
+    <link rel="stylesheet" href="css/style.css?v=73">
 </head>
 <body>
     <div id="header-bg"></div>
@@ -78,10 +78,11 @@
             </div>
         </div>
 
-        <div class="mode-bar mode-bar-6" id="modeBar">
+        <div class="mode-bar mode-bar-7" id="modeBar">
             <button class="mode-btn" id="modeHoldBtn">HOLD</button>
             <button class="mode-btn" id="modeBridgeBtn">BRIDGE</button>
             <button class="mode-btn" id="modePadBtn">PAD</button>
+            <button class="mode-btn" id="modeKeysBtn" title="Live Keyboard">KEYS</button>
             <button class="mode-btn" id="modePianoBtn" title="Piano Roll">🎹</button>
             <button class="mode-btn" id="modeSeqBtn" title="Step Sequencer">SEQ</button>
             <button class="mode-btn" id="modeFxBtn">FX</button>
@@ -89,6 +90,7 @@
         <div class="fx-panel" id="fxPanel"></div>
         <div class="fx-panel" id="padParamsPanel"></div>
         <div class="fx-panel" id="seqPanel"></div>
+        <div class="fx-panel" id="keysPanel"></div>
 
         <div class="controls-row transport-4">
             <button class="btn btn-stop" id="stopBtn">■ STOP</button>
@@ -137,6 +139,6 @@
         </div>
     </div>
 
-    <script type="module" src="js/main.js?v=72"></script>
+    <script type="module" src="js/main.js?v=73"></script>
 </body>
 </html>
