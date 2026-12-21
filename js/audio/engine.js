@@ -1,13 +1,12 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=68';
-import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=68';
-import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=68';
-import { hasPadPattern, triggerPadSequence, stopPadSequence, stopAllPadSequences } from '../ui/sequencer.js?v=68';
+import { state } from '../state.js?v=69';
+import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=69';
+import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=69';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=68';
+} from './generators.js?v=69';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -96,12 +95,12 @@ export function playPad(padIndex, time, opts) {
             return 0;
         }
         // Если у пэда прописана внутренняя мелодия (🎹) или ритм (SEQ) — запускаем всю фразу!
-        if (!(opts && opts._fromPadSeq) && hasPadPattern(padIndex)) {
+        if (!(opts && opts._fromPadSeq) && (state._seqHooks && state._seqHooks.hasPadPattern(padIndex))) {
             if (isHoldTogglePad && !(opts && opts._fromHoldRetrig)) {
                 registerSyncedRetrig('hold-' + padIndex, padIndex, { isHold: true, isPadSeq: true });
                 updateModeBadges();
             }
-            return triggerPadSequence(padIndex, time, opts || {});
+            return state._seqHooks.triggerPadSequence(padIndex, time, opts || {});
         }
         const nowCtx = state.audioCtx.currentTime;
         const cutAt = stopAtTime > nowCtx ? stopAtTime : nowCtx;
@@ -194,7 +193,6 @@ export function playPad(padIndex, time, opts) {
     const isImmediate = !(typeof time === 'number' && time > 0);
     const when = isImmediate ? state.audioCtx.currentTime : time;
 
-    const isFromPadSeq = !!(opts && opts._fromPadSeq);
     if (isFromPadSeq) {
         if (!state.activePadSeqSources) state.activePadSeqSources = {};
         if (!state.activePadSeqSources[padIndex]) state.activePadSeqSources[padIndex] = [];
@@ -299,7 +297,7 @@ export function playPad(padIndex, time, opts) {
 export function stopAllSources() {
     document.querySelectorAll('.pad.pad-hold-playing').forEach(p => p.classList.remove('pad-hold-playing'));
     clearAllSyncedRetrigs();
-    stopAllPadSequences();
+    if (state._seqHooks) state._seqHooks.stopAllPadSequences();
 
     if (state.activeSources['preview']) {
         try { state.activeSources['preview'].stop(); } catch(e) {}
@@ -345,7 +343,7 @@ export function playMetronomeClick(accent, when) {
 
 export function stopHoldPad(padIndex) {
     unregisterSyncedRetrig('hold-' + padIndex);
-    stopPadSequence(padIndex);
+    if (state._seqHooks) state._seqHooks.stopPadSequence(padIndex);
     const padEl = document.querySelector('.pad[data-pad="' + padIndex + '"]');
     if (padEl) {
         padEl.classList.remove('active');
