@@ -1,12 +1,11 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=73';
-import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=73';
-import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=73';
+import { state } from '../state.js?v=74';
+import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=74';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=73';
+} from './generators.js?v=74';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -92,14 +91,14 @@ export function playPad(padIndex, time, opts) {
         // Если у пэда включён режим HOLD и он уже играет/долбит ретриг — повторный тап выключает его
         if (isHoldRunning && !(opts && opts._fromHoldRetrig) && !(opts && opts._fromPadSeq)) {
             stopHoldPad(padIndex);
-            updateModeBadges();
+            if (state._uiHooks && state._uiHooks.updateModeBadges) state._uiHooks.updateModeBadges();
             return 0;
         }
         // Если у пэда прописана внутренняя мелодия (🎹) или ритм (SEQ) — запускаем всю фразу!
         if (!(opts && opts._fromPadSeq) && (state._seqHooks && state._seqHooks.hasPadPattern(padIndex))) {
             if (isHoldTogglePad && !(opts && opts._fromHoldRetrig)) {
                 registerSyncedRetrig('hold-' + padIndex, padIndex, { isHold: true, isPadSeq: true });
-                updateModeBadges();
+                if (state._uiHooks && state._uiHooks.updateModeBadges) state._uiHooks.updateModeBadges();
             }
             return state._seqHooks.triggerPadSequence(padIndex, time, opts || {});
         }
@@ -119,7 +118,7 @@ export function playPad(padIndex, time, opts) {
                 if (b !== padIndex && state.bridgePads[b]) {
                     if (hasSyncedHoldRetrig(b)) {
                         stopHoldPad(b);
-                        updateModeBadges();
+                        if (state._uiHooks && state._uiHooks.updateModeBadges) state._uiHooks.updateModeBadges();
                     }
                     if (state.activeSources[b]) {
                         try {
@@ -189,7 +188,7 @@ export function playPad(padIndex, time, opts) {
     gainNode.gain.setValueAtTime(clampedGain, state.audioCtx.currentTime);
     source.connect(gainNode);
     const fxOverride = (opts && opts.fx) ? opts.fx : null;
-    const cleanupFx = connectPadWithFx(state.audioCtx, gainNode, state.masterGain, padIndex, fxOverride);
+    const cleanupFx = (state._uiHooks && state._uiHooks.connectPadWithFx ? state._uiHooks.connectPadWithFx(state.audioCtx, gainNode, state.masterGain, padIndex, fxOverride) : (gainNode.connect(state.masterGain), () => {}));
 
     const isImmediate = !(typeof time === 'number' && time > 0);
     const when = isImmediate ? state.audioCtx.currentTime : time;
@@ -290,7 +289,7 @@ export function playPad(padIndex, time, opts) {
         state.activeRecordEvents[padIndex] = recEv;
     }
     if (!isPb && isHoldMode) {
-        updateModeBadges();
+        if (state._uiHooks && state._uiHooks.updateModeBadges) state._uiHooks.updateModeBadges();
     }
     return buffer.duration / source.playbackRate.value;
 }

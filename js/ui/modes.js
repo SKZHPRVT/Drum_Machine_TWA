@@ -1,12 +1,12 @@
 // ============ РЕЖИМЫ ПЭДОВ: HOLD / BRIDGE (CHOKE) / FX ============
-import { state } from '../state.js?v=73';
-import { el } from '../dom.js?v=73';
-import { saveCurrentPreset } from './persist.js?v=73';
-import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=73';
-import { setStatus } from './transport.js?v=73';
-import { playPad, stopHoldPad, resumeAudio } from '../audio/engine.js?v=73';
-import { hasSyncedHoldRetrig } from '../audio/clock.js?v=73';
-import { renderSequencerPanel } from './sequencer.js?v=73';
+import { state } from '../state.js?v=74';
+import { el } from '../dom.js?v=74';
+import { saveCurrentPreset } from './persist.js?v=74';
+import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=74';
+import { setStatus } from './transport.js?v=74';
+import { playPad, stopHoldPad, resumeAudio } from '../audio/engine.js?v=74';
+import { hasSyncedHoldRetrig } from '../audio/clock.js?v=74';
+import { renderSequencerPanel } from './sequencer.js?v=74';
 
 export function defaultPadFx() {
     return {
@@ -1059,3 +1059,8 @@ export function setupPadModesUI() {
     if (fxBtn) fxBtn.addEventListener('click', () => setPadMode('fx'));
     updateModeBadges();
 }
+
+state._uiHooks = {
+    connectPadWithFx,
+    updateModeBadges
+};
