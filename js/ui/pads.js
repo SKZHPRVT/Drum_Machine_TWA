@@ -1,9 +1,9 @@
 // ============ РЕНДЕР ПЭДОВ ============
-import { state } from '../state.js?v=79';
-import { el } from '../dom.js?v=79';
-import { BUILTIN_NAMES, PITCH_MIN, PITCH_MAX, PAD_COUNT } from '../config.js?v=79';
-import { saveCurrentPreset } from './persist.js?v=79';
-import { updateModeBadges } from './modes.js?v=79';
+import { state } from '../state.js?v=80';
+import { el } from '../dom.js?v=80';
+import { BUILTIN_NAMES, PITCH_MIN, PITCH_MAX, PAD_COUNT } from '../config.js?v=80';
+import { saveCurrentPreset } from './persist.js?v=80';
+import { updateModeBadges } from './modes.js?v=80';
 
 const RETRIG_KEY = 'drummachine_retrig_pads';
 const REVERSE_KEY = 'drummachine_reverse_pads';
@@ -217,6 +217,10 @@ export function setRetrig(padIndex, mode) {
     if (pad) updateSinglePad(pad);
     updatePadRetrigUI();
     saveCurrentPreset();
+    // Если пэд прямо сейчас играет фразу — перезапускаем её с новой скоростью (или сбрасываем при Off)
+    if (state._seqHooks && state._seqHooks.hasPadPattern(padIndex) && state.activePadSeqSources && state.activePadSeqSources[padIndex] && state.activePadSeqSources[padIndex].length > 0) {
+        state._seqHooks.triggerPadSequence(padIndex);
+    }
 }
 
 export function loadRetrigFromStorage() {

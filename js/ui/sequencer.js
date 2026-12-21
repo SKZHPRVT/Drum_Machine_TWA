@@ -1,8 +1,8 @@
 // ============ ВНУТРЕННИЙ PIANO ROLL (🎹) И STEP SEQUENCER (SEQ) ДЛЯ КАЖДОГО ПЭДА ============
-import { state } from '../state.js?v=79';
-import { playPad, initAudio } from '../audio/engine.js?v=79';
-import { getPadLabel } from './pads.js?v=79';
-import { saveCurrentPreset } from './persist.js?v=79';
+import { state } from '../state.js?v=80';
+import { playPad, initAudio } from '../audio/engine.js?v=80';
+import { getPadLabel } from './pads.js?v=80';
+import { saveCurrentPreset } from './persist.js?v=80';
 
 const SEQ_STORAGE_KEY = 'drummachine_seq_v2';
 
@@ -157,13 +157,13 @@ export function getPadPatternDurationSec(padIndex) {
     // Базовый шаг сетки = 1/16 (beatSec / 4). При выборе RETRIG на пэде шаг ускоряется или замедляется:
     const retrig = (state.retrigPads && state.retrigPads[padIndex]) || 'off';
     const stepMultMap = {
-        '1/1': 16,   // в 16 раз медленнее (1 шаг = 1 такт)
-        '1/2': 8,    // в 8 раз медленнее (1 шаг = полтакта)
-        '1/4': 4,    // в 4 раза медленнее (1 шаг = 1 доля)
-        '1/8': 2,    // в 2 раза медленнее (1 шаг = 1/8)
-        '1/16': 1,   // стандартная скорость (1 шаг = 1/16)
-        '1/32': 0.5, // в 2 раза быстрее (1 шаг = 1/32)
-        'off': 1
+        '1/1': 4,      // в 4 раза медленнее
+        '1/2': 2,      // в 2 раза медленнее
+        '1/4': 1.5,    // в 1.5 раза медленнее
+        'off': 1,      // нормальная скорость (1 шаг = 1/16)
+        '1/8': 0.75,   // быстрее (триольный темп)
+        '1/16': 0.5,   // в 2 раза быстрее
+        '1/32': 0.25   // в 4 раза быстрее
     };
     const mult = stepMultMap[retrig] || 1;
     const stepDur = (beatSec / 4) * mult;
