@@ -1,6 +1,6 @@
 // ============ ПЕРСИСТЕНТНОСТЬ ПРЕСЕТОВ ============
-import { state } from '../state.js?v=71';
-import { saveLayoutToDB } from '../db.js?v=71';
+import { state } from '../state.js?v=72';
+import { saveLayoutToDB } from '../db.js?v=72';
 
 const GLOBAL_PITCH_KEY = 'drummachine_global_pitch';
 
@@ -14,6 +14,7 @@ export async function saveCurrentPreset() {
         hold: [...(state.holdPads || Array(16).fill(false))],
         bridge: [...(state.bridgePads || Array(16).fill(false))],
         fx: JSON.parse(JSON.stringify(state.fxPads || [])),
+        seq: state._seqHooks ? state._seqHooks.getBankSeqSnapshot() : null,
         bpm: state.bpm
     };
     try { localStorage.setItem('drummachine_presets', JSON.stringify(state.presets)); } catch(e) {}

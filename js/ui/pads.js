@@ -1,9 +1,9 @@
 // ============ РЕНДЕР ПЭДОВ ============
-import { state } from '../state.js?v=71';
-import { el } from '../dom.js?v=71';
-import { BUILTIN_NAMES, PITCH_MIN, PITCH_MAX, PAD_COUNT } from '../config.js?v=71';
-import { saveCurrentPreset } from './persist.js?v=71';
-import { updateModeBadges } from './modes.js?v=71';
+import { state } from '../state.js?v=72';
+import { el } from '../dom.js?v=72';
+import { BUILTIN_NAMES, PITCH_MIN, PITCH_MAX, PAD_COUNT } from '../config.js?v=72';
+import { saveCurrentPreset } from './persist.js?v=72';
+import { updateModeBadges } from './modes.js?v=72';
 
 const RETRIG_KEY = 'drummachine_retrig_pads';
 const REVERSE_KEY = 'drummachine_reverse_pads';
@@ -143,6 +143,23 @@ export function swapPads(posA, posB) {
         const tempFx = state.fxPads[posA];
         state.fxPads[posA] = state.fxPads[posB];
         state.fxPads[posB] = tempFx;
+    }
+    if (state.seqData) {
+        if (Array.isArray(state.seqData.stepsPerPad)) {
+            const tmpS = state.seqData.stepsPerPad[posA];
+            state.seqData.stepsPerPad[posA] = state.seqData.stepsPerPad[posB];
+            state.seqData.stepsPerPad[posB] = tmpS;
+        }
+        if (Array.isArray(state.seqData.grid)) {
+            const tmpG = state.seqData.grid[posA];
+            state.seqData.grid[posA] = state.seqData.grid[posB];
+            state.seqData.grid[posB] = tmpG;
+        }
+        if (Array.isArray(state.seqData.piano)) {
+            const tmpP = state.seqData.piano[posA];
+            state.seqData.piano[posA] = state.seqData.piano[posB];
+            state.seqData.piano[posB] = tmpP;
+        }
     }
 
     updatePadsDisplay();

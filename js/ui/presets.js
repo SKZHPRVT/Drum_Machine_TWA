@@ -1,11 +1,11 @@
 // ============ ПРЕСЕТЫ / БАНКИ ============
-import { state } from '../state.js?v=71';
-import { el } from '../dom.js?v=71';
-import { BANK_NAMES, DEFAULT_PITCHES } from '../config.js?v=71';
-import { loadLayoutFromDB } from '../db.js?v=71';
-import { updatePadsDisplay } from './pads.js?v=71';
-import { ensurePadModeArrays, updateModeBadges } from './modes.js?v=71';
-import { saveCurrentPreset } from './persist.js?v=71';
+import { state } from '../state.js?v=72';
+import { el } from '../dom.js?v=72';
+import { BANK_NAMES, DEFAULT_PITCHES } from '../config.js?v=72';
+import { loadLayoutFromDB } from '../db.js?v=72';
+import { updatePadsDisplay } from './pads.js?v=72';
+import { ensurePadModeArrays, updateModeBadges } from './modes.js?v=72';
+import { saveCurrentPreset } from './persist.js?v=72';
 export { saveCurrentPreset };
 
 export function updatePresetButtons() {
@@ -27,6 +27,7 @@ export async function loadPreset(index) {
         state.holdPads = [...(state.presets[index].hold || Array(16).fill(false))];
         state.bridgePads = [...(state.presets[index].bridge || Array(16).fill(false))];
         state.fxPads = JSON.parse(JSON.stringify(state.presets[index].fx || []));
+        if (state._seqHooks && state.presets[index].seq) state._seqHooks.applyBankSeqSnapshot(state.presets[index].seq);
         ensurePadModeArrays();
         updateModeBadges();
         const bpmVal = (state.presets[index].bpm != null) ? state.presets[index].bpm : (state.presets[0].bpm != null ? state.presets[0].bpm : state.bpm);
@@ -49,6 +50,7 @@ export async function loadPreset(index) {
             hold: [...(state.holdPads || Array(16).fill(false))],
             bridge: [...(state.bridgePads || Array(16).fill(false))],
             fx: JSON.parse(JSON.stringify(state.fxPads || [])),
+            seq: state._seqHooks ? state._seqHooks.getBankSeqSnapshot() : null,
             bpm: state.bpm
         };
         state.currentPreset = index;
@@ -86,6 +88,7 @@ export async function loadPreset(index) {
             state.holdPads = [...(state.presets[index].hold || Array(16).fill(false))];
             state.bridgePads = [...(state.presets[index].bridge || Array(16).fill(false))];
             state.fxPads = JSON.parse(JSON.stringify(state.presets[index].fx || []));
+            if (state._seqHooks && state.presets[index].seq) state._seqHooks.applyBankSeqSnapshot(state.presets[index].seq);
             ensurePadModeArrays();
         const bpmVal = (state.presets[index].bpm != null) ? state.presets[index].bpm : (state.presets[0].bpm != null ? state.presets[0].bpm : state.bpm);
         state.bpm = bpmVal;
