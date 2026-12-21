@@ -1,7 +1,7 @@
 // ============ ВНУТРЕННИЙ PIANO ROLL (🎹) И STEP SEQUENCER (SEQ) ДЛЯ КАЖДОГО ПЭДА ============
-import { state } from '../state.js?v=70';
-import { playPad, initAudio } from '../audio/engine.js?v=70';
-import { getPadLabel } from './pads.js?v=70';
+import { state } from '../state.js?v=71';
+import { playPad, initAudio } from '../audio/engine.js?v=71';
+import { getPadLabel } from './pads.js?v=71';
 
 const SEQ_STORAGE_KEY = 'drummachine_seq_v2';
 
@@ -93,6 +93,29 @@ export function getPadPatternEvents(padIndex) {
         }
     }
     return list;
+}
+
+export function getPadSeqBadgeLabel(padIndex) {
+    ensureSequencerState();
+    const steps = getPadStepsCount(padIndex);
+    const pMap = state.seqData.piano[padIndex] || {};
+    const gridRow = state.seqData.grid[padIndex] || [];
+    let hasPiano = false;
+    let hasGrid = false;
+
+    for (let s = 0; s < steps; s++) {
+        if (gridRow[s]) hasGrid = true;
+        for (let semi = -12; semi <= 12; semi++) {
+            if (pMap[s + '_' + semi]) {
+                hasPiano = true;
+                break;
+            }
+        }
+    }
+    if (hasPiano && hasGrid) return '🎹·SEQ';
+    if (hasPiano) return '🎹';
+    if (hasGrid) return 'SEQ';
+    return '';
 }
 
 export function hasPadPattern(padIndex) {
@@ -263,6 +286,7 @@ export function renderSequencerPanel() {
         state.seqData.stepsPerPad[targetPad] = (stepsCount === 16) ? 32 : 16;
         saveSequencerToStorage();
         renderSequencerPanel();
+        if (window.__updateModeBadgesFn) window.__updateModeBadgesFn();
     });
     panel.querySelector('#seqPreviewBtn').addEventListener('click', () => {
         if (!state.audioCtx) initAudio();
@@ -292,6 +316,7 @@ export function renderSequencerPanel() {
                 cell.classList.toggle('on', next);
                 if (next) playPad(targetPad, undefined, { _fromPadSeq: true });
                 saveSequencerToStorage();
+                if (window.__updateModeBadgesFn) window.__updateModeBadgesFn();
             });
         });
     } else {
@@ -320,12 +345,14 @@ export function renderSequencerPanel() {
                 }
                 cell.classList.toggle('on', next);
                 saveSequencerToStorage();
+                if (window.__updateModeBadgesFn) window.__updateModeBadgesFn();
             });
         });
     }
 }
 
 state._seqHooks = {
+    getPadSeqBadgeLabel,
     hasPadPattern,
     triggerPadSequence,
     stopPadSequence,

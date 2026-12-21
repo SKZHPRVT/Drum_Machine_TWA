@@ -1,12 +1,12 @@
 // ============ РЕЖИМЫ ПЭДОВ: HOLD / BRIDGE (CHOKE) / FX ============
-import { state } from '../state.js?v=70';
-import { el } from '../dom.js?v=70';
-import { saveCurrentPreset } from './persist.js?v=70';
-import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=70';
-import { setStatus } from './transport.js?v=70';
-import { stopHoldPad } from '../audio/engine.js?v=70';
-import { hasSyncedHoldRetrig } from '../audio/clock.js?v=70';
-import { renderSequencerPanel } from './sequencer.js?v=70';
+import { state } from '../state.js?v=71';
+import { el } from '../dom.js?v=71';
+import { saveCurrentPreset } from './persist.js?v=71';
+import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=71';
+import { setStatus } from './transport.js?v=71';
+import { stopHoldPad } from '../audio/engine.js?v=71';
+import { hasSyncedHoldRetrig } from '../audio/clock.js?v=71';
+import { renderSequencerPanel } from './sequencer.js?v=71';
 
 export function defaultPadFx() {
     return {
@@ -347,8 +347,21 @@ export function updateModeBadges() {
         padEl.classList.toggle('pad-bridge-on', !!state.bridgePads[idx]);
         padEl.classList.toggle('pad-fx-on', hasActiveFx(state.fxPads[idx]));
         padEl.classList.toggle('fx-selected-pad', (state.padMode === 'fx' || state.padMode === 'pad' || state.padMode === 'piano' || state.padMode === 'seq') && state.fxSelectedPad === idx);
+
+        let seqBadge = padEl.querySelector('.pad-seq-badge');
+        if (!seqBadge) {
+            seqBadge = document.createElement('span');
+            seqBadge.className = 'pad-seq-badge';
+            padEl.appendChild(seqBadge);
+        }
+        const seqLbl = (state._seqHooks && state._seqHooks.getPadSeqBadgeLabel)
+            ? state._seqHooks.getPadSeqBadgeLabel(idx)
+            : '';
+        seqBadge.textContent = seqLbl;
+        seqBadge.classList.toggle('has-seq', !!seqLbl);
     });
 }
+window.__updateModeBadgesFn = updateModeBadges;
 
 function bindFxBarControl(barEl, onChangePercent) {
     if (!barEl) return;

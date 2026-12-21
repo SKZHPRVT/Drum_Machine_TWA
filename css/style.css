@@ -1454,3 +1454,22 @@ html, body {
 }
 
 .seq-cell.beat-downbeat { border-color: var(--accent); }
+
+.pad .pad-seq-badge {
+    position: absolute;
+    top: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    font-weight: 800;
+    padding: 2px 5px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--accent-text);
+    line-height: 1;
+    pointer-events: none;
+    opacity: 0;
+}
+.pad .pad-seq-badge.has-seq {
+    opacity: 1;
+}
