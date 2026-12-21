@@ -1,12 +1,13 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=65';
-import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=65';
-import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=65';
+import { state } from '../state.js?v=66';
+import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=66';
+import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=66';
+import { hasPadPattern, triggerPadSequence, stopPadSequence, stopAllPadSequences } from '../ui/sequencer.js?v=66';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=65';
+} from './generators.js?v=66';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -88,10 +89,18 @@ export function playPad(padIndex, time, opts) {
             hasSyncedHoldRetrig(padIndex)
         );
         // Если у пэда включён режим HOLD и он уже играет/долбит ретриг — повторный тап выключает его
-        if (isHoldRunning && !(opts && opts._fromHoldRetrig)) {
+        if (isHoldRunning && !(opts && opts._fromHoldRetrig) && !(opts && opts._fromPadSeq)) {
             stopHoldPad(padIndex);
             updateModeBadges();
             return 0;
+        }
+        // Если у пэда прописана внутренняя мелодия (🎹) или ритм (SEQ) — запускаем всю фразу!
+        if (!(opts && opts._fromPadSeq) && hasPadPattern(padIndex)) {
+            if (isHoldTogglePad && !(opts && opts._fromHoldRetrig)) {
+                registerSyncedRetrig('hold-' + padIndex, padIndex, { isHold: true, isPadSeq: true });
+                updateModeBadges();
+            }
+            return triggerPadSequence(padIndex, time, opts || {});
         }
         const nowCtx = state.audioCtx.currentTime;
         const cutAt = stopAtTime > nowCtx ? stopAtTime : nowCtx;
@@ -279,6 +288,7 @@ export function playPad(padIndex, time, opts) {
 export function stopAllSources() {
     document.querySelectorAll('.pad.pad-hold-playing').forEach(p => p.classList.remove('pad-hold-playing'));
     clearAllSyncedRetrigs();
+    stopAllPadSequences();
 
     if (state.activeSources['preview']) {
         try { state.activeSources['preview'].stop(); } catch(e) {}
@@ -324,6 +334,7 @@ export function playMetronomeClick(accent, when) {
 
 export function stopHoldPad(padIndex) {
     unregisterSyncedRetrig('hold-' + padIndex);
+    stopPadSequence(padIndex);
     const padEl = document.querySelector('.pad[data-pad="' + padIndex + '"]');
     if (padEl) {
         padEl.classList.remove('active');

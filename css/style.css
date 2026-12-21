@@ -1439,3 +1439,16 @@ html, body {
     outline: 1.5px solid #2ecc71;
     outline-offset: -1px;
 }
+
+.seq-cell.seq-cell-tall {
+    height: 30px;
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--btn-text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.seq-cell.seq-cell-tall.on {
+    color: var(--accent-text);
+}

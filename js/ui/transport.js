@@ -1,11 +1,10 @@
-import { scheduleSequencerBar, hasSequencerNotes } from './sequencer.js?v=65';
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=65';
-import { el } from '../dom.js?v=65';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=65';
-import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=65';
-import { registerStopPlayback } from './presets.js?v=65';
-import { saveCurrentPreset } from './persist.js?v=65';
+import { state } from '../state.js?v=66';
+import { el } from '../dom.js?v=66';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=66';
+import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=66';
+import { registerStopPlayback } from './presets.js?v=66';
+import { saveCurrentPreset } from './persist.js?v=66';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
@@ -204,7 +203,7 @@ export function renderClipsSandbox() {
 
     const activeCount = getActiveClips().length;
     if (!state.isPlaying) {
-        el.playBtn.disabled = (activeCount === 0 && !hasSequencerNotes());
+        el.playBtn.disabled = activeCount === 0;
     }
 
     box.querySelectorAll('.clip-chip').forEach(chipEl => {
@@ -281,13 +280,11 @@ function finalizeCurrentRecordingClip() {
 function scheduleLoopTick(iterIndex, baseStepSec) {
     if (!state.isPlaying) return;
     const activeClips = getActiveClips();
-    const hasSeq = hasSequencerNotes();
-    if (activeClips.length === 0 && !hasSeq) return;
+    if (activeClips.length === 0) return;
 
     // Планируем по 1 такту (4 доли) за итерацию: сначала SEQ / Piano Roll, затем активные клипы песочницы
     const barDuration = baseStepSec;
     const barStartTime = state.playbackStartTime + iterIndex * barDuration;
-    scheduleSequencerBar(iterIndex, barStartTime, barDuration);
 
     activeClips.forEach(clip => {
         const playBars = Math.max(1, clip.bars || 1);
@@ -352,7 +349,7 @@ export function stopPlayback(keepRecording = false) {
 
     state.isPlaying = false;
     state.loopScheduledIter = -1;
-    el.playBtn.disabled = (getActiveClips().length === 0 && !hasSequencerNotes());
+    el.playBtn.disabled = getActiveClips().length === 0;
     el.playBtn.classList.remove('looping');
     el.playBtn.textContent = '▶ PLAY';
     el.stopBtn.disabled = false;
@@ -394,8 +391,7 @@ export function startPlayback() {
     }
 
     const barSec = (60 / state.bpm) * 4;
-    const seqBars = hasSeq ? ((state.seqData && state.seqData.stepsCount === 32) ? 2 : 1) : 1;
-    const maxBars = Math.max(1, seqBars, ...activeClips.map(c => c.bars || 1));
+    const maxBars = Math.max(1, ...activeClips.map(c => c.bars || 1));
     state.loopBars = maxBars;
     state.loopDuration = maxBars * barSec;
     state.loopScheduledIter = -1;

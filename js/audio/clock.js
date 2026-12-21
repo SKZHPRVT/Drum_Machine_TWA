@@ -1,6 +1,7 @@
 // ============ ЕДИНЫЙ МАСТЕР-КЛОК (БЕЗ ДРЕЙФА И СЪЕЗЖАНИЯ РИТМА) ============
-import { state } from '../state.js?v=65';
-import { playPad } from './engine.js?v=65';
+import { state } from '../state.js?v=66';
+import { playPad } from './engine.js?v=66';
+import { hasPadPattern, getPadPatternDurationSec } from '../ui/sequencer.js?v=66';
 
 const LOOKAHEAD_MS = 12;
 const SCHEDULE_AHEAD_SEC = 0.035;
@@ -63,6 +64,9 @@ function getQuantizedSampleCycleSec(padIndex) {
 }
 
 function getStepSec(padIndex, allowSampleCycle = false) {
+    if (allowSampleCycle && hasPadPattern(padIndex)) {
+        return getPadPatternDurationSec(padIndex);
+    }
     const mode = (state.retrigPads && state.retrigPads[padIndex]) || 'off';
     const mult = MULT_MAP[mode] || 0;
     if (mult > 0) {

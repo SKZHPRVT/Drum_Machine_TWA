@@ -1,12 +1,12 @@
 // ============ РЕЖИМЫ ПЭДОВ: HOLD / BRIDGE (CHOKE) / FX ============
-import { state } from '../state.js?v=65';
-import { el } from '../dom.js?v=65';
-import { saveCurrentPreset } from './persist.js?v=65';
-import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=65';
-import { setStatus } from './transport.js?v=65';
-import { stopHoldPad } from '../audio/engine.js?v=65';
-import { hasSyncedHoldRetrig } from '../audio/clock.js?v=65';
-import { renderSequencerPanel } from './sequencer.js?v=65';
+import { state } from '../state.js?v=66';
+import { el } from '../dom.js?v=66';
+import { saveCurrentPreset } from './persist.js?v=66';
+import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=66';
+import { setStatus } from './transport.js?v=66';
+import { stopHoldPad } from '../audio/engine.js?v=66';
+import { hasSyncedHoldRetrig } from '../audio/clock.js?v=66';
+import { renderSequencerPanel } from './sequencer.js?v=66';
 
 export function defaultPadFx() {
     return {
@@ -346,7 +346,7 @@ export function updateModeBadges() {
         padEl.classList.toggle('pad-hold-playing', !isHoldConfigMode && isHoldPlaying);
         padEl.classList.toggle('pad-bridge-on', !!state.bridgePads[idx]);
         padEl.classList.toggle('pad-fx-on', hasActiveFx(state.fxPads[idx]));
-        padEl.classList.toggle('fx-selected-pad', (state.padMode === 'fx' || state.padMode === 'pad' || state.padMode === 'piano') && state.fxSelectedPad === idx);
+        padEl.classList.toggle('fx-selected-pad', (state.padMode === 'fx' || state.padMode === 'pad' || state.padMode === 'piano' || state.padMode === 'seq') && state.fxSelectedPad === idx);
     });
 }
 
@@ -835,7 +835,7 @@ export function setPadMode(mode) {
     if (seqBtn) seqBtn.classList.toggle('active-seq', state.padMode === 'seq');
     if (fxBtn) fxBtn.classList.toggle('active-fx', state.padMode === 'fx');
 
-    state.fxSelectedPad = (state.padMode === 'piano') ? 0 : null;
+    state.fxSelectedPad = (state.padMode === 'piano' || state.padMode === 'seq') ? 0 : null;
     state.fxActiveEffect = null;
     if (!state.padMode) {
         setStatus(state.isRecording ? 'recording' : (state.isPlaying ? 'playing' : 'ready'));
@@ -895,8 +895,10 @@ export function handlePadModeTap(padIndex) {
         return isHoldRunning;
     }
     if (state.padMode === 'seq') {
-        // В режиме SEQ тап по пэду проигрывает его вживую поверх сетки
-        return false;
+        state.fxSelectedPad = padIndex;
+        renderSequencerPanel();
+        updateModeBadges();
+        return true;
     }
     if (state.padMode === 'fx') {
         if (state.fxSelectedPad !== padIndex) {
