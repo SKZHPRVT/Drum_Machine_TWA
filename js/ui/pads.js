@@ -1,9 +1,9 @@
 // ============ РЕНДЕР ПЭДОВ ============
-import { state } from '../state.js?v=53';
-import { el } from '../dom.js?v=53';
-import { BUILTIN_NAMES, PITCH_MIN, PITCH_MAX, PAD_COUNT } from '../config.js?v=53';
-import { saveCurrentPreset } from './persist.js?v=53';
-import { updateModeBadges } from './modes.js?v=53';
+import { state } from '../state.js?v=54';
+import { el } from '../dom.js?v=54';
+import { BUILTIN_NAMES, PITCH_MIN, PITCH_MAX, PAD_COUNT } from '../config.js?v=54';
+import { saveCurrentPreset } from './persist.js?v=54';
+import { updateModeBadges } from './modes.js?v=54';
 
 const RETRIG_KEY = 'drummachine_retrig_pads';
 const REVERSE_KEY = 'drummachine_reverse_pads';
@@ -128,6 +128,22 @@ export function swapPads(posA, posB) {
     const tempRetrig = state.retrigPads[posA];
     state.retrigPads[posA] = state.retrigPads[posB];
     state.retrigPads[posB] = tempRetrig;
+
+    if (Array.isArray(state.holdPads)) {
+        const tempHold = state.holdPads[posA];
+        state.holdPads[posA] = state.holdPads[posB];
+        state.holdPads[posB] = tempHold;
+    }
+    if (Array.isArray(state.bridgePads)) {
+        const tempBridge = state.bridgePads[posA];
+        state.bridgePads[posA] = state.bridgePads[posB];
+        state.bridgePads[posB] = tempBridge;
+    }
+    if (Array.isArray(state.fxPads)) {
+        const tempFx = state.fxPads[posA];
+        state.fxPads[posA] = state.fxPads[posB];
+        state.fxPads[posB] = tempFx;
+    }
 
     updatePadsDisplay();
     saveCurrentPreset();
