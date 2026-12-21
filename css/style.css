@@ -1009,19 +1009,17 @@ html, body {
 .pad.pad-fx-on::before {
     content: "FX";
     position: absolute;
-    top: 4px;
-    right: 5px;
+    bottom: 4px;
+    left: 50%;
+    transform: translateX(-50%);
     font-size: 8px;
     font-weight: 800;
-    padding: 1px 3px;
-    border-radius: 3px;
+    padding: 2px 5px;
+    border-radius: 999px;
     background: var(--accent);
     color: var(--accent-text);
-    line-height: 1.1;
+    line-height: 1;
     pointer-events: none;
-}
-.pad.pad-bridge-on.pad-fx-on::before {
-    right: 25px;
 }
 .pad.fx-selected-pad {
     outline: 2px solid var(--accent);
