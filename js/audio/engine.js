@@ -1,12 +1,12 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=44';
-import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=44';
-import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=44';
+import { state } from '../state.js?v=45';
+import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=45';
+import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=45';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=44';
+} from './generators.js?v=45';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -93,15 +93,33 @@ export function playPad(padIndex, time, opts) {
             updateModeBadges();
             return 0;
         }
+        const nowCtx = state.audioCtx.currentTime;
+        const cutAt = stopAtTime > nowCtx ? stopAtTime : nowCtx;
         if (state.activeSources[padIndex]) {
-            try { state.activeSources[padIndex].stop(stopAtTime); } catch(e) {}
+            try {
+                if (state.activePadGains && state.activePadGains[padIndex]) {
+                    state.activePadGains[padIndex].gain.setValueAtTime(0.0001, cutAt);
+                }
+                state.activeSources[padIndex].stop(cutAt);
+            } catch(e) { try { state.activeSources[padIndex].stop(); } catch(e2) {} }
             state.activeSources[padIndex] = null;
         }
         if (isBridgePad) {
             for (let b = 0; b < 16; b++) {
-                if (b !== padIndex && state.bridgePads[b] && state.activeSources[b]) {
-                    try { state.activeSources[b].stop(stopAtTime); } catch(e) {}
-                    state.activeSources[b] = null;
+                if (b !== padIndex && state.bridgePads[b]) {
+                    if (hasSyncedHoldRetrig(b)) {
+                        stopHoldPad(b);
+                        updateModeBadges();
+                    }
+                    if (state.activeSources[b]) {
+                        try {
+                            if (state.activePadGains && state.activePadGains[b]) {
+                                state.activePadGains[b].gain.setValueAtTime(0.0001, cutAt);
+                            }
+                            state.activeSources[b].stop(cutAt);
+                        } catch(e) { try { state.activeSources[b].stop(); } catch(e2) {} }
+                        state.activeSources[b] = null;
+                    }
                 }
             }
         }
@@ -168,18 +186,32 @@ export function playPad(padIndex, time, opts) {
 
     if (isPb) {
         if (!state.playbackPadSources) state.playbackPadSources = {};
+        if (!state.playbackPadGains) state.playbackPadGains = {};
+        const safeWhen = Math.max(state.audioCtx.currentTime, when);
         if (state.playbackPadSources[padIndex]) {
-            try { state.playbackPadSources[padIndex].stop(when); } catch(e) {}
+            try {
+                if (state.playbackPadGains[padIndex]) {
+                    state.playbackPadGains[padIndex].gain.setValueAtTime(0.0001, safeWhen);
+                }
+                state.playbackPadSources[padIndex].stop(safeWhen);
+            } catch(e) {}
         }
         if (isBridgePad) {
             for (let b = 0; b < 16; b++) {
                 if (b !== padIndex && state.bridgePads[b] && state.playbackPadSources[b]) {
-                    try { state.playbackPadSources[b].stop(when); } catch(e) {}
+                    try {
+                        if (state.playbackPadGains[b]) {
+                            state.playbackPadGains[b].gain.setValueAtTime(0.0001, safeWhen);
+                        }
+                        state.playbackPadSources[b].stop(safeWhen);
+                    } catch(e) {}
                     state.playbackPadSources[b] = null;
+                    state.playbackPadGains[b] = null;
                 }
             }
         }
         state.playbackPadSources[padIndex] = source;
+        state.playbackPadGains[padIndex] = gainNode;
         if (!state.playbackSources) state.playbackSources = [];
         state.playbackSources.push(source);
         if (opts && typeof opts.holdDuration === 'number' && opts.holdDuration > 0) {
