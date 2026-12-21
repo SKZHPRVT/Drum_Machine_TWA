@@ -1,13 +1,13 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=66';
-import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=66';
-import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=66';
-import { hasPadPattern, triggerPadSequence, stopPadSequence, stopAllPadSequences } from '../ui/sequencer.js?v=66';
+import { state } from '../state.js?v=67';
+import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=67';
+import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=67';
+import { hasPadPattern, triggerPadSequence, stopPadSequence, stopAllPadSequences } from '../ui/sequencer.js?v=67';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=66';
+} from './generators.js?v=67';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -70,6 +70,7 @@ function reverseBuffer(buffer) {
  * @param {{padPitch?: number, globalPitch?: number, isPlayback?: boolean, gain?: number, reverse?: boolean}} [opts]
  */
 export function playPad(padIndex, time, opts) {
+    if (!(opts && opts.isPlayback) && !(opts && opts._fromHoldRetrig)) state.lastTouchedPad = padIndex;
     if (!state.audioCtx) initAudio();
     if (state.audioCtx.state === 'suspended') {
         state.audioCtx.resume();
@@ -83,7 +84,7 @@ export function playPad(padIndex, time, opts) {
     const isHoldTogglePad = !!(state.holdPads && state.holdPads[padIndex]);
     const stopAtTime = (typeof time === 'number' && time > 0) ? time : 0;
 
-    if (!isPb) {
+    if (!isPb && !isScheduledSeqHit) {
         const isHoldRunning = isHoldTogglePad && (
             state.activeSources[padIndex] ||
             hasSyncedHoldRetrig(padIndex)
@@ -193,7 +194,8 @@ export function playPad(padIndex, time, opts) {
     const isImmediate = !(typeof time === 'number' && time > 0);
     const when = isImmediate ? state.audioCtx.currentTime : time;
 
-    if (isPb) {
+    const isScheduledSeqHit = !!(opts && opts._fromPadSeq && typeof time === 'number' && time > 0);
+    if (isPb || isScheduledSeqHit) {
         if (!state.playbackPadSources) state.playbackPadSources = {};
         if (!state.playbackPadGains) state.playbackPadGains = {};
         const safeWhen = Math.max(state.audioCtx.currentTime, when);

@@ -1452,3 +1452,5 @@ html, body {
 .seq-cell.seq-cell-tall.on {
     color: var(--accent-text);
 }
+
+.seq-cell.beat-downbeat { border-color: var(--accent); }

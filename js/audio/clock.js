@@ -1,7 +1,7 @@
 // ============ ЕДИНЫЙ МАСТЕР-КЛОК (БЕЗ ДРЕЙФА И СЪЕЗЖАНИЯ РИТМА) ============
-import { state } from '../state.js?v=66';
-import { playPad } from './engine.js?v=66';
-import { hasPadPattern, getPadPatternDurationSec } from '../ui/sequencer.js?v=66';
+import { state } from '../state.js?v=67';
+import { playPad } from './engine.js?v=67';
+import { hasPadPattern, getPadPatternDurationSec } from '../ui/sequencer.js?v=67';
 
 const LOOKAHEAD_MS = 12;
 const SCHEDULE_AHEAD_SEC = 0.035;

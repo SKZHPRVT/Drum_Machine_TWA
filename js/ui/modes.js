@@ -1,12 +1,12 @@
 // ============ РЕЖИМЫ ПЭДОВ: HOLD / BRIDGE (CHOKE) / FX ============
-import { state } from '../state.js?v=66';
-import { el } from '../dom.js?v=66';
-import { saveCurrentPreset } from './persist.js?v=66';
-import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=66';
-import { setStatus } from './transport.js?v=66';
-import { stopHoldPad } from '../audio/engine.js?v=66';
-import { hasSyncedHoldRetrig } from '../audio/clock.js?v=66';
-import { renderSequencerPanel } from './sequencer.js?v=66';
+import { state } from '../state.js?v=67';
+import { el } from '../dom.js?v=67';
+import { saveCurrentPreset } from './persist.js?v=67';
+import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=67';
+import { setStatus } from './transport.js?v=67';
+import { stopHoldPad } from '../audio/engine.js?v=67';
+import { hasSyncedHoldRetrig } from '../audio/clock.js?v=67';
+import { renderSequencerPanel } from './sequencer.js?v=67';
 
 export function defaultPadFx() {
     return {
@@ -835,7 +835,7 @@ export function setPadMode(mode) {
     if (seqBtn) seqBtn.classList.toggle('active-seq', state.padMode === 'seq');
     if (fxBtn) fxBtn.classList.toggle('active-fx', state.padMode === 'fx');
 
-    state.fxSelectedPad = (state.padMode === 'piano' || state.padMode === 'seq') ? 0 : null;
+    state.fxSelectedPad = (state.padMode === 'piano' || state.padMode === 'seq') ? (state.lastTouchedPad != null ? state.lastTouchedPad : 0) : null;
     state.fxActiveEffect = null;
     if (!state.padMode) {
         setStatus(state.isRecording ? 'recording' : (state.isPlaying ? 'playing' : 'ready'));

@@ -1,7 +1,7 @@
 // ============ ВНУТРЕННИЙ PIANO ROLL (🎹) И STEP SEQUENCER (SEQ) ДЛЯ КАЖДОГО ПЭДА ============
-import { state } from '../state.js?v=66';
-import { playPad, initAudio } from '../audio/engine.js?v=66';
-import { getPadLabel } from './pads.js?v=66';
+import { state } from '../state.js?v=67';
+import { playPad, initAudio } from '../audio/engine.js?v=67';
+import { getPadLabel } from './pads.js?v=67';
 
 const SEQ_STORAGE_KEY = 'drummachine_seq_v2';
 
@@ -130,12 +130,13 @@ export function triggerPadSequence(padIndex, startTime, opts = {}) {
     if (!state.padSeqTimers) state.padSeqTimers = {};
     state.padSeqTimers[padIndex] = [];
 
-    events.forEach(ev => {
+    events.forEach((ev, idxInSeq) => {
         const hitTime = t0 + ev.step * stepDur;
         playPad(padIndex, hitTime, {
             ...opts,
             padPitch: basePitch + ev.semi,
-            _fromPadSeq: true
+            _fromPadSeq: true,
+            _seqIndex: idxInSeq
         });
 
         // Визуальная вспышка пэда на каждом ударе фразы
@@ -211,7 +212,7 @@ export function renderSequencerPanel() {
                 <div class="seq-cells">`;
         for (let s = 0; s < stepsCount; s++) {
             const on = !!state.seqData.grid[targetPad][s];
-            const beatAlt = Math.floor(s / 4) % 2 === 1 ? 'beat-alt' : '';
+            const beatAlt = (s % 4 === 0) ? 'beat-downbeat' : (Math.floor(s / 4) % 2 === 1 ? 'beat-alt' : '');
             html += `<button class="seq-cell seq-cell-tall ${on ? 'on' : ''} ${beatAlt}" data-seq-step="${s}" type="button">${s + 1}</button>`;
         }
         html += `</div></div></div></div>`;
