@@ -1,6 +1,6 @@
 // ============ INDEXEDDB ============
-import { DB_NAME, DB_VERSION } from './config.js?v=80';
-import { state } from './state.js?v=80';
+import { DB_NAME, DB_VERSION } from './config.js?v=81';
+import { state } from './state.js?v=81';
 
 let db = null;
 

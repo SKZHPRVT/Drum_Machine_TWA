@@ -1,11 +1,11 @@
 // ============ ПРЕСЕТЫ / БАНКИ ============
-import { state } from '../state.js?v=80';
-import { el } from '../dom.js?v=80';
-import { BANK_NAMES, DEFAULT_PITCHES } from '../config.js?v=80';
-import { loadLayoutFromDB } from '../db.js?v=80';
-import { updatePadsDisplay } from './pads.js?v=80';
-import { ensurePadModeArrays, updateModeBadges } from './modes.js?v=80';
-import { saveCurrentPreset } from './persist.js?v=80';
+import { state } from '../state.js?v=81';
+import { el } from '../dom.js?v=81';
+import { BANK_NAMES, DEFAULT_PITCHES } from '../config.js?v=81';
+import { loadLayoutFromDB } from '../db.js?v=81';
+import { updatePadsDisplay } from './pads.js?v=81';
+import { ensurePadModeArrays, updateModeBadges } from './modes.js?v=81';
+import { saveCurrentPreset } from './persist.js?v=81';
 export { saveCurrentPreset };
 
 export function updatePresetButtons() {
@@ -64,6 +64,7 @@ export async function loadPreset(index) {
             state.holdPads = dbData.hold ? [...dbData.hold] : Array(16).fill(false);
             state.bridgePads = dbData.bridge ? [...dbData.bridge] : Array(16).fill(false);
             state.fxPads = dbData.fx ? JSON.parse(JSON.stringify(dbData.fx)) : [];
+            if (state._seqHooks && dbData.seq) state._seqHooks.applyBankSeqSnapshot(dbData.seq);
             ensurePadModeArrays();
             const bpmVal = (dbData.bpm != null) ? dbData.bpm : (state.presets[0].bpm != null ? state.presets[0].bpm : state.bpm);
             state.bpm = bpmVal;

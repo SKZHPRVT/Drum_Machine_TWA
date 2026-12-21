@@ -1,22 +1,22 @@
 // ============ ТОЧКА ВХОДА ============
-import { state } from './state.js?v=80';
-import { el } from './dom.js?v=80';
-import { DEFAULT_LAYOUT, DEFAULT_PITCHES, PRESET_COUNT } from './config.js?v=80';
-import { openDB, loadAllSamplesFromDB, loadAllLayoutsFromDB, clearLayoutsDB } from './db.js?v=80';
-import { initAudio, resumeAudio } from './audio/engine.js?v=80';
-import { buildSampleList, updatePadsDisplay, loadRetrigFromStorage } from './ui/pads.js?v=80';
-import { updatePresetButtons } from './ui/presets.js?v=80';
-import { setupSamplesUI, toggleSampleList } from './ui/samples.js?v=80';
-import { setupTransportUI, setStatus, loadBpmFromStorage, loadClipsFromStorage, renderClipsSandbox } from './ui/transport.js?v=80';
-import { loadSequencerFromStorage } from './ui/sequencer.js?v=80';
-import { setupHeaderUI } from './ui/header.js?v=80';
-import { setupTouchHandlers } from './input/touch.js?v=80';
-import { loadGlobalPitchFromStorage } from './ui/persist.js?v=80';
-import { loadThemeFromStorage, applyCurrentTheme } from './ui/theme.js?v=80';
-import { setupSettingsUI, toggleSettings } from './ui/settings.js?v=80';
-import { setupInfoUI, toggleInfo } from './ui/info.js?v=80';
-import { setupSamplerUI, closeSampler } from './audio/sampler.js?v=80';
-import { setupPadModesUI, ensurePadModeArrays, updateModeBadges } from './ui/modes.js?v=80';
+import { state } from './state.js?v=81';
+import { el } from './dom.js?v=81';
+import { DEFAULT_LAYOUT, DEFAULT_PITCHES, PRESET_COUNT } from './config.js?v=81';
+import { openDB, loadAllSamplesFromDB, loadAllLayoutsFromDB, clearLayoutsDB } from './db.js?v=81';
+import { initAudio, resumeAudio } from './audio/engine.js?v=81';
+import { buildSampleList, updatePadsDisplay, loadRetrigFromStorage } from './ui/pads.js?v=81';
+import { updatePresetButtons } from './ui/presets.js?v=81';
+import { setupSamplesUI, toggleSampleList } from './ui/samples.js?v=81';
+import { setupTransportUI, setStatus, loadBpmFromStorage, loadClipsFromStorage, renderClipsSandbox } from './ui/transport.js?v=81';
+import { loadSequencerFromStorage } from './ui/sequencer.js?v=81';
+import { setupHeaderUI } from './ui/header.js?v=81';
+import { setupTouchHandlers } from './input/touch.js?v=81';
+import { loadGlobalPitchFromStorage } from './ui/persist.js?v=81';
+import { loadThemeFromStorage, applyCurrentTheme } from './ui/theme.js?v=81';
+import { setupSettingsUI, toggleSettings } from './ui/settings.js?v=81';
+import { setupInfoUI, toggleInfo } from './ui/info.js?v=81';
+import { setupSamplerUI, closeSampler } from './audio/sampler.js?v=81';
+import { setupPadModesUI, ensurePadModeArrays, updateModeBadges } from './ui/modes.js?v=81';
 
 const LAYOUT_MIGRATION_FLAG = '_layout_v3_migrated';
 
@@ -156,6 +156,7 @@ async function init() {
                 hold: dbLayouts[idx].hold || (window.__parsedPresets && window.__parsedPresets[idx] && window.__parsedPresets[idx].hold) || Array(16).fill(false),
                 bridge: dbLayouts[idx].bridge || (window.__parsedPresets && window.__parsedPresets[idx] && window.__parsedPresets[idx].bridge) || Array(16).fill(false),
                 fx: dbLayouts[idx].fx || (window.__parsedPresets && window.__parsedPresets[idx] && window.__parsedPresets[idx].fx) || [],
+                seq: dbLayouts[idx].seq || (window.__parsedPresets && window.__parsedPresets[idx] && window.__parsedPresets[idx].seq) || null,
                 bpm: dbLayouts[idx].bpm != null ? dbLayouts[idx].bpm : (window.__parsedPresets && window.__parsedPresets[idx] && window.__parsedPresets[idx].bpm != null ? window.__parsedPresets[idx].bpm : null)
             };
         }

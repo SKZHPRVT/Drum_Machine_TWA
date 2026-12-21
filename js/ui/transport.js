@@ -1,10 +1,10 @@
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=80';
-import { el } from '../dom.js?v=80';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=80';
-import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=80';
-import { registerStopPlayback } from './presets.js?v=80';
-import { saveCurrentPreset } from './persist.js?v=80';
+import { state } from '../state.js?v=81';
+import { el } from '../dom.js?v=81';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=81';
+import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=81';
+import { registerStopPlayback } from './presets.js?v=81';
+import { saveCurrentPreset } from './persist.js?v=81';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
@@ -136,6 +136,7 @@ export function saveClipsToStorage() {
             name: c.name,
             bars: c.bars || 1,
             cycleMult: c.cycleMult || 1,
+            recordedBpm: c.recordedBpm || state.bpm || 90,
             duration: c.duration || 0,
             enabled: !!c.enabled,
             events: Array.isArray(c.events) ? c.events.map(ev => {
@@ -268,6 +269,7 @@ function finalizeCurrentRecordingClip() {
         name: 'CLIP ' + state.clipCounter,
         bars: bars,
         cycleMult: 1,
+        recordedBpm: state.bpm || 90,
         duration: duration,
         enabled: true,
         events: eventsCopy
@@ -298,10 +300,12 @@ function scheduleLoopTick(iterIndex, baseStepSec) {
         const playDur = playBars * barDuration;
         const windowStart = barInCycle * barDuration;
         const windowEnd = windowStart + barDuration;
+        const tempoRatio = (clip.recordedBpm || state.bpm || 90) / (state.bpm || 90);
 
         clip.events.forEach(e => {
             if (e.padIndex === undefined) return;
-            const evPos = e.time % playDur;
+            const scaledTime = e.time * tempoRatio;
+            const evPos = scaledTime % playDur;
             if (evPos >= windowStart - 0.0001 && evPos < windowEnd - 0.0001) {
                 const playAt = barStartTime + (evPos - windowStart);
                 if (playAt < state.audioCtx.currentTime - 0.01) return;
@@ -590,12 +594,14 @@ export function setupTransportUI() {
         if (state.presets && state.presets[state.currentPreset]) state.presets[state.currentPreset].bpm = state.bpm;
         try { localStorage.setItem('drummachine_bpm', String(state.bpm)); localStorage.setItem('drummachine_presets', JSON.stringify(state.presets)); } catch(e) {}
         restartMetronomeIfOn();
+        if (window.__syncLiveFxBpmFn) window.__syncLiveFxBpmFn();
         bpmInterval = setInterval(() => {
             state.bpm = Math.max(BPM_MIN, Math.min(BPM_MAX, state.bpm + delta));
             el.bpmValue.textContent = state.bpm;
             if (state.presets && state.presets[state.currentPreset]) state.presets[state.currentPreset].bpm = state.bpm;
             try { localStorage.setItem('drummachine_bpm', String(state.bpm)); localStorage.setItem('drummachine_presets', JSON.stringify(state.presets)); } catch(e) {}
             restartMetronomeIfOn();
+            if (window.__syncLiveFxBpmFn) window.__syncLiveFxBpmFn();
         }, BPM_HOLD_INTERVAL);
     };
     const stopBPMChange = () => {
