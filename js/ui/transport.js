@@ -1,12 +1,12 @@
-import { renderMasterChannel, scheduleMasterBar, hasActiveMasterArrangement, getMasterTotalBars, saveMasterToStorage } from './master.js?v=95';
-import { getPadLabel } from './pads.js?v=95';
+import { renderMasterChannel, scheduleMasterBar, hasActiveMasterArrangement, getMasterTotalBars, saveMasterToStorage } from './master.js?v=96';
+import { getPadLabel } from './pads.js?v=96';
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=95';
-import { el } from '../dom.js?v=95';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=95';
-import { initAudio, playPad, stopAllSources, playMetronomeClick, resumeAudio } from '../audio/engine.js?v=95';
-import { registerStopPlayback } from './presets.js?v=95';
-import { saveCurrentPreset } from './persist.js?v=95';
+import { state } from '../state.js?v=96';
+import { el } from '../dom.js?v=96';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=96';
+import { initAudio, playPad, stopAllSources, playMetronomeClick, resumeAudio } from '../audio/engine.js?v=96';
+import { registerStopPlayback } from './presets.js?v=96';
+import { saveCurrentPreset } from './persist.js?v=96';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
@@ -509,7 +509,6 @@ function finalizeCurrentRecordingClip() {
 
 function scheduleLoopTick(iterIndex, baseStepSec) {
     if (!state.isPlaying) return;
-    state.playbackSource = (source === 'master') ? 'master' : 'sandbox';
     const isMasterPlay = hasActiveMasterArrangement();
     const activeClips = getActiveClips();
     if (!isMasterPlay && activeClips.length === 0) {
