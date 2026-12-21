@@ -1189,3 +1189,24 @@ html, body {
 .clip-del:hover {
     opacity: 1;
 }
+
+.clip-pause {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1;
+    background: rgba(0, 0, 0, 0.14);
+    border: 1px solid rgba(128, 128, 128, 0.35);
+    opacity: 0.85;
+}
+.clip-pause.has-pause {
+    background: #ffffff;
+    color: #111111;
+    border-color: #ffffff;
+    opacity: 1;
+}

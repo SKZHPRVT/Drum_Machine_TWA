@@ -1,10 +1,10 @@
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=46';
-import { el } from '../dom.js?v=46';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=46';
-import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=46';
-import { registerStopPlayback } from './presets.js?v=46';
-import { saveCurrentPreset } from './persist.js?v=46';
+import { state } from '../state.js?v=47';
+import { el } from '../dom.js?v=47';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=47';
+import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=47';
+import { registerStopPlayback } from './presets.js?v=47';
+import { saveCurrentPreset } from './persist.js?v=47';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
@@ -148,6 +148,8 @@ export function renderClipsSandbox() {
 
     box.classList.add('has-clips');
     box.innerHTML = state.clips.map(clip => {
+        const pMult = clip.pauseMult || 0;
+        const pLabel = pMult > 0 ? ('⏸' + pMult + '×') : '⏸';
         const cls = [
             'clip-chip',
             clip.enabled ? 'clip-enabled' : '',
@@ -155,6 +157,7 @@ export function renderClipsSandbox() {
         ].filter(Boolean).join(' ');
         return `<div class="${cls}" data-clip-id="${clip.id}">
             <span>${clip.name} · ${clip.bars}B</span>
+            <span class="clip-pause ${pMult > 0 ? 'has-pause' : ''}" data-clip-pause="${clip.id}" title="Пауза кратная длине клипа">${pLabel}</span>
             <span class="clip-del" data-clip-del="${clip.id}" title="Удалить">✕</span>
         </div>`;
     }).join('');
@@ -167,7 +170,17 @@ export function renderClipsSandbox() {
     box.querySelectorAll('.clip-chip').forEach(chipEl => {
         chipEl.addEventListener('click', (e) => {
             const delBtn = e.target.closest('[data-clip-del]');
+            const pauseBtn = e.target.closest('[data-clip-pause]');
             const id = parseInt(chipEl.dataset.clipId, 10);
+            if (pauseBtn) {
+                e.stopPropagation();
+                const clip = state.clips.find(c => c.id === id);
+                if (clip) {
+                    clip.pauseMult = ((clip.pauseMult || 0) + 1) % 4;
+                    renderClipsSandbox();
+                }
+                return;
+            }
             if (delBtn) {
                 e.stopPropagation();
                 state.clips = state.clips.filter(c => c.id !== id);
@@ -210,6 +223,7 @@ function finalizeCurrentRecordingClip() {
         id: state.clipCounter,
         name: 'CLIP ' + state.clipCounter,
         bars: bars,
+        pauseMult: 0,
         duration: duration,
         enabled: true,
         events: eventsCopy
@@ -228,15 +242,21 @@ function scheduleLoopTick(iterIndex, baseStepSec) {
     const barStartTime = state.playbackStartTime + iterIndex * barDuration;
 
     activeClips.forEach(clip => {
-        const clipBars = Math.max(1, clip.bars || 1);
-        const clipDur = clipBars * barDuration;
-        const barInClip = iterIndex % clipBars;
-        const windowStart = barInClip * barDuration;
+        const playBars = Math.max(1, clip.bars || 1);
+        const pauseBars = playBars * (clip.pauseMult || 0);
+        const totalCycleBars = playBars + pauseBars;
+        const barInCycle = iterIndex % totalCycleBars;
+
+        // Если текущий такт попадает в окно паузы (после отыгранной части) — пропускаем
+        if (barInCycle >= playBars) return;
+
+        const playDur = playBars * barDuration;
+        const windowStart = barInCycle * barDuration;
         const windowEnd = windowStart + barDuration;
 
         clip.events.forEach(e => {
             if (e.padIndex === undefined) return;
-            const evPos = e.time % clipDur;
+            const evPos = e.time % playDur;
             if (evPos >= windowStart - 0.0001 && evPos < windowEnd - 0.0001) {
                 const playAt = barStartTime + (evPos - windowStart);
                 if (playAt < state.audioCtx.currentTime - 0.01) return;
