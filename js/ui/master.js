@@ -1,7 +1,8 @@
 // ============ МАСТЕР-КАНАЛ (ARRANGEMENT / SONG TIMELINE) ============
-import { state } from '../state.js?v=92';
-import { el } from '../dom.js?v=92';
-import { playPad } from '../audio/engine.js?v=92';
+import { state } from '../state.js?v=93';
+import { el } from '../dom.js?v=93';
+import { playPad } from '../audio/engine.js?v=93';
+import { startPlayback, stopPlayback } from './transport.js?v=93';
 
 const MASTER_STORAGE_KEY = 'drummachine_master_v1';
 
@@ -56,10 +57,14 @@ export function getMasterTotalBars() {
     return maxEnd;
 }
 
-export function hasActiveMasterArrangement() {
+export function hasMasterBlocks() {
     ensureMasterState();
-    if (!state.masterPlayMode || state.masterBlocks.length === 0) return false;
+    if (state.masterBlocks.length === 0) return false;
     return state.masterBlocks.some(b => (state.clips || []).some(c => c.id === b.clipId));
+}
+
+export function hasActiveMasterArrangement() {
+    return state.playbackSource === 'master' && hasMasterBlocks();
 }
 
 /**
@@ -171,13 +176,15 @@ export function renderMasterChannel() {
     const totalBars = Math.max(8, getMasterTotalBars() + 2);
     const tracksCount = 4; // 4 параллельные дорожки аранжировки
 
+    const isMasterPlaying = !!(state.isPlaying && state.playbackSource === 'master');
+    const canPlayMaster = hasMasterBlocks();
     let headerHtml = `
         <div class="master-bar-top">
             <button class="master-toggle-btn ${state.masterOpen ? 'open' : ''}" id="masterOpenBtn" type="button">
                 🎛 MASTER (${state.masterBlocks.length}) ${state.masterOpen ? '▾' : '▸'}
             </button>
-            <button class="master-mode-pill ${state.masterPlayMode ? 'is-master' : ''}" id="masterPlayModeBtn" type="button" title="Источник воспроизведения для PLAY">
-                ${state.masterPlayMode ? '▶ ИГРАЕТ: MASTER' : '▶ ИГРАЕТ: SANDBOX'}
+            <button class="master-mode-pill ${isMasterPlaying ? 'is-master' : ''}" id="masterPlayBtn" type="button" ${!canPlayMaster && !isMasterPlaying ? 'disabled' : ''}>
+                ${isMasterPlaying ? '■ STOP MASTER' : '▶ PLAY MASTER'}
             </button>
         </div>
     `;
@@ -267,10 +274,8 @@ export function renderMasterChannel() {
                 bars: clip.bars || 1
             });
             state.selectedMasterBlockId = newId;
-            state.masterPlayMode = true;
             saveMasterToStorage();
             renderMasterChannel();
-            if (!state.isPlaying && el.playBtn) el.playBtn.disabled = false;
         });
     });
 
@@ -332,7 +337,7 @@ export function renderMasterChannel() {
         if (delBtn) delBtn.addEventListener('click', () => {
             state.masterBlocks = state.masterBlocks.filter(b => b.id !== selectedBlock.id);
             state.selectedMasterBlockId = null;
-            if (state.masterBlocks.length === 0) state.masterPlayMode = false;
+            if (state.masterBlocks.length === 0 && state.isPlaying && state.playbackSource === 'master') stopPlayback(false);
             saveMasterToStorage();
             renderMasterChannel();
         });
@@ -341,7 +346,7 @@ export function renderMasterChannel() {
 
 function bindMasterTopEvents(wrap) {
     const openBtn = wrap.querySelector('#masterOpenBtn');
-    const modeBtn = wrap.querySelector('#masterPlayModeBtn');
+    const mPlayBtn = wrap.querySelector('#masterPlayBtn');
     if (openBtn) {
         openBtn.addEventListener('click', () => {
             state.masterOpen = !state.masterOpen;
@@ -349,17 +354,12 @@ function bindMasterTopEvents(wrap) {
             renderMasterChannel();
         });
     }
-    if (modeBtn) {
-        modeBtn.addEventListener('click', () => {
-            if (!state.masterPlayMode && state.masterBlocks.length === 0) {
-                state.masterOpen = true;
-            }
-            state.masterPlayMode = !state.masterPlayMode;
-            saveMasterToStorage();
-            renderMasterChannel();
-            if (!state.isPlaying && el.playBtn) {
-                const hasSandbox = Array.isArray(state.clips) && state.clips.some(c => c.enabled);
-                el.playBtn.disabled = !(hasActiveMasterArrangement() || hasSandbox);
+    if (mPlayBtn) {
+        mPlayBtn.addEventListener('click', () => {
+            if (state.isPlaying && state.playbackSource === 'master') {
+                stopPlayback(false);
+            } else {
+                startPlayback('master');
             }
         });
     }

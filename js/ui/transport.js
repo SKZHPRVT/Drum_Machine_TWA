@@ -1,12 +1,12 @@
-import { renderMasterChannel, scheduleMasterBar, hasActiveMasterArrangement, getMasterTotalBars, saveMasterToStorage } from './master.js?v=92';
-import { getPadLabel } from './pads.js?v=92';
+import { renderMasterChannel, scheduleMasterBar, hasActiveMasterArrangement, getMasterTotalBars, saveMasterToStorage } from './master.js?v=93';
+import { getPadLabel } from './pads.js?v=93';
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=92';
-import { el } from '../dom.js?v=92';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=92';
-import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=92';
-import { registerStopPlayback } from './presets.js?v=92';
-import { saveCurrentPreset } from './persist.js?v=92';
+import { state } from '../state.js?v=93';
+import { el } from '../dom.js?v=93';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=93';
+import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=93';
+import { registerStopPlayback } from './presets.js?v=93';
+import { saveCurrentPreset } from './persist.js?v=93';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
@@ -246,7 +246,7 @@ export function renderClipsSandbox() {
 
     const activeCount = getActiveClips().length;
     if (!state.isPlaying) {
-        el.playBtn.disabled = (activeCount === 0 && !hasActiveMasterArrangement());
+        el.playBtn.disabled = activeCount === 0;
     }
 
     box.querySelectorAll('.clip-chip').forEach(chipEl => {
@@ -509,9 +509,13 @@ function finalizeCurrentRecordingClip() {
 
 function scheduleLoopTick(iterIndex, baseStepSec) {
     if (!state.isPlaying) return;
+    state.playbackSource = (source === 'master') ? 'master' : 'sandbox';
     const isMasterPlay = hasActiveMasterArrangement();
     const activeClips = getActiveClips();
-    if (!isMasterPlay && activeClips.length === 0) return;
+    if (!isMasterPlay && activeClips.length === 0) {
+        state.playbackSource = null;
+        return;
+    }
 
     // Планируем по 1 такту (4 доли) за итерацию: сначала SEQ / Piano Roll, затем активные клипы песочницы
     const barDuration = baseStepSec;
@@ -587,7 +591,7 @@ export function stopPlayback(keepRecording = false) {
 
     state.isPlaying = false;
     state.loopScheduledIter = -1;
-    el.playBtn.disabled = (getActiveClips().length === 0 && !hasActiveMasterArrangement());
+    el.playBtn.disabled = getActiveClips().length === 0;
     el.playBtn.classList.remove('looping');
     el.playBtn.textContent = '▶ PLAY';
     el.stopBtn.disabled = false;
@@ -603,6 +607,7 @@ export function stopPlayback(keepRecording = false) {
         clearTimeout(state.loopSchedulerTimer);
         state.loopSchedulerTimer = null;
     }
+    state.playbackSource = null;
     stopAllSources();
     renderClipsSandbox();
     setStatus(state.isRecording ? 'recording' : 'ready');
@@ -610,7 +615,7 @@ export function stopPlayback(keepRecording = false) {
 
 registerStopPlayback(stopPlayback);
 
-export function startPlayback() {
+export function startPlayback(source = 'sandbox') {
     // Если вдруг осталась незавершённая запись в буфере — сохраним её как клип
     if (state.recordedEvents && state.recordedEvents.length > 0 && !state.isRecording) {
         finalizeCurrentRecordingClip();
@@ -637,8 +642,13 @@ export function startPlayback() {
 
     state.isPlaying = true;
     el.playBtn.disabled = false;
-    el.playBtn.classList.add('looping');
-    el.playBtn.textContent = '🔁 LOOP';
+    if (!isMasterPlay) {
+        el.playBtn.classList.add('looping');
+        el.playBtn.textContent = '🔁 LOOP';
+    } else {
+        el.playBtn.classList.remove('looping');
+        el.playBtn.textContent = '▶ PLAY';
+    }
     el.stopBtn.disabled = false;
     el.recordBtn.disabled = false;
     el.clearBtn.disabled = false;
@@ -793,10 +803,10 @@ export function setupTransportUI() {
     el.playBtn.addEventListener('click', function() {
         if (!state.audioCtx) initAudio();
         if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
-        if (state.isPlaying) {
+        if (state.isPlaying && state.playbackSource !== 'master') {
             stopPlayback(false);
         } else {
-            startPlayback();
+            startPlayback('sandbox');
         }
     });
 
