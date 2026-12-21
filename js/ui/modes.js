@@ -1,11 +1,11 @@
 // ============ РЕЖИМЫ ПЭДОВ: HOLD / BRIDGE (CHOKE) / FX ============
-import { state } from '../state.js?v=54';
-import { el } from '../dom.js?v=54';
-import { saveCurrentPreset } from './persist.js?v=54';
-import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=54';
-import { setStatus } from './transport.js?v=54';
-import { stopHoldPad } from '../audio/engine.js?v=54';
-import { hasSyncedHoldRetrig } from '../audio/clock.js?v=54';
+import { state } from '../state.js?v=55';
+import { el } from '../dom.js?v=55';
+import { saveCurrentPreset } from './persist.js?v=55';
+import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=55';
+import { setStatus } from './transport.js?v=55';
+import { stopHoldPad } from '../audio/engine.js?v=55';
+import { hasSyncedHoldRetrig } from '../audio/clock.js?v=55';
 
 export function defaultPadFx() {
     return {
@@ -35,7 +35,7 @@ export function ensurePadModeArrays() {
 }
 
 function makeDistortionCurve(amount) {
-    const k = amount * 2.5;
+    const k = amount * 4.5;
     const n = 44100;
     const curve = new Float32Array(n);
     const deg = Math.PI / 180;
@@ -44,23 +44,6 @@ function makeDistortionCurve(amount) {
         curve[i] = k <= 0 ? x : ((3 + k) * x * 20 * deg) / (Math.PI + k * Math.abs(x));
     }
     return curve;
-}
-
-let sharedReverbBuffer = null;
-function getReverbBuffer(ctx) {
-    if (sharedReverbBuffer && sharedReverbBuffer.sampleRate === ctx.sampleRate) {
-        return sharedReverbBuffer;
-    }
-    const len = Math.floor(ctx.sampleRate * 1.35);
-    const buf = ctx.createBuffer(2, len, ctx.sampleRate);
-    for (let ch = 0; ch < 2; ch++) {
-        const data = buf.getChannelData(ch);
-        for (let i = 0; i < len; i++) {
-            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
-        }
-    }
-    sharedReverbBuffer = buf;
-    return buf;
 }
 
 function delayDivSeconds(div) {
@@ -72,7 +55,7 @@ function delayDivSeconds(div) {
 export function hasActiveFx(fx) {
     if (!fx) return false;
     const filterActive = (fx.filterType === 'lowpass' && fx.filterFreq < 19500) ||
-                         (fx.filterType === 'highpass' && fx.filterFreq > 30);
+                         (fx.filterType === 'highpass' && fx.filterFreq > 35);
     const driveActive = (fx.drive || 0) > 0;
     const delayActive = fx.delayDiv && fx.delayDiv !== 'off' && (fx.delayMix || 0) > 0;
     const reverbActive = (fx.reverbMix || 0) > 0;
@@ -80,8 +63,8 @@ export function hasActiveFx(fx) {
 }
 
 /**
- * Подключает source -> [Filter -> Drive -> Dry + Delay + Reverb] -> destination
- * Возвращает функцию cleanup для отключения узлов по завершении.
+ * Надёжная iOS-совместимая цепочка эффектов:
+ * source -> [Filter -> Drive -> Dry + BPM Delay + Schroeder Reverb] -> destination
  */
 export function connectPadWithFx(ctx, sourceNode, destinationNode, padIndex, fxOverride) {
     ensurePadModeArrays();
@@ -94,42 +77,44 @@ export function connectPadWithFx(ctx, sourceNode, destinationNode, padIndex, fxO
     const nodes = [];
     let current = sourceNode;
 
-    // 1. Filter
+    // 1. Filter (LP / HP с выраженным резонансом Q=3.2)
     const filterActive = (fx.filterType === 'lowpass' && fx.filterFreq < 19500) ||
-                         (fx.filterType === 'highpass' && fx.filterFreq > 30);
+                         (fx.filterType === 'highpass' && fx.filterFreq > 35);
     if (filterActive) {
         const filter = ctx.createBiquadFilter();
         filter.type = fx.filterType || 'lowpass';
-        filter.frequency.value = Math.max(30, Math.min(20000, fx.filterFreq));
-        filter.Q.value = 1.4;
+        filter.frequency.setValueAtTime(Math.max(35, Math.min(20000, fx.filterFreq)), ctx.currentTime);
+        filter.Q.setValueAtTime(3.2, ctx.currentTime);
         current.connect(filter);
         current = filter;
         nodes.push(filter);
     }
 
-    // 2. Drive
+    // 2. Drive (сатурация / перегруз без oversample для 100% совместимости с iOS WebKit)
     if ((fx.drive || 0) > 0) {
         const shaper = ctx.createWaveShaper();
         shaper.curve = makeDistortionCurve(fx.drive);
-        shaper.oversample = '2x';
+        const postDriveGain = ctx.createGain();
+        postDriveGain.gain.setValueAtTime(1.0 / (1 + (fx.drive / 100) * 0.35), ctx.currentTime);
         current.connect(shaper);
-        current = shaper;
-        nodes.push(shaper);
+        shaper.connect(postDriveGain);
+        current = postDriveGain;
+        nodes.push(shaper, postDriveGain);
     }
 
-    // Dry сигнал
+    // Dry выход
     current.connect(destinationNode);
 
-    // 3. Delay (BPM synced)
+    // 3. Delay (синхронизированный с BPM)
     const dTime = delayDivSeconds(fx.delayDiv);
     const dMix = (fx.delayMix || 0) / 100;
     if (dTime > 0 && dMix > 0) {
         const delay = ctx.createDelay(2.0);
-        delay.delayTime.value = Math.min(1.9, dTime);
+        delay.delayTime.setValueAtTime(Math.min(1.9, dTime), ctx.currentTime);
         const fb = ctx.createGain();
-        fb.gain.value = 0.35;
+        fb.gain.setValueAtTime(0.42, ctx.currentTime);
         const wet = ctx.createGain();
-        wet.gain.value = dMix * 0.75;
+        wet.gain.setValueAtTime(dMix * 0.85, ctx.currentTime);
 
         current.connect(delay);
         delay.connect(fb);
@@ -139,18 +124,29 @@ export function connectPadWithFx(ctx, sourceNode, destinationNode, padIndex, fxO
         nodes.push(delay, fb, wet);
     }
 
-    // 4. Reverb
+    // 4. Reverb (нативный лёгкий мульти-дилэй ревербератор для iOS без ConvolverNode)
     const rMix = (fx.reverbMix || 0) / 100;
     if (rMix > 0) {
-        const conv = ctx.createConvolver();
-        conv.buffer = getReverbBuffer(ctx);
         const wet = ctx.createGain();
-        wet.gain.value = rMix * 0.85;
+        wet.gain.setValueAtTime(rMix * 0.75, ctx.currentTime);
+        const lpDamp = ctx.createBiquadFilter();
+        lpDamp.type = 'lowpass';
+        lpDamp.frequency.setValueAtTime(4200, ctx.currentTime);
 
-        current.connect(conv);
-        conv.connect(wet);
+        const tapTimes = [0.029, 0.043, 0.061, 0.083];
+        tapTimes.forEach((dt, i) => {
+            const d = ctx.createDelay(0.5);
+            d.delayTime.setValueAtTime(dt, ctx.currentTime);
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(0.45 - i * 0.07, ctx.currentTime);
+            current.connect(d);
+            d.connect(g);
+            g.connect(lpDamp);
+            nodes.push(d, g);
+        });
+        lpDamp.connect(wet);
         wet.connect(destinationNode);
-        nodes.push(conv, wet);
+        nodes.push(lpDamp, wet);
     }
 
     return () => {
@@ -158,7 +154,7 @@ export function connectPadWithFx(ctx, sourceNode, destinationNode, padIndex, fxO
             for (const n of nodes) {
                 try { n.disconnect(); } catch (e) {}
             }
-        }, 1600);
+        }, 2200);
     };
 }
 
@@ -181,6 +177,26 @@ export function updateModeBadges() {
     });
 }
 
+function bindFxBarControl(barEl, onChangePercent) {
+    if (!barEl) return;
+    const updateFromClientX = (clientX) => {
+        const rect = barEl.getBoundingClientRect();
+        if (!rect.width) return;
+        const pct = Math.max(0, Math.min(100, Math.round(((clientX - rect.left) / rect.width) * 100)));
+        onChangePercent(pct);
+    };
+    barEl.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        try { barEl.setPointerCapture(e.pointerId); } catch(err) {}
+        updateFromClientX(e.clientX);
+    });
+    barEl.addEventListener('pointermove', (e) => {
+        if (e.buttons === 0 && e.pointerType === 'mouse') return;
+        updateFromClientX(e.clientX);
+    });
+    barEl.addEventListener('pointerup', () => saveCurrentPreset());
+}
+
 function renderFxPanel() {
     const panel = document.getElementById('fxPanel');
     if (!panel) return;
@@ -194,9 +210,10 @@ function renderFxPanel() {
     const padLabelEl = document.querySelector('.pad[data-pad="' + idx + '"] .pad-label');
     const padName = padLabelEl ? padLabelEl.textContent : ('PAD ' + (idx + 1));
 
+    const filterPct = freqToSlider(fx.filterFreq);
     const freqDisplay = fx.filterFreq >= 1000
-        ? (fx.filterFreq / 1000).toFixed(1) + ' kHz'
-        : Math.round(fx.filterFreq) + ' Hz';
+        ? (fx.filterFreq / 1000).toFixed(1) + 'k'
+        : Math.round(fx.filterFreq) + 'Hz';
 
     panel.innerHTML = `
         <div class="fx-header">
@@ -213,14 +230,22 @@ function renderFxPanel() {
                     <button class="fx-type-btn" id="fxFilterTypeBtn">${fx.filterType === 'highpass' ? 'HP' : 'LP'}</button>
                     <span class="fx-val" id="fxFilterVal">${freqDisplay}</span>
                 </div>
-                <input type="range" class="fx-slider" id="fxFilterSlider" min="0" max="100" value="${freqToSlider(fx.filterFreq)}">
+                <div class="fx-step-row">
+                    <button class="fx-mini-btn" id="fxFilterDown">−</button>
+                    <div class="fx-bar-wrap" id="fxFilterBar"><div class="fx-bar-fill" style="width:${filterPct}%"></div></div>
+                    <button class="fx-mini-btn" id="fxFilterUp">+</button>
+                </div>
             </div>
             <div class="fx-cell">
                 <div class="fx-cell-top">
                     <span>DRIVE</span>
                     <span class="fx-val" id="fxDriveVal">${fx.drive}%</span>
                 </div>
-                <input type="range" class="fx-slider" id="fxDriveSlider" min="0" max="100" value="${fx.drive}">
+                <div class="fx-step-row">
+                    <button class="fx-mini-btn" id="fxDriveDown">−</button>
+                    <div class="fx-bar-wrap" id="fxDriveBar"><div class="fx-bar-fill" style="width:${fx.drive}%"></div></div>
+                    <button class="fx-mini-btn" id="fxDriveUp">+</button>
+                </div>
             </div>
             <div class="fx-cell">
                 <div class="fx-cell-top">
@@ -230,73 +255,119 @@ function renderFxPanel() {
                     </div>
                     <span class="fx-val" id="fxDelayVal">${fx.delayMix}%</span>
                 </div>
-                <input type="range" class="fx-slider" id="fxDelaySlider" min="0" max="100" value="${fx.delayMix}">
+                <div class="fx-step-row">
+                    <button class="fx-mini-btn" id="fxDelayDown">−</button>
+                    <div class="fx-bar-wrap" id="fxDelayBar"><div class="fx-bar-fill" style="width:${fx.delayMix}%"></div></div>
+                    <button class="fx-mini-btn" id="fxDelayUp">+</button>
+                </div>
             </div>
             <div class="fx-cell">
                 <div class="fx-cell-top">
                     <span>REVERB</span>
                     <span class="fx-val" id="fxReverbVal">${fx.reverbMix}%</span>
                 </div>
-                <input type="range" class="fx-slider" id="fxReverbSlider" min="0" max="100" value="${fx.reverbMix}">
+                <div class="fx-step-row">
+                    <button class="fx-mini-btn" id="fxReverbDown">−</button>
+                    <div class="fx-bar-wrap" id="fxReverbBar"><div class="fx-bar-fill" style="width:${fx.reverbMix}%"></div></div>
+                    <button class="fx-mini-btn" id="fxReverbUp">+</button>
+                </div>
             </div>
         </div>
     `;
     panel.classList.add('visible');
 
+    const applyAndRefresh = () => {
+        renderFxPanel();
+        updateModeBadges();
+    };
+
     panel.querySelector('#fxCloseBtn').addEventListener('click', () => setPadMode(null));
     panel.querySelector('#fxResetBtn').addEventListener('click', () => {
         state.fxPads[idx] = defaultPadFx();
-        renderFxPanel();
-        updateModeBadges();
+        applyAndRefresh();
         saveCurrentPreset();
     });
+
+    // FILTER
     panel.querySelector('#fxFilterTypeBtn').addEventListener('click', () => {
         fx.filterType = fx.filterType === 'highpass' ? 'lowpass' : 'highpass';
-        renderFxPanel();
-        updateModeBadges();
+        if (fx.filterType === 'lowpass' && fx.filterFreq > 15000) fx.filterFreq = 1200;
+        if (fx.filterType === 'highpass' && fx.filterFreq < 100) fx.filterFreq = 600;
+        applyAndRefresh();
         saveCurrentPreset();
     });
-    panel.querySelector('#fxFilterSlider').addEventListener('input', (e) => {
-        fx.filterFreq = sliderToFreq(parseFloat(e.target.value));
-        const lbl = panel.querySelector('#fxFilterVal');
-        if (lbl) lbl.textContent = fx.filterFreq >= 1000 ? (fx.filterFreq / 1000).toFixed(1) + ' kHz' : Math.round(fx.filterFreq) + ' Hz';
-        updateModeBadges();
+    panel.querySelector('#fxFilterDown').addEventListener('click', () => {
+        fx.filterFreq = sliderToFreq(Math.max(0, freqToSlider(fx.filterFreq) - 10));
+        applyAndRefresh();
+        saveCurrentPreset();
     });
-    panel.querySelector('#fxFilterSlider').addEventListener('change', saveCurrentPreset);
-
-    panel.querySelector('#fxDriveSlider').addEventListener('input', (e) => {
-        fx.drive = parseInt(e.target.value, 10) || 0;
-        const lbl = panel.querySelector('#fxDriveVal');
-        if (lbl) lbl.textContent = fx.drive + '%';
-        updateModeBadges();
+    panel.querySelector('#fxFilterUp').addEventListener('click', () => {
+        fx.filterFreq = sliderToFreq(Math.min(100, freqToSlider(fx.filterFreq) + 10));
+        applyAndRefresh();
+        saveCurrentPreset();
     });
-    panel.querySelector('#fxDriveSlider').addEventListener('change', saveCurrentPreset);
+    bindFxBarControl(panel.querySelector('#fxFilterBar'), (pct) => {
+        fx.filterFreq = sliderToFreq(pct);
+        applyAndRefresh();
+    });
 
+    // DRIVE
+    panel.querySelector('#fxDriveDown').addEventListener('click', () => {
+        fx.drive = Math.max(0, (fx.drive || 0) - 10);
+        applyAndRefresh();
+        saveCurrentPreset();
+    });
+    panel.querySelector('#fxDriveUp').addEventListener('click', () => {
+        fx.drive = Math.min(100, (fx.drive || 0) + 10);
+        applyAndRefresh();
+        saveCurrentPreset();
+    });
+    bindFxBarControl(panel.querySelector('#fxDriveBar'), (pct) => {
+        fx.drive = pct;
+        applyAndRefresh();
+    });
+
+    // DELAY
     panel.querySelectorAll('.fx-chip').forEach(btn => {
         btn.addEventListener('click', () => {
             fx.delayDiv = btn.dataset.div;
-            if (fx.delayDiv !== 'off' && fx.delayMix === 0) fx.delayMix = 35;
-            renderFxPanel();
-            updateModeBadges();
+            if (fx.delayDiv !== 'off' && fx.delayMix === 0) fx.delayMix = 40;
+            applyAndRefresh();
             saveCurrentPreset();
         });
     });
-    panel.querySelector('#fxDelaySlider').addEventListener('input', (e) => {
-        fx.delayMix = parseInt(e.target.value, 10) || 0;
+    panel.querySelector('#fxDelayDown').addEventListener('click', () => {
+        fx.delayMix = Math.max(0, (fx.delayMix || 0) - 10);
+        applyAndRefresh();
+        saveCurrentPreset();
+    });
+    panel.querySelector('#fxDelayUp').addEventListener('click', () => {
+        fx.delayMix = Math.min(100, (fx.delayMix || 0) + 10);
         if (fx.delayMix > 0 && fx.delayDiv === 'off') fx.delayDiv = '1/8';
-        const lbl = panel.querySelector('#fxDelayVal');
-        if (lbl) lbl.textContent = fx.delayMix + '%';
-        updateModeBadges();
+        applyAndRefresh();
+        saveCurrentPreset();
     });
-    panel.querySelector('#fxDelaySlider').addEventListener('change', saveCurrentPreset);
+    bindFxBarControl(panel.querySelector('#fxDelayBar'), (pct) => {
+        fx.delayMix = pct;
+        if (fx.delayMix > 0 && fx.delayDiv === 'off') fx.delayDiv = '1/8';
+        applyAndRefresh();
+    });
 
-    panel.querySelector('#fxReverbSlider').addEventListener('input', (e) => {
-        fx.reverbMix = parseInt(e.target.value, 10) || 0;
-        const lbl = panel.querySelector('#fxReverbVal');
-        if (lbl) lbl.textContent = fx.reverbMix + '%';
-        updateModeBadges();
+    // REVERB
+    panel.querySelector('#fxReverbDown').addEventListener('click', () => {
+        fx.reverbMix = Math.max(0, (fx.reverbMix || 0) - 10);
+        applyAndRefresh();
+        saveCurrentPreset();
     });
-    panel.querySelector('#fxReverbSlider').addEventListener('change', saveCurrentPreset);
+    panel.querySelector('#fxReverbUp').addEventListener('click', () => {
+        fx.reverbMix = Math.min(100, (fx.reverbMix || 0) + 10);
+        applyAndRefresh();
+        saveCurrentPreset();
+    });
+    bindFxBarControl(panel.querySelector('#fxReverbBar'), (pct) => {
+        fx.reverbMix = pct;
+        applyAndRefresh();
+    });
 }
 
 function freqToSlider(freq) {
