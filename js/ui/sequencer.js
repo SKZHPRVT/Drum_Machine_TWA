@@ -1,8 +1,8 @@
 // ============ ВНУТРЕННИЙ PIANO ROLL (🎹) И STEP SEQUENCER (SEQ) ДЛЯ КАЖДОГО ПЭДА ============
-import { state } from '../state.js?v=97';
-import { playPad, initAudio } from '../audio/engine.js?v=97';
-import { getPadLabel } from './pads.js?v=97';
-import { saveCurrentPreset } from './persist.js?v=97';
+import { state } from '../state.js?v=98';
+import { playPad, initAudio } from '../audio/engine.js?v=98';
+import { getPadLabel } from './pads.js?v=98';
+import { saveCurrentPreset } from './persist.js?v=98';
 
 const SEQ_STORAGE_KEY = 'drummachine_seq_v2';
 
@@ -111,7 +111,7 @@ export function getPadPatternEvents(padIndex) {
 
     for (let s = 0; s < steps; s++) {
         let hasPianoOnStep = false;
-        for (let semi = -12; semi <= 12; semi++) {
+        for (let semi = -36; semi <= 36; semi++) {
             if (pMap[s + '_' + semi]) {
                 list.push({ step: s, semi });
                 hasPianoOnStep = true;
@@ -134,15 +134,15 @@ export function getPadSeqBadgeLabel(padIndex) {
 
     for (let s = 0; s < steps; s++) {
         if (gridRow[s]) hasGrid = true;
-        for (let semi = -12; semi <= 12; semi++) {
+        for (let semi = -36; semi <= 36; semi++) {
             if (pMap[s + '_' + semi]) {
                 hasPiano = true;
                 break;
             }
         }
     }
-    if (hasPiano && hasGrid) return '🎹·SEQ';
-    if (hasPiano) return '🎹';
+    if (hasPiano && hasGrid) return 'ROLL';
+    if (hasPiano) return 'ROLL';
     if (hasGrid) return 'SEQ';
     return '';
 }
@@ -280,12 +280,17 @@ export function renderSequencerPanel() {
     const padSi = state.currentLayout ? state.currentLayout[targetPad] : targetPad;
     const padTitle = 'PAD ' + (targetPad + 1) + ' (' + getPadLabel(padSi) + ')';
 
+    if (typeof state.pianoOctaveShift !== 'number') state.pianoOctaveShift = 0;
+    const pOct = state.pianoOctaveShift;
+    const pOctLabel = (pOct > 0 ? '+' + pOct : String(pOct)) + ' OCT';
+
     let html = `
         <div class="fx-header">
             <div class="fx-header-actions">
-                <span class="fx-title">${isPiano ? '🎹 ' + padTitle : 'SEQ · ' + padTitle}</span>
+                <span class="fx-title">${isPiano ? 'ROLL · ' + padTitle : 'SEQ · ' + padTitle}</span>
             </div>
             <div class="fx-header-actions">
+                ${isPiano ? `<button class="fx-reset-btn" id="rollOctDownBtn" type="button">OCT −</button><span class="fx-val">${pOctLabel}</span><button class="fx-reset-btn" id="rollOctUpBtn" type="button">OCT +</button>` : ''}
                 <button class="fx-reset-btn" id="seqStepsToggleBtn" type="button">${stepsCount === 8 ? '8 ШАГОВ' : (stepsCount === 16 ? '16 ШАГОВ' : '32 ШАГА')}</button>
                 <button class="fx-reset-btn" id="seqPreviewBtn" type="button">▶ Тест</button>
                 <button class="fx-reset-btn" id="seqClearBtn" type="button">Сброс</button>
@@ -307,13 +312,14 @@ export function renderSequencerPanel() {
         }
         html += `</div></div></div></div>`;
     } else {
-        // ============ PIANO ROLL: МЕЛОДИЯ ПО НОТАМ (+12..-12) ДЛЯ ВЫБРАННОГО ПЭДА ============
+        // ============ PIANO ROLL: 24 НОТЫ (2 ОКТАВЫ) СО СДВИГОМ ОКТАВ ДЛЯ ВЫБРАННОГО ПЭДА ============
         const pMap = state.seqData.piano[targetPad] || {};
+        const baseOctSemi = pOct * 12 - 12; // 24 ноты: от baseOctSemi + 23 до baseOctSemi
         html += `<div class="seq-scroll-wrap"><div class="seq-table" style="--seq-cols:${stepsCount}">`;
-        for (let semi = 12; semi >= -12; semi--) {
+        for (let semi = baseOctSemi + 23; semi >= baseOctSemi; semi--) {
             const noteName = semitoneToNoteLabel(semi);
             const isSharp = noteName.includes('#');
-            const isRoot = semi === 0;
+            const isRoot = (semi % 12 === 0);
             html += `<div class="seq-row">
                 <button class="seq-row-label piano-key ${isSharp ? 'black-key' : 'white-key'} ${isRoot ? 'root-key' : ''}" data-piano-audition="${semi}" type="button">${noteName}</button>
                 <div class="seq-cells">`;
@@ -341,6 +347,20 @@ export function renderSequencerPanel() {
     panel.querySelector('#seqCloseBtn').addEventListener('click', () => {
         if (window.__setPadModeFn) window.__setPadModeFn(null);
     });
+    const octDownBtn = panel.querySelector('#rollOctDownBtn');
+    const octUpBtn = panel.querySelector('#rollOctUpBtn');
+    if (octDownBtn) {
+        octDownBtn.addEventListener('click', () => {
+            state.pianoOctaveShift = Math.max(-2, (state.pianoOctaveShift || 0) - 1);
+            renderSequencerPanel();
+        });
+    }
+    if (octUpBtn) {
+        octUpBtn.addEventListener('click', () => {
+            state.pianoOctaveShift = Math.min(2, (state.pianoOctaveShift || 0) + 1);
+            renderSequencerPanel();
+        });
+    }
     panel.querySelector('#seqStepsToggleBtn').addEventListener('click', () => {
         const order = [8, 16, 32]; state.seqData.stepsPerPad[targetPad] = order[(order.indexOf(stepsCount) + 1) % order.length];
         saveSequencerToStorage();

@@ -1,12 +1,12 @@
 // ============ РЕЖИМЫ ПЭДОВ: HOLD / BRIDGE (CHOKE) / FX ============
-import { state } from '../state.js?v=97';
-import { el } from '../dom.js?v=97';
-import { saveCurrentPreset } from './persist.js?v=97';
-import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=97';
-import { setStatus } from './transport.js?v=97';
-import { playPad, stopHoldPad, resumeAudio } from '../audio/engine.js?v=97';
-import { hasSyncedHoldRetrig } from '../audio/clock.js?v=97';
-import { renderSequencerPanel } from './sequencer.js?v=97';
+import { state } from '../state.js?v=98';
+import { el } from '../dom.js?v=98';
+import { saveCurrentPreset } from './persist.js?v=98';
+import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=98';
+import { setStatus } from './transport.js?v=98';
+import { playPad, stopHoldPad, resumeAudio } from '../audio/engine.js?v=98';
+import { hasSyncedHoldRetrig } from '../audio/clock.js?v=98';
+import { renderSequencerPanel } from './sequencer.js?v=98';
 
 export function defaultPadFx() {
     return {
@@ -874,7 +874,7 @@ function renderLiveKeysPanel() {
 
     panel.innerHTML = `
         <div class="fx-header">
-            <span class="fx-title">KEYS · PAD ${idx + 1} (${padName})</span>
+            <span class="fx-title">🎹 · PAD ${idx + 1} (${padName})</span>
             <div class="fx-header-actions">
                 <button class="fx-reset-btn" id="keysOctDown" type="button">OCT −</button>
                 <span class="fx-val" id="keysOctVal">${octLabel}</span>

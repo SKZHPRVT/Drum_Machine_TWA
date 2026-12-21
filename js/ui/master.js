@@ -1,7 +1,7 @@
 // ============ МАСТЕР-КАНАЛ (ARRANGEMENT / SONG TIMELINE) ============
-import { state } from '../state.js?v=97';
-import { el } from '../dom.js?v=97';
-import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=97';
+import { state } from '../state.js?v=98';
+import { el } from '../dom.js?v=98';
+import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=98';
 
 const MASTER_STORAGE_KEY = 'drummachine_master_v1';
 
