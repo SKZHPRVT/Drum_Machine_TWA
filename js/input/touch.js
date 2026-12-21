@@ -1,10 +1,11 @@
 // ============ ОБРАБОТКА КАСАНИЙ / DRAG&DROP ============
-import { state } from '../state.js?v=26';
-import { el } from '../dom.js?v=26';
-import { LONG_PRESS_MS } from '../config.js?v=26';
-import { playPad, releasePad, resumeAudio } from '../audio/engine.js?v=26';
-import { handlePadModeTap } from '../ui/modes.js?v=26';
-import { updatePadsDisplay, swapPads } from '../ui/pads.js?v=26';
+import { state } from '../state.js?v=27';
+import { el } from '../dom.js?v=27';
+import { LONG_PRESS_MS } from '../config.js?v=27';
+import { playPad, releasePad, resumeAudio } from '../audio/engine.js?v=27';
+import { handlePadModeTap } from '../ui/modes.js?v=27';
+import { registerSyncedRetrig, unregisterSyncedRetrig, hasSyncedHoldRetrig } from '../audio/clock.js?v=27';
+import { updatePadsDisplay, swapPads } from '../ui/pads.js?v=27';
 
 function getPadAtPoint(x, y) {
     const elt = document.elementFromPoint(x, y);
@@ -35,33 +36,13 @@ function retrigStepMs(mode) {
 
 function startRetrig(touchId, idx) {
     if (state.holdPads && state.holdPads[idx]) return;
-    const tick = () => {
-        if (!state.activeTouches.has(touchId)) return;
-        const mode = (state.retrigPads && state.retrigPads[idx]) || 'off';
-        if (!mode || mode === 'off') return;
-        const step = retrigStepMs(mode);
-        if (step <= 0) return;
-        playPad(idx);
-        const t = setTimeout(tick, step);
-        state.activeTouches.set('retrig-' + touchId, t);
-    };
     const mode = (state.retrigPads && state.retrigPads[idx]) || 'off';
-    if (mode && mode !== 'off') {
-        const step = retrigStepMs(mode);
-        if (step > 0) {
-            const t = setTimeout(tick, step);
-            state.activeTouches.set('retrig-' + touchId, t);
-        }
-    }
+    if (!mode || mode === 'off') return;
+    registerSyncedRetrig('touch-' + touchId, idx, { isHold: false });
 }
 
 function stopRetrig(touchId) {
-    const key = 'retrig-' + touchId;
-    const t = state.activeTouches.get(key);
-    if (t) {
-        clearTimeout(t);
-        state.activeTouches.delete(key);
-    }
+    unregisterSyncedRetrig('touch-' + touchId);
 }
 
 export function setupTouchHandlers() {
@@ -177,7 +158,7 @@ export function setupTouchHandlers() {
                 const pad = document.querySelector('.pad[data-pad="' + idx + '"]');
                 const keepLit = !!(state.holdPads && state.holdPads[idx] && (
                     (state.activeSources && state.activeSources[idx]) ||
-                    (state.holdRetrigTimers && state.holdRetrigTimers[idx])
+                    hasSyncedHoldRetrig(idx)
                 ));
                 if (pad && !keepLit) pad.classList.remove('active');
             }

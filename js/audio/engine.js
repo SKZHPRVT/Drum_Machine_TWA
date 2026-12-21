@@ -1,11 +1,12 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=26';
-import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=26';
+import { state } from '../state.js?v=27';
+import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=27';
+import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=27';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=26';
+} from './generators.js?v=27';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -87,7 +88,7 @@ export function playPad(padIndex, time, opts) {
     if (!isPb) {
         const isHoldRunning = isHoldTogglePad && (
             state.activeSources[padIndex] ||
-            (state.holdRetrigTimers && state.holdRetrigTimers[padIndex])
+            hasSyncedHoldRetrig(padIndex)
         );
         // Если у пэда включён режим HOLD и он уже играет/долбит ретриг — повторный тап выключает его
         if (isHoldRunning && !(opts && opts._fromHoldRetrig)) {
@@ -268,14 +269,7 @@ export function playPad(padIndex, time, opts) {
 
 export function stopAllSources() {
     document.querySelectorAll('.pad.pad-hold-playing').forEach(p => p.classList.remove('pad-hold-playing'));
-    if (state.holdRetrigTimers) {
-        for (const k in state.holdRetrigTimers) {
-            if (state.holdRetrigTimers[k]) {
-                clearTimeout(state.holdRetrigTimers[k]);
-                state.holdRetrigTimers[k] = null;
-            }
-        }
-    }
+    clearAllSyncedRetrigs();
 
     if (state.activeSources['preview']) {
         try { state.activeSources['preview'].stop(); } catch(e) {}
@@ -320,10 +314,7 @@ export function playMetronomeClick(accent, when) {
 }
 
 export function stopHoldPad(padIndex) {
-    if (state.holdRetrigTimers && state.holdRetrigTimers[padIndex]) {
-        clearTimeout(state.holdRetrigTimers[padIndex]);
-        state.holdRetrigTimers[padIndex] = null;
-    }
+    unregisterSyncedRetrig('hold-' + padIndex);
     const padEl = document.querySelector('.pad[data-pad="' + padIndex + '"]');
     if (padEl) {
         padEl.classList.remove('active');
