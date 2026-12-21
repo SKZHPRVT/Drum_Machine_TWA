@@ -1,8 +1,8 @@
 // ============ ВНУТРЕННИЙ PIANO ROLL (🎹) И STEP SEQUENCER (SEQ) ДЛЯ КАЖДОГО ПЭДА ============
-import { state } from '../state.js?v=85';
-import { playPad, initAudio } from '../audio/engine.js?v=85';
-import { getPadLabel } from './pads.js?v=85';
-import { saveCurrentPreset } from './persist.js?v=85';
+import { state } from '../state.js?v=86';
+import { playPad, initAudio } from '../audio/engine.js?v=86';
+import { getPadLabel } from './pads.js?v=86';
+import { saveCurrentPreset } from './persist.js?v=86';
 
 const SEQ_STORAGE_KEY = 'drummachine_seq_v2';
 
@@ -195,14 +195,24 @@ export function triggerPadSequence(padIndex, startTime, opts = {}) {
     state.padSeqTimers[padIndex] = [];
 
     const baseStart = (typeof startTime === 'number' && startTime > ctx.currentTime) ? startTime : (ctx.currentTime + 0.004);
+    const patternEndTime = baseStart + totalDur;
+    const isPianoMode = !!(state.seqData && state.seqData.piano && state.seqData.piano[padIndex] && Object.keys(state.seqData.piano[padIndex]).length > 0);
+
     events.forEach((ev, idxInSeq) => {
         const isStepZero = (ev.step === 0 && !(typeof startTime === 'number' && startTime > ctx.currentTime + 0.01));
         const hitTime = baseStart + ev.step * stepDur;
+        const nextEv = events[idxInSeq + 1];
+        // Для Piano Roll (и монофонических фраз) обрезаем звук в ноль перед следующей нотой или по окончании последней ноты!
+        let cutAtTime = 0;
+        if (isPianoMode) {
+            cutAtTime = nextEv ? (baseStart + nextEv.step * stepDur) : patternEndTime;
+        }
         playPad(padIndex, isStepZero ? undefined : hitTime, {
             ...opts,
             padPitch: basePitch + ev.semi,
             _fromPadSeq: true,
-            _seqIndex: idxInSeq
+            _seqIndex: idxInSeq,
+            _seqCutAt: cutAtTime
         });
 
         // Визуальная вспышка пэда на каждом ударе фразы
@@ -229,8 +239,16 @@ export function stopPadSequence(padIndex) {
         state.padSeqTimers[padIndex] = [];
     }
     if (state.activePadSeqSources && state.activePadSeqSources[padIndex]) {
-        state.activePadSeqSources[padIndex].forEach(src => {
-            try { src.stop(); } catch (e) {}
+        const now = state.audioCtx ? state.audioCtx.currentTime : 0;
+        state.activePadSeqSources[padIndex].forEach(item => {
+            try {
+                if (item && item.gain && state.audioCtx) {
+                    item.gain.gain.cancelScheduledValues(now);
+                    item.gain.gain.setValueAtTime(0.0001, now);
+                }
+                const src = (item && item.source) ? item.source : item;
+                if (src && src.stop) src.stop(now);
+            } catch (e) {}
         });
         state.activePadSeqSources[padIndex] = [];
     }

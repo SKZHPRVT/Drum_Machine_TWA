@@ -1,11 +1,11 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=85';
-import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=85';
+import { state } from '../state.js?v=86';
+import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=86';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=85';
+} from './generators.js?v=86';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -201,7 +201,14 @@ export function playPad(padIndex, time, opts) {
     if (isFromPadSeq) {
         if (!state.activePadSeqSources) state.activePadSeqSources = {};
         if (!state.activePadSeqSources[padIndex]) state.activePadSeqSources[padIndex] = [];
-        state.activePadSeqSources[padIndex].push(source);
+        state.activePadSeqSources[padIndex].push({ source, gain: gainNode });
+        if (opts && typeof opts._seqCutAt === 'number' && opts._seqCutAt > when) {
+            const cutAt = opts._seqCutAt;
+            const fadeStart = Math.max(when, cutAt - 0.004);
+            gainNode.gain.setValueAtTime(clampedGain, fadeStart);
+            gainNode.gain.linearRampToValueAtTime(0.0001, cutAt);
+            try { source.stop(cutAt + 0.002); } catch (e) {}
+        }
     } else if (isPb) {
         if (!state.playbackPadSources) state.playbackPadSources = {};
         if (!state.playbackPadGains) state.playbackPadGains = {};
@@ -249,7 +256,7 @@ export function playPad(padIndex, time, opts) {
     source.onended = function() {
         if (isFromPadSeq) {
             if (state.activePadSeqSources && state.activePadSeqSources[padIndex]) {
-                const i = state.activePadSeqSources[padIndex].indexOf(source);
+                const i = state.activePadSeqSources[padIndex].findIndex(x => (x && x.source ? x.source : x) === source);
                 if (i !== -1) state.activePadSeqSources[padIndex].splice(i, 1);
             }
         } else if (isPb) {
