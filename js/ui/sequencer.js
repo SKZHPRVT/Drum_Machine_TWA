@@ -1,8 +1,8 @@
 // ============ ВНУТРЕННИЙ PIANO ROLL (🎹) И STEP SEQUENCER (SEQ) ДЛЯ КАЖДОГО ПЭДА ============
-import { state } from '../state.js?v=76';
-import { playPad, initAudio } from '../audio/engine.js?v=76';
-import { getPadLabel } from './pads.js?v=76';
-import { saveCurrentPreset } from './persist.js?v=76';
+import { state } from '../state.js?v=77';
+import { playPad, initAudio } from '../audio/engine.js?v=77';
+import { getPadLabel } from './pads.js?v=77';
+import { saveCurrentPreset } from './persist.js?v=77';
 
 const SEQ_STORAGE_KEY = 'drummachine_seq_v2';
 
@@ -17,13 +17,13 @@ function semitoneToNoteLabel(semi) {
 export function ensureSequencerState() {
     if (!state.seqData || typeof state.seqData !== 'object') {
         state.seqData = {
-            stepsPerPad: Array(16).fill(16), // 16 (1 такт) или 32 (2 такта) для каждого пэда
+            stepsPerPad: Array(16).fill(8), // 8 (полтакта), 16 (1 такт) или 32 (2 такта) для каждого пэда
             grid: Array.from({ length: 16 }, () => Array(32).fill(false)),
             piano: Array.from({ length: 16 }, () => ({}))
         };
     }
     if (!Array.isArray(state.seqData.stepsPerPad) || state.seqData.stepsPerPad.length !== 16) {
-        const fallback = (state.seqData.stepsCount === 32) ? 32 : 16;
+        const fallback = [8, 16, 32].includes(state.seqData.stepsCount) ? state.seqData.stepsCount : 8;
         state.seqData.stepsPerPad = Array(16).fill(fallback);
     }
     if (!Array.isArray(state.seqData.grid) || state.seqData.grid.length !== 16) {
@@ -55,7 +55,7 @@ export function applyBankSeqSnapshot(snap) {
         state.seqData = JSON.parse(JSON.stringify(snap));
     } else {
         state.seqData = {
-            stepsPerPad: Array(16).fill(16),
+            stepsPerPad: Array(16).fill(8),
             grid: Array.from({ length: 16 }, () => Array(32).fill(false)),
             piano: Array.from({ length: 16 }, () => ({}))
         };
@@ -87,7 +87,8 @@ export function loadSequencerFromStorage() {
 
 export function getPadStepsCount(padIndex) {
     ensureSequencerState();
-    return state.seqData.stepsPerPad[padIndex] === 32 ? 32 : 16;
+    const val = state.seqData.stepsPerPad[padIndex];
+    return (val === 16 || val === 32) ? val : 8;
 }
 
 /**
@@ -248,7 +249,7 @@ export function renderSequencerPanel() {
                 <span class="fx-title">${isPiano ? '🎹 ' + padTitle : 'SEQ · ' + padTitle}</span>
             </div>
             <div class="fx-header-actions">
-                <button class="fx-reset-btn" id="seqStepsToggleBtn" type="button">${stepsCount === 16 ? '16 ШАГОВ' : '32 ШАГА'}</button>
+                <button class="fx-reset-btn" id="seqStepsToggleBtn" type="button">${stepsCount === 8 ? '8 ШАГОВ' : (stepsCount === 16 ? '16 ШАГОВ' : '32 ШАГА')}</button>
                 <button class="fx-reset-btn" id="seqPreviewBtn" type="button">▶ Тест</button>
                 <button class="fx-reset-btn" id="seqClearBtn" type="button">Сброс</button>
                 <button class="fx-close-btn" id="seqCloseBtn" type="button">✕</button>
@@ -304,7 +305,7 @@ export function renderSequencerPanel() {
         if (window.__setPadModeFn) window.__setPadModeFn(null);
     });
     panel.querySelector('#seqStepsToggleBtn').addEventListener('click', () => {
-        state.seqData.stepsPerPad[targetPad] = (stepsCount === 16) ? 32 : 16;
+        const order = [8, 16, 32]; state.seqData.stepsPerPad[targetPad] = order[(order.indexOf(stepsCount) + 1) % order.length];
         saveSequencerToStorage();
         renderSequencerPanel();
         if (window.__updateModeBadgesFn) window.__updateModeBadgesFn();
