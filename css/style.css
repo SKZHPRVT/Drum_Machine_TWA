@@ -953,17 +953,18 @@ html, body {
 }
 .mode-btn {
     flex: 1;
-    height: 30px;
-    border: 1px solid var(--border-color, rgba(128,128,128,0.35));
-    border-radius: 6px;
+    height: 34px;
+    border: var(--control-border-w) solid var(--control-border);
+    border-radius: var(--btn-radius);
     background: var(--btn-bg);
     color: var(--btn-text);
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.6px;
     cursor: pointer;
-    transition: background 0.15s, color 0.15s, border-color 0.15s;
+    transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.1s;
 }
+.mode-btn:active { transform: scale(0.95); }
 .mode-btn.active-hold {
     background: #2ecc71;
     color: #ffffff;
@@ -1018,8 +1019,8 @@ html, body {
     margin: 0 auto 10px auto;
     padding: 10px;
     box-sizing: border-box;
-    border: 1px solid var(--border-color, rgba(128,128,128,0.35));
-    border-radius: 8px;
+    border: var(--control-border-w) solid var(--control-border);
+    border-radius: var(--btn-radius);
     background: var(--panel-bg, var(--btn-bg));
     color: var(--control-text);
 }
@@ -1039,7 +1040,7 @@ html, body {
     gap: 6px;
 }
 .fx-reset-btn, .fx-close-btn, .fx-type-btn, .fx-chip {
-    border: 1px solid var(--border-color, rgba(128,128,128,0.35));
+    border: var(--control-border-w) solid var(--control-border);
     background: var(--btn-bg);
     color: var(--btn-text);
     border-radius: 4px;
@@ -1064,7 +1065,7 @@ html, body {
     gap: 4px;
     padding: 6px;
     border-radius: 6px;
-    border: 1px solid var(--border-color, rgba(128,128,128,0.25));
+    border: var(--control-border-w) solid var(--control-border);
 }
 .fx-cell-top {
     display: flex;

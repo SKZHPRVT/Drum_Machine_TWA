@@ -1,8 +1,8 @@
 // ============ РЕЖИМЫ ПЭДОВ: HOLD / BRIDGE (CHOKE) / FX ============
-import { state } from '../state.js?v=18';
-import { el } from '../dom.js?v=18';
-import { saveCurrentPreset } from './persist.js?v=18';
-import { setStatus } from './transport.js?v=18';
+import { state } from '../state.js?v=19';
+import { el } from '../dom.js?v=19';
+import { saveCurrentPreset } from './persist.js?v=19';
+import { setStatus } from './transport.js?v=19';
 
 export function defaultPadFx() {
     return {
@@ -317,7 +317,7 @@ export function setPadMode(mode) {
         setStatus('selecting', 'BRIDGE: LINK PADS');
     } else if (state.padMode === 'fx') {
         if (state.fxSelectedPad == null) state.fxSelectedPad = 0;
-        setStatus('selecting', 'FX: TAP PAD');
+        setStatus('selecting', 'FX · PAD ' + (state.fxSelectedPad + 1) + ' (TAP PAD)');
     } else {
         state.fxSelectedPad = null;
         setStatus(state.isRecording ? 'recording' : (state.isPlaying ? 'playing' : 'ready'));
@@ -345,7 +345,8 @@ export function handlePadModeTap(padIndex) {
         state.fxSelectedPad = padIndex;
         renderFxPanel();
         updateModeBadges();
-        return false; // в FX разрешаем сразу прослушать пэд с эффектом
+        setStatus('selecting', 'FX · PAD ' + (padIndex + 1));
+        return false; // проигрываем пэд с текущими эффектами
     }
     return false;
 }
