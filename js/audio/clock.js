@@ -1,9 +1,9 @@
 // ============ ЕДИНЫЙ МАСТЕР-КЛОК (БЕЗ ДРЕЙФА И СЪЕЗЖАНИЯ РИТМА) ============
-import { state } from '../state.js?v=43';
-import { playPad } from './engine.js?v=43';
+import { state } from '../state.js?v=44';
+import { playPad } from './engine.js?v=44';
 
-const LOOKAHEAD_MS = 20;
-const SCHEDULE_AHEAD_SEC = 0.1;
+const LOOKAHEAD_MS = 12;
+const SCHEDULE_AHEAD_SEC = 0.035;
 
 const MULT_MAP = {
     '1/1': 8,
@@ -102,7 +102,7 @@ export function registerSyncedRetrig(key, padIndex, opts = {}) {
         const snappedNow = anchorTime + gridIndex * baseGrid;
         // Следующий удар строго через stepSec от ближайшего узла общей сетки (но не ближе 65% шага от тапа)
         firstNextTime = snappedNow + stepSec;
-        while (firstNextTime < now + stepSec * 0.65) {
+        while (firstNextTime < now + stepSec * 0.85) {
             firstNextTime += stepSec;
         }
     }
