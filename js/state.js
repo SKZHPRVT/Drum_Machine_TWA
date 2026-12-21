@@ -1,5 +1,5 @@
 // ============ ОБЩЕЕ СОСТОЯНИЕ ============
-import { DEFAULT_LAYOUT, DEFAULT_PITCHES, BPM_DEFAULT, VOLUME_DEFAULT } from './config.js?v=23';
+import { DEFAULT_LAYOUT, DEFAULT_PITCHES, BPM_DEFAULT, VOLUME_DEFAULT } from './config.js?v=24';
 
 export const state = {
     audioCtx: null,
@@ -35,6 +35,7 @@ export const state = {
     bridgePads: Array(16).fill(false),
     fxPads: Array(16).fill(null),
     activePadGains: {},
+    holdRetrigTimers: {},
     playbackPadGains: {},
     sampleSelectMode: false,
     settingsOpen: false,

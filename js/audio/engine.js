@@ -1,11 +1,11 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=23';
-import { connectPadWithFx } from '../ui/modes.js?v=23';
+import { state } from '../state.js?v=24';
+import { connectPadWithFx } from '../ui/modes.js?v=24';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=23';
+} from './generators.js?v=24';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -85,8 +85,12 @@ export function playPad(padIndex, time, opts) {
     const isHoldTogglePad = !!(state.holdPads && state.holdPads[padIndex]);
 
     if (!isPb) {
-        // Если у пэда включён режим HOLD и он уже крутится — повторный тап выключает его
-        if (isHoldTogglePad && state.activeSources[padIndex]) {
+        const isHoldRunning = isHoldTogglePad && (
+            state.activeSources[padIndex] ||
+            (state.holdRetrigTimers && state.holdRetrigTimers[padIndex])
+        );
+        // Если у пэда включён режим HOLD и он уже играет/долбит ретриг — повторный тап выключает его
+        if (isHoldRunning && !(opts && opts._fromHoldRetrig)) {
             stopHoldPad(padIndex);
             return 0;
         }
@@ -145,6 +149,32 @@ export function playPad(padIndex, time, opts) {
     if (isHoldMode && retrigMode === 'off') {
         if (!isPb || (opts && typeof opts.holdDuration === 'number' && opts.holdDuration > 0)) {
             source.loop = true;
+        }
+    }
+    // Если на HOLD-пэде включён Retrig — запускаем залипающий таймер ретрига до повторного нажатия
+    if (!isPb && isHoldMode && retrigMode !== 'off' && !(opts && opts._fromHoldRetrig)) {
+        if (!state.holdRetrigTimers) state.holdRetrigTimers = {};
+        if (state.holdRetrigTimers[padIndex]) {
+            clearTimeout(state.holdRetrigTimers[padIndex]);
+            state.holdRetrigTimers[padIndex] = null;
+        }
+        const multMap = { '1/1': 8, '1/2': 4, '1/4': 2, '1/8': 1, '1/16': 0.5, '1/32': 0.25 };
+        const tickHoldRetrig = () => {
+            if (!state.holdRetrigTimers || !state.holdRetrigTimers[padIndex]) return;
+            const curMode = (state.retrigPads && state.retrigPads[padIndex]) || 'off';
+            const mult = multMap[curMode] || 0;
+            if (!mult || !(state.holdPads && state.holdPads[padIndex])) {
+                state.holdRetrigTimers[padIndex] = null;
+                return;
+            }
+            playPad(padIndex, undefined, { _fromHoldRetrig: true });
+            const stepMs = (60000 / (state.bpm || 90)) / mult;
+            state.holdRetrigTimers[padIndex] = setTimeout(tickHoldRetrig, Math.max(15, stepMs));
+        };
+        const initMult = multMap[retrigMode] || 0;
+        if (initMult > 0) {
+            const stepMs = (60000 / (state.bpm || 90)) / initMult;
+            state.holdRetrigTimers[padIndex] = setTimeout(tickHoldRetrig, Math.max(15, stepMs));
         }
     }
 
@@ -234,6 +264,14 @@ export function playPad(padIndex, time, opts) {
 }
 
 export function stopAllSources() {
+    if (state.holdRetrigTimers) {
+        for (const k in state.holdRetrigTimers) {
+            if (state.holdRetrigTimers[k]) {
+                clearTimeout(state.holdRetrigTimers[k]);
+                state.holdRetrigTimers[k] = null;
+            }
+        }
+    }
 
     if (state.activeSources['preview']) {
         try { state.activeSources['preview'].stop(); } catch(e) {}
@@ -278,6 +316,12 @@ export function playMetronomeClick(accent, when) {
 }
 
 export function stopHoldPad(padIndex) {
+    if (state.holdRetrigTimers && state.holdRetrigTimers[padIndex]) {
+        clearTimeout(state.holdRetrigTimers[padIndex]);
+        state.holdRetrigTimers[padIndex] = null;
+    }
+    const padEl = document.querySelector('.pad[data-pad="' + padIndex + '"]');
+    if (padEl) padEl.classList.remove('active');
     if (!state.audioCtx) return;
     const now = state.audioCtx.currentTime;
     const src = state.activeSources && state.activeSources[padIndex];

@@ -1,10 +1,10 @@
 // ============ ОБРАБОТКА КАСАНИЙ / DRAG&DROP ============
-import { state } from '../state.js?v=23';
-import { el } from '../dom.js?v=23';
-import { LONG_PRESS_MS } from '../config.js?v=23';
-import { playPad, releasePad, resumeAudio } from '../audio/engine.js?v=23';
-import { handlePadModeTap } from '../ui/modes.js?v=23';
-import { updatePadsDisplay, swapPads } from '../ui/pads.js?v=23';
+import { state } from '../state.js?v=24';
+import { el } from '../dom.js?v=24';
+import { LONG_PRESS_MS } from '../config.js?v=24';
+import { playPad, releasePad, resumeAudio } from '../audio/engine.js?v=24';
+import { handlePadModeTap } from '../ui/modes.js?v=24';
+import { updatePadsDisplay, swapPads } from '../ui/pads.js?v=24';
 
 function getPadAtPoint(x, y) {
     const elt = document.elementFromPoint(x, y);
@@ -34,6 +34,7 @@ function retrigStepMs(mode) {
 }
 
 function startRetrig(touchId, idx) {
+    if (state.holdPads && state.holdPads[idx]) return;
     const tick = () => {
         if (!state.activeTouches.has(touchId)) return;
         const mode = (state.retrigPads && state.retrigPads[idx]) || 'off';
@@ -174,7 +175,11 @@ export function setupTouchHandlers() {
                 state.activeTouches.delete(touch.identifier);
                 releasePad(idx);
                 const pad = document.querySelector('.pad[data-pad="' + idx + '"]');
-                if (pad) pad.classList.remove('active');
+                const keepLit = !!(state.holdPads && state.holdPads[idx] && (
+                    (state.activeSources && state.activeSources[idx]) ||
+                    (state.holdRetrigTimers && state.holdRetrigTimers[idx])
+                ));
+                if (pad && !keepLit) pad.classList.remove('active');
             }
         }
     });
