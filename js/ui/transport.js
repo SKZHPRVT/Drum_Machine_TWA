@@ -1,12 +1,12 @@
-import { renderMasterChannel, scheduleMasterBar, hasActiveMasterArrangement, getMasterTotalBars, saveMasterToStorage } from './master.js?v=94';
-import { getPadLabel } from './pads.js?v=94';
+import { renderMasterChannel, scheduleMasterBar, hasActiveMasterArrangement, getMasterTotalBars, saveMasterToStorage } from './master.js?v=95';
+import { getPadLabel } from './pads.js?v=95';
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=94';
-import { el } from '../dom.js?v=94';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=94';
-import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=94';
-import { registerStopPlayback } from './presets.js?v=94';
-import { saveCurrentPreset } from './persist.js?v=94';
+import { state } from '../state.js?v=95';
+import { el } from '../dom.js?v=95';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=95';
+import { initAudio, playPad, stopAllSources, playMetronomeClick, resumeAudio } from '../audio/engine.js?v=95';
+import { registerStopPlayback } from './presets.js?v=95';
+import { saveCurrentPreset } from './persist.js?v=95';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
@@ -610,6 +610,7 @@ export function stopPlayback(keepRecording = false) {
     state.playbackSource = null;
     stopAllSources();
     renderClipsSandbox();
+    renderMasterChannel();
     setStatus(state.isRecording ? 'recording' : 'ready');
 }
 
@@ -654,7 +655,8 @@ export function startPlayback(source = 'sandbox') {
     el.recordBtn.disabled = false;
     el.clearBtn.disabled = false;
     renderClipsSandbox();
-    setStatus(state.isRecording ? 'recording' : 'playing', 'LOOP · ' + maxBars + (maxBars === 1 ? ' BAR' : ' BARS'));
+    renderMasterChannel();
+    setStatus(state.isRecording ? 'recording' : 'playing', (isMasterPlay ? 'MASTER · ' : 'LOOP · ') + maxBars + (maxBars === 1 ? ' BAR' : ' BARS'));
 
     const startAt = state.audioCtx.currentTime + 0.03;
     state.playbackStartTime = startAt;
@@ -803,7 +805,8 @@ export function setupTransportUI() {
 
     el.playBtn.addEventListener('click', function() {
         if (!state.audioCtx) initAudio();
-        if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+        resumeAudio();
+        if (state.audioCtx && state.audioCtx.state === 'suspended') state.audioCtx.resume();
         if (state.isPlaying && state.playbackSource !== 'master') {
             stopPlayback(false);
         } else {
