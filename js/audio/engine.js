@@ -1,12 +1,12 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=31';
-import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=31';
-import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=31';
+import { state } from '../state.js?v=32';
+import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=32';
+import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=32';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=31';
+} from './generators.js?v=32';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -24,7 +24,17 @@ export function initAudio() {
     } catch(e) {}
     state.masterGain = state.audioCtx.createGain();
     state.masterGain.gain.value = state.volume;
-    state.masterGain.connect(state.audioCtx.destination);
+
+    // Мягкий лимитер на выходе защищает от пиков (CRASH/KICK) и не даёт iOS приглушать общую громкость
+    const limiter = state.audioCtx.createDynamicsCompressor();
+    limiter.threshold.value = -1.5;
+    limiter.knee.value = 3.0;
+    limiter.ratio.value = 12.0;
+    limiter.attack.value = 0.002;
+    limiter.release.value = 0.08;
+
+    state.masterGain.connect(limiter);
+    limiter.connect(state.audioCtx.destination);
 
     state.sampleBuffers = [];
     state.sampleBuffers[0] = generateKick(0.4, 150, 30, 15);
@@ -79,6 +89,9 @@ export function playPad(padIndex, time, opts) {
     if (!state.audioCtx) initAudio();
     if (state.audioCtx.state === 'suspended') {
         state.audioCtx.resume();
+    }
+    if (state.masterGain && Math.abs(state.masterGain.gain.value - state.volume) > 0.001) {
+        state.masterGain.gain.setValueAtTime(state.volume, state.audioCtx.currentTime);
     }
 
     const isPb = !!(opts && opts.isPlayback);
