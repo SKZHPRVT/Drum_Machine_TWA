@@ -1,11 +1,11 @@
 // ============ РЕЖИМЫ ПЭДОВ: HOLD / BRIDGE (CHOKE) / FX ============
-import { state } from '../state.js?v=61';
-import { el } from '../dom.js?v=61';
-import { saveCurrentPreset } from './persist.js?v=61';
-import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=61';
-import { setStatus } from './transport.js?v=61';
-import { stopHoldPad } from '../audio/engine.js?v=61';
-import { hasSyncedHoldRetrig } from '../audio/clock.js?v=61';
+import { state } from '../state.js?v=62';
+import { el } from '../dom.js?v=62';
+import { saveCurrentPreset } from './persist.js?v=62';
+import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=62';
+import { setStatus } from './transport.js?v=62';
+import { stopHoldPad } from '../audio/engine.js?v=62';
+import { hasSyncedHoldRetrig } from '../audio/clock.js?v=62';
 
 export function defaultPadFx() {
     return {
@@ -420,7 +420,8 @@ function renderFxPanel() {
     const padLabelEl = document.querySelector('.pad[data-pad="' + idx + '"] .pad-label');
     const padName = padLabelEl ? padLabelEl.textContent : ('PAD ' + (idx + 1));
 
-    const getActiveIdx = () => (state.padMode === 'fx' && state.fxSelectedPad != null) ? state.fxSelectedPad : null;
+    const targetIdx = idx;
+    const getActiveIdx = () => (state.padMode === 'fx' && state.fxSelectedPad === targetIdx) ? targetIdx : null;
     const getFx = () => {
         const curIdx = getActiveIdx();
         return curIdx != null ? state.fxPads[curIdx] : null;
@@ -624,29 +625,29 @@ function renderFxPanel() {
             saveCurrentPreset();
         });
         panel.querySelector('#fxP1Down').addEventListener('click', () => {
-            getFx().filterFreq = sliderToFreq(Math.max(0, freqToSlider(getFx().filterFreq) - 10));
+            if (getActiveIdx() !== targetIdx) return; getFx().filterFreq = sliderToFreq(Math.max(0, freqToSlider(getFx().filterFreq) - 10));
             syncDetailView(); saveCurrentPreset();
         });
         panel.querySelector('#fxP1Up').addEventListener('click', () => {
-            getFx().filterFreq = sliderToFreq(Math.min(100, freqToSlider(getFx().filterFreq) + 10));
+            if (getActiveIdx() !== targetIdx) return; getFx().filterFreq = sliderToFreq(Math.min(100, freqToSlider(getFx().filterFreq) + 10));
             syncDetailView(); saveCurrentPreset();
         });
         bindFxBarControl(panel.querySelector('#fxP1Bar'), (pct) => {
             if (getActiveIdx() !== idx) return;
-            getFx().filterFreq = sliderToFreq(pct);
+            if (getActiveIdx() !== targetIdx) return; getFx().filterFreq = sliderToFreq(pct);
             syncDetailView();
         });
         panel.querySelector('#fxP2Down').addEventListener('click', () => {
-            getFx().filterQ = Math.max(0.7, (getFx().filterQ || 3.5) - 1.5);
+            if (getActiveIdx() !== targetIdx) return; getFx().filterQ = Math.max(0.7, (getFx().filterQ || 3.5) - 1.5);
             syncDetailView(); saveCurrentPreset();
         });
         panel.querySelector('#fxP2Up').addEventListener('click', () => {
-            getFx().filterQ = Math.min(18, (getFx().filterQ || 3.5) + 1.5);
+            if (getActiveIdx() !== targetIdx) return; getFx().filterQ = Math.min(18, (getFx().filterQ || 3.5) + 1.5);
             syncDetailView(); saveCurrentPreset();
         });
         bindFxBarControl(panel.querySelector('#fxP2Bar'), (pct) => {
             if (getActiveIdx() !== idx) return;
-            getFx().filterQ = +(0.7 + (pct / 100) * 17.3).toFixed(1);
+            if (getActiveIdx() !== targetIdx) return; getFx().filterQ = +(0.7 + (pct / 100) * 17.3).toFixed(1);
             syncDetailView();
         });
     } else if (activeSub === 'dub') {
@@ -659,7 +660,7 @@ function renderFxPanel() {
             });
         });
         panel.querySelector('#fxP1Down').addEventListener('click', () => {
-            getFx().delayMix = Math.max(0, (getFx().delayMix || 0) - 10);
+            if (getActiveIdx() !== targetIdx) return; getFx().delayMix = Math.max(0, (getFx().delayMix || 0) - 10);
             syncDetailView(); saveCurrentPreset();
         });
         panel.querySelector('#fxP1Up').addEventListener('click', () => {
@@ -676,31 +677,31 @@ function renderFxPanel() {
             syncDetailView();
         });
         panel.querySelector('#fxP2Down').addEventListener('click', () => {
-            getFx().delayFb = Math.max(0, (getFx().delayFb !== undefined ? getFx().delayFb : 45) - 10);
+            if (getActiveIdx() !== targetIdx) return; getFx().delayFb = Math.max(0, (getFx().delayFb !== undefined ? getFx().delayFb : 45) - 10);
             syncDetailView(); saveCurrentPreset();
         });
         panel.querySelector('#fxP2Up').addEventListener('click', () => {
-            getFx().delayFb = Math.min(88, (getFx().delayFb !== undefined ? getFx().delayFb : 45) + 10);
+            if (getActiveIdx() !== targetIdx) return; getFx().delayFb = Math.min(88, (getFx().delayFb !== undefined ? getFx().delayFb : 45) + 10);
             syncDetailView(); saveCurrentPreset();
         });
         bindFxBarControl(panel.querySelector('#fxP2Bar'), (pct) => {
             if (getActiveIdx() !== idx) return;
-            getFx().delayFb = Math.min(88, pct);
+            if (getActiveIdx() !== targetIdx) return; getFx().delayFb = Math.min(88, pct);
             syncDetailView();
         });
     } else {
         const valKey = activeSub === 'reverb' ? 'reverbMix' : activeSub;
         panel.querySelector('#fxP1Down').addEventListener('click', () => {
-            getFx()[valKey] = Math.max(0, (getFx()[valKey] || 0) - 10);
+            if (getActiveIdx() !== targetIdx) return; getFx()[valKey] = Math.max(0, (getFx()[valKey] || 0) - 10);
             syncDetailView(); saveCurrentPreset();
         });
         panel.querySelector('#fxP1Up').addEventListener('click', () => {
-            getFx()[valKey] = Math.min(100, (getFx()[valKey] || 0) + 10);
+            if (getActiveIdx() !== targetIdx) return; getFx()[valKey] = Math.min(100, (getFx()[valKey] || 0) + 10);
             syncDetailView(); saveCurrentPreset();
         });
         bindFxBarControl(panel.querySelector('#fxP1Bar'), (pct) => {
             if (getActiveIdx() !== idx) return;
-            getFx()[valKey] = pct;
+            if (getActiveIdx() !== targetIdx) return; getFx()[valKey] = pct;
             syncDetailView();
         });
     }
@@ -877,6 +878,9 @@ export function handlePadModeTap(padIndex) {
         return isHoldRunning;
     }
     if (state.padMode === 'fx') {
+        if (state.fxSelectedPad !== padIndex) {
+            saveCurrentPreset();
+        }
         state.fxSelectedPad = padIndex;
         state.fxActiveEffect = null;
         renderFxPanel();
