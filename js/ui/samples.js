@@ -1,13 +1,13 @@
 // ============ СПИСОК СЭМПЛОВ / ЗАГРУЗКА / НАЗНАЧЕНИЕ ============
-import { state } from '../state.js?v=29';
-import { el } from '../dom.js?v=29';
-import { AUDIO_EXTENSIONS, PRESET_COUNT } from '../config.js?v=29';
-import { saveSampleToDB, deleteSampleFromDB, saveLayoutToDB, updateSampleNameInDB } from '../db.js?v=29';
-import { buildSampleList, updatePadsDisplay, changeSelectedPadPitch, changeSelectedPadGain, togglePadReverse, setRetrig } from './pads.js?v=29';
-import { saveCurrentPreset } from './presets.js?v=29';
-import { setStatus } from './transport.js?v=29';
-import { openSampler } from '../audio/sampler.js?v=29';
-import { stopAllSources } from '../audio/engine.js?v=29';
+import { state } from '../state.js?v=30';
+import { el } from '../dom.js?v=30';
+import { AUDIO_EXTENSIONS, PRESET_COUNT } from '../config.js?v=30';
+import { saveSampleToDB, deleteSampleFromDB, saveLayoutToDB, updateSampleNameInDB } from '../db.js?v=30';
+import { buildSampleList, updatePadsDisplay, changeSelectedPadPitch, changeSelectedPadGain, togglePadReverse, setRetrig } from './pads.js?v=30';
+import { saveCurrentPreset } from './presets.js?v=30';
+import { setStatus } from './transport.js?v=30';
+import { openSampler } from '../audio/sampler.js?v=30';
+import { stopAllSources } from '../audio/engine.js?v=30';
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 const MAX_SAMPLE_NAME = 32;
@@ -97,7 +97,11 @@ async function deleteSampleByIndex(idx) {
         pitches: [...state.currentPitches],
         gains: [...(state.currentGains || Array(16).fill(100))],
         reverse: [...(state.reversePads || Array(16).fill(false))],
-        retrig: [...(state.retrigPads || Array(16).fill('off'))]
+        retrig: [...(state.retrigPads || Array(16).fill('off'))],
+        hold: [...(state.holdPads || Array(16).fill(false))],
+        bridge: [...(state.bridgePads || Array(16).fill(false))],
+        fx: JSON.parse(JSON.stringify(state.fxPads || [])),
+        bpm: state.bpm
     };
 
     state.selectedSampleIndex = null;

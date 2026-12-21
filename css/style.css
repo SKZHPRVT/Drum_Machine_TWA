@@ -993,11 +993,12 @@ html, body {
 .pad.pad-bridge-on::after {
     content: "🔗";
     position: absolute;
-    bottom: 4px;
-    left: 5px;
+    top: 4px;
+    right: 5px;
     font-size: 10px;
     line-height: 1;
-    opacity: 0.9;
+    opacity: 0.95;
+    pointer-events: none;
 }
 .pad.pad-fx-on::before {
     content: "FX";
@@ -1011,6 +1012,10 @@ html, body {
     background: var(--accent);
     color: var(--accent-text);
     line-height: 1.1;
+    pointer-events: none;
+}
+.pad.pad-bridge-on.pad-fx-on::before {
+    right: 20px;
 }
 .pad.fx-selected-pad {
     outline: 2px solid var(--accent);
