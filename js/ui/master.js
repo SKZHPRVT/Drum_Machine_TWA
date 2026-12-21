@@ -1,7 +1,8 @@
 // ============ МАСТЕР-КАНАЛ (ARRANGEMENT / SONG TIMELINE) ============
-import { state } from '../state.js?v=98';
-import { el } from '../dom.js?v=98';
-import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=98';
+import { state } from '../state.js?v=99';
+import { el } from '../dom.js?v=99';
+import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=99';
+import { exportMasterToMp3 } from '../audio/exporter.js?v=99';
 
 const MASTER_STORAGE_KEY = 'drummachine_master_v1';
 
@@ -182,9 +183,14 @@ export function renderMasterChannel() {
             <button class="master-toggle-btn ${state.masterOpen ? 'open' : ''}" id="masterOpenBtn" type="button">
                 🎛 MASTER (${state.masterBlocks.length}) ${state.masterOpen ? '▾' : '▸'}
             </button>
-            <button class="master-mode-pill ${isMasterPlaying ? 'is-master' : ''}" id="masterPlayBtn" type="button" ${!canPlayMaster && !isMasterPlaying ? 'disabled' : ''}>
-                ${isMasterPlaying ? '■ STOP MASTER' : '▶ PLAY MASTER'}
-            </button>
+            <div class="fx-header-actions">
+                <button class="master-mode-pill" id="masterExportMp3Btn" type="button" ${!canPlayMaster ? 'disabled' : ''} title="Экспортировать трек в MP3">
+                    ⬇ MP3
+                </button>
+                <button class="master-mode-pill ${isMasterPlaying ? 'is-master' : ''}" id="masterPlayBtn" type="button" ${!canPlayMaster && !isMasterPlaying ? 'disabled' : ''}>
+                    ${isMasterPlaying ? '■ STOP' : '▶ PLAY'}
+                </button>
+            </div>
         </div>
     `;
 
@@ -346,6 +352,7 @@ export function renderMasterChannel() {
 function bindMasterTopEvents(wrap) {
     const openBtn = wrap.querySelector('#masterOpenBtn');
     const mPlayBtn = wrap.querySelector('#masterPlayBtn');
+    const mp3Btn = wrap.querySelector('#masterExportMp3Btn');
     if (openBtn) {
         openBtn.addEventListener('click', () => {
             state.masterOpen = !state.masterOpen;
@@ -366,6 +373,31 @@ function bindMasterTopEvents(wrap) {
                 if (state._transportHooks) state._transportHooks.startPlayback('master');
             }
             renderMasterChannel();
+        });
+    }
+    if (mp3Btn) {
+        mp3Btn.addEventListener('click', async () => {
+            if (mp3Btn.dataset.exporting === '1') return;
+            mp3Btn.dataset.exporting = '1';
+            mp3Btn.disabled = true;
+            const prevText = mp3Btn.textContent;
+            try {
+                await exportMasterToMp3((pct) => {
+                    mp3Btn.textContent = `⏳ ${pct}%`;
+                });
+                mp3Btn.textContent = '✓ MP3';
+                setTimeout(() => {
+                    mp3Btn.textContent = prevText;
+                    mp3Btn.disabled = false;
+                    mp3Btn.dataset.exporting = '0';
+                }, 1500);
+            } catch (err) {
+                console.error('MP3 export failed:', err);
+                alert(err && err.message ? err.message : 'Ошибка экспорта в MP3');
+                mp3Btn.textContent = prevText;
+                mp3Btn.disabled = false;
+                mp3Btn.dataset.exporting = '0';
+            }
         });
     }
 }
