@@ -1,10 +1,10 @@
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=38';
-import { el } from '../dom.js?v=38';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=38';
-import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=38';
-import { registerStopPlayback } from './presets.js?v=38';
-import { saveCurrentPreset } from './persist.js?v=38';
+import { state } from '../state.js?v=40';
+import { el } from '../dom.js?v=40';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=40';
+import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=40';
+import { registerStopPlayback } from './presets.js?v=40';
+import { saveCurrentPreset } from './persist.js?v=40';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
@@ -380,16 +380,21 @@ export function setupTransportUI() {
         }
     });
 
+    el.stopBtn.disabled = false;
     el.stopBtn.addEventListener('click', () => {
         stopPlayback();
         stopAllSources();
         stopMetronome();
+        document.querySelectorAll('.pad.active, .pad.pad-hold-playing').forEach(p => {
+            p.classList.remove('active', 'pad-hold-playing');
+        });
         if (state.isRecording) {
             state.isRecording = false;
             el.recordBtn.classList.remove('recording');
             el.recordBtn.textContent = '⏺ REC';
         }
         el.stopBtn.disabled = false;
+        setStatus('ready');
     });
 
     el.clearBtn.addEventListener('click', function() {
