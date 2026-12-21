@@ -1,7 +1,7 @@
 // ============ ВНУТРЕННИЙ PIANO ROLL (🎹) И STEP SEQUENCER (SEQ) ДЛЯ КАЖДОГО ПЭДА ============
-import { state } from '../state.js?v=67';
-import { playPad, initAudio } from '../audio/engine.js?v=67';
-import { getPadLabel } from './pads.js?v=67';
+import { state } from '../state.js?v=68';
+import { playPad, initAudio } from '../audio/engine.js?v=68';
+import { getPadLabel } from './pads.js?v=68';
 
 const SEQ_STORAGE_KEY = 'drummachine_seq_v2';
 
@@ -130,9 +130,11 @@ export function triggerPadSequence(padIndex, startTime, opts = {}) {
     if (!state.padSeqTimers) state.padSeqTimers = {};
     state.padSeqTimers[padIndex] = [];
 
+    const baseStart = (typeof startTime === 'number' && startTime > ctx.currentTime) ? startTime : (ctx.currentTime + 0.004);
     events.forEach((ev, idxInSeq) => {
-        const hitTime = t0 + ev.step * stepDur;
-        playPad(padIndex, hitTime, {
+        const isStepZero = (ev.step === 0 && !(typeof startTime === 'number' && startTime > ctx.currentTime + 0.01));
+        const hitTime = baseStart + ev.step * stepDur;
+        playPad(padIndex, isStepZero ? undefined : hitTime, {
             ...opts,
             padPitch: basePitch + ev.semi,
             _fromPadSeq: true,
@@ -140,7 +142,7 @@ export function triggerPadSequence(padIndex, startTime, opts = {}) {
         });
 
         // Визуальная вспышка пэда на каждом ударе фразы
-        const delayMs = Math.max(0, (hitTime - ctx.currentTime) * 1000);
+        const delayMs = isStepZero ? 0 : Math.max(0, (hitTime - ctx.currentTime) * 1000);
         const tOn = setTimeout(() => {
             const padEl = document.querySelector('.pad[data-pad="' + padIndex + '"]');
             if (padEl) {
@@ -161,6 +163,12 @@ export function stopPadSequence(padIndex) {
     if (state.padSeqTimers && state.padSeqTimers[padIndex]) {
         state.padSeqTimers[padIndex].forEach(t => clearTimeout(t));
         state.padSeqTimers[padIndex] = [];
+    }
+    if (state.activePadSeqSources && state.activePadSeqSources[padIndex]) {
+        state.activePadSeqSources[padIndex].forEach(src => {
+            try { src.stop(); } catch (e) {}
+        });
+        state.activePadSeqSources[padIndex] = [];
     }
 }
 

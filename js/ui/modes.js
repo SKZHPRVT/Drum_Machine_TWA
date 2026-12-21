@@ -1,12 +1,12 @@
 // ============ РЕЖИМЫ ПЭДОВ: HOLD / BRIDGE (CHOKE) / FX ============
-import { state } from '../state.js?v=67';
-import { el } from '../dom.js?v=67';
-import { saveCurrentPreset } from './persist.js?v=67';
-import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=67';
-import { setStatus } from './transport.js?v=67';
-import { stopHoldPad } from '../audio/engine.js?v=67';
-import { hasSyncedHoldRetrig } from '../audio/clock.js?v=67';
-import { renderSequencerPanel } from './sequencer.js?v=67';
+import { state } from '../state.js?v=68';
+import { el } from '../dom.js?v=68';
+import { saveCurrentPreset } from './persist.js?v=68';
+import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=68';
+import { setStatus } from './transport.js?v=68';
+import { stopHoldPad } from '../audio/engine.js?v=68';
+import { hasSyncedHoldRetrig } from '../audio/clock.js?v=68';
+import { renderSequencerPanel } from './sequencer.js?v=68';
 
 export function defaultPadFx() {
     return {

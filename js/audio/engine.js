@@ -1,13 +1,13 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=67';
-import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=67';
-import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=67';
-import { hasPadPattern, triggerPadSequence, stopPadSequence, stopAllPadSequences } from '../ui/sequencer.js?v=67';
+import { state } from '../state.js?v=68';
+import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=68';
+import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=68';
+import { hasPadPattern, triggerPadSequence, stopPadSequence, stopAllPadSequences } from '../ui/sequencer.js?v=68';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=67';
+} from './generators.js?v=68';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -84,7 +84,7 @@ export function playPad(padIndex, time, opts) {
     const isHoldTogglePad = !!(state.holdPads && state.holdPads[padIndex]);
     const stopAtTime = (typeof time === 'number' && time > 0) ? time : 0;
 
-    if (!isPb && !isScheduledSeqHit) {
+    if (!isPb && !isFromPadSeq) {
         const isHoldRunning = isHoldTogglePad && (
             state.activeSources[padIndex] ||
             hasSyncedHoldRetrig(padIndex)
@@ -194,8 +194,12 @@ export function playPad(padIndex, time, opts) {
     const isImmediate = !(typeof time === 'number' && time > 0);
     const when = isImmediate ? state.audioCtx.currentTime : time;
 
-    const isScheduledSeqHit = !!(opts && opts._fromPadSeq && typeof time === 'number' && time > 0);
-    if (isPb || isScheduledSeqHit) {
+    const isFromPadSeq = !!(opts && opts._fromPadSeq);
+    if (isFromPadSeq) {
+        if (!state.activePadSeqSources) state.activePadSeqSources = {};
+        if (!state.activePadSeqSources[padIndex]) state.activePadSeqSources[padIndex] = [];
+        state.activePadSeqSources[padIndex].push(source);
+    } else if (isPb) {
         if (!state.playbackPadSources) state.playbackPadSources = {};
         if (!state.playbackPadGains) state.playbackPadGains = {};
         const safeWhen = Math.max(state.audioCtx.currentTime, when);
@@ -240,7 +244,12 @@ export function playPad(padIndex, time, opts) {
     source.start(isImmediate ? 0 : when);
 
     source.onended = function() {
-        if (isPb) {
+        if (isFromPadSeq) {
+            if (state.activePadSeqSources && state.activePadSeqSources[padIndex]) {
+                const i = state.activePadSeqSources[padIndex].indexOf(source);
+                if (i !== -1) state.activePadSeqSources[padIndex].splice(i, 1);
+            }
+        } else if (isPb) {
             if (state.playbackPadSources && state.playbackPadSources[padIndex] === source) {
                 state.playbackPadSources[padIndex] = null;
             }
