@@ -1,7 +1,7 @@
 // ============ МАСТЕР-КАНАЛ (ARRANGEMENT / SONG TIMELINE) ============
-import { state } from '../state.js?v=96';
-import { el } from '../dom.js?v=96';
-import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=96';
+import { state } from '../state.js?v=97';
+import { el } from '../dom.js?v=97';
+import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=97';
 
 const MASTER_STORAGE_KEY = 'drummachine_master_v1';
 
@@ -45,8 +45,8 @@ export function loadMasterFromStorage() {
 
 export function getMasterTotalBars() {
     ensureMasterState();
-    if (state.masterBlocks.length === 0) return 4;
-    let maxEnd = 4;
+    if (state.masterBlocks.length === 0) return 1;
+    let maxEnd = 1;
     state.masterBlocks.forEach(b => {
         const clip = (state.clips || []).find(c => c.id === b.clipId);
         const len = clip ? (clip.bars || 1) : (b.bars || 1);
