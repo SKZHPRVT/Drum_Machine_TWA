@@ -1,12 +1,12 @@
-import { renderMasterChannel, scheduleMasterBar, hasActiveMasterArrangement, getMasterTotalBars, saveMasterToStorage } from './master.js?v=93';
-import { getPadLabel } from './pads.js?v=93';
+import { renderMasterChannel, scheduleMasterBar, hasActiveMasterArrangement, getMasterTotalBars, saveMasterToStorage } from './master.js?v=94';
+import { getPadLabel } from './pads.js?v=94';
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=93';
-import { el } from '../dom.js?v=93';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=93';
-import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=93';
-import { registerStopPlayback } from './presets.js?v=93';
-import { saveCurrentPreset } from './persist.js?v=93';
+import { state } from '../state.js?v=94';
+import { el } from '../dom.js?v=94';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=94';
+import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=94';
+import { registerStopPlayback } from './presets.js?v=94';
+import { saveCurrentPreset } from './persist.js?v=94';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
@@ -616,6 +616,7 @@ export function stopPlayback(keepRecording = false) {
 registerStopPlayback(stopPlayback);
 
 export function startPlayback(source = 'sandbox') {
+    state.playbackSource = (source === 'master') ? 'master' : 'sandbox';
     // Если вдруг осталась незавершённая запись в буфере — сохраним её как клип
     if (state.recordedEvents && state.recordedEvents.length > 0 && !state.isRecording) {
         finalizeCurrentRecordingClip();
@@ -871,3 +872,5 @@ export function setupTransportUI() {
         toggleMetronome();
     });
 }
+
+state._transportHooks = { startPlayback, stopPlayback };

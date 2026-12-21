@@ -1,23 +1,23 @@
 // ============ ТОЧКА ВХОДА ============
-import { state } from './state.js?v=93';
-import { el } from './dom.js?v=93';
-import { DEFAULT_LAYOUT, DEFAULT_PITCHES, PRESET_COUNT } from './config.js?v=93';
-import { openDB, loadAllSamplesFromDB, loadAllLayoutsFromDB, clearLayoutsDB } from './db.js?v=93';
-import { initAudio, resumeAudio } from './audio/engine.js?v=93';
-import { buildSampleList, updatePadsDisplay, loadRetrigFromStorage } from './ui/pads.js?v=93';
-import { updatePresetButtons } from './ui/presets.js?v=93';
-import { setupSamplesUI, toggleSampleList } from './ui/samples.js?v=93';
-import { setupTransportUI, setStatus, loadBpmFromStorage, loadClipsFromStorage, renderClipsSandbox } from './ui/transport.js?v=93';
-import { loadSequencerFromStorage } from './ui/sequencer.js?v=93';
-import { loadMasterFromStorage, renderMasterChannel } from './ui/master.js?v=93';
-import { setupHeaderUI } from './ui/header.js?v=93';
-import { setupTouchHandlers } from './input/touch.js?v=93';
-import { loadGlobalPitchFromStorage } from './ui/persist.js?v=93';
-import { loadThemeFromStorage, applyCurrentTheme } from './ui/theme.js?v=93';
-import { setupSettingsUI, toggleSettings } from './ui/settings.js?v=93';
-import { setupInfoUI, toggleInfo } from './ui/info.js?v=93';
-import { setupSamplerUI, closeSampler } from './audio/sampler.js?v=93';
-import { setupPadModesUI, ensurePadModeArrays, updateModeBadges } from './ui/modes.js?v=93';
+import { state } from './state.js?v=94';
+import { el } from './dom.js?v=94';
+import { DEFAULT_LAYOUT, DEFAULT_PITCHES, PRESET_COUNT } from './config.js?v=94';
+import { openDB, loadAllSamplesFromDB, loadAllLayoutsFromDB, clearLayoutsDB } from './db.js?v=94';
+import { initAudio, resumeAudio } from './audio/engine.js?v=94';
+import { buildSampleList, updatePadsDisplay, loadRetrigFromStorage } from './ui/pads.js?v=94';
+import { updatePresetButtons } from './ui/presets.js?v=94';
+import { setupSamplesUI, toggleSampleList } from './ui/samples.js?v=94';
+import { setupTransportUI, setStatus, loadBpmFromStorage, loadClipsFromStorage, renderClipsSandbox } from './ui/transport.js?v=94';
+import { loadSequencerFromStorage } from './ui/sequencer.js?v=94';
+import { loadMasterFromStorage, renderMasterChannel } from './ui/master.js?v=94';
+import { setupHeaderUI } from './ui/header.js?v=94';
+import { setupTouchHandlers } from './input/touch.js?v=94';
+import { loadGlobalPitchFromStorage } from './ui/persist.js?v=94';
+import { loadThemeFromStorage, applyCurrentTheme } from './ui/theme.js?v=94';
+import { setupSettingsUI, toggleSettings } from './ui/settings.js?v=94';
+import { setupInfoUI, toggleInfo } from './ui/info.js?v=94';
+import { setupSamplerUI, closeSampler } from './audio/sampler.js?v=94';
+import { setupPadModesUI, ensurePadModeArrays, updateModeBadges } from './ui/modes.js?v=94';
 
 const LAYOUT_MIGRATION_FLAG = '_layout_v3_migrated';
 

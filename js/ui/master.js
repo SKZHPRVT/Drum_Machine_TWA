@@ -1,8 +1,7 @@
 // ============ МАСТЕР-КАНАЛ (ARRANGEMENT / SONG TIMELINE) ============
-import { state } from '../state.js?v=93';
-import { el } from '../dom.js?v=93';
-import { playPad } from '../audio/engine.js?v=93';
-import { startPlayback, stopPlayback } from './transport.js?v=93';
+import { state } from '../state.js?v=94';
+import { el } from '../dom.js?v=94';
+import { playPad } from '../audio/engine.js?v=94';
 
 const MASTER_STORAGE_KEY = 'drummachine_master_v1';
 
@@ -337,7 +336,7 @@ export function renderMasterChannel() {
         if (delBtn) delBtn.addEventListener('click', () => {
             state.masterBlocks = state.masterBlocks.filter(b => b.id !== selectedBlock.id);
             state.selectedMasterBlockId = null;
-            if (state.masterBlocks.length === 0 && state.isPlaying && state.playbackSource === 'master') stopPlayback(false);
+            if (state.masterBlocks.length === 0 && state.isPlaying && state.playbackSource === 'master') if (state._transportHooks) state._transportHooks.stopPlayback(false);
             saveMasterToStorage();
             renderMasterChannel();
         });
@@ -357,9 +356,9 @@ function bindMasterTopEvents(wrap) {
     if (mPlayBtn) {
         mPlayBtn.addEventListener('click', () => {
             if (state.isPlaying && state.playbackSource === 'master') {
-                stopPlayback(false);
+                if (state._transportHooks) state._transportHooks.stopPlayback(false);
             } else {
-                startPlayback('master');
+                if (state._transportHooks) state._transportHooks.startPlayback('master');
             }
         });
     }
