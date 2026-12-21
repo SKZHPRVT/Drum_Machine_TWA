@@ -1,11 +1,11 @@
 // ============ РЕЖИМЫ ПЭДОВ: HOLD / BRIDGE (CHOKE) / FX ============
-import { state } from '../state.js?v=56';
-import { el } from '../dom.js?v=56';
-import { saveCurrentPreset } from './persist.js?v=56';
-import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=56';
-import { setStatus } from './transport.js?v=56';
-import { stopHoldPad } from '../audio/engine.js?v=56';
-import { hasSyncedHoldRetrig } from '../audio/clock.js?v=56';
+import { state } from '../state.js?v=57';
+import { el } from '../dom.js?v=57';
+import { saveCurrentPreset } from './persist.js?v=57';
+import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=57';
+import { setStatus } from './transport.js?v=57';
+import { stopHoldPad } from '../audio/engine.js?v=57';
+import { hasSyncedHoldRetrig } from '../audio/clock.js?v=57';
 
 export function defaultPadFx() {
     return {
@@ -29,10 +29,20 @@ export function ensurePadModeArrays() {
         state.fxPads = Array.from({ length: 16 }, () => defaultPadFx());
     } else {
         for (let i = 0; i < 16; i++) {
-            state.fxPads[i] = { ...defaultPadFx(), ...(state.fxPads[i] || {}) };
+            if (!state.fxPads[i] || typeof state.fxPads[i] !== 'object') {
+                state.fxPads[i] = defaultPadFx();
+            } else {
+                const cur = state.fxPads[i];
+                const def = defaultPadFx();
+                for (const k in def) {
+                    if (cur[k] === undefined) cur[k] = def[k];
+                }
+            }
         }
     }
 }
+
+const BYPASS_SHAPER_CURVE = new Float32Array([-1, 0, 1]);
 
 function makeDistortionCurve(amount) {
     const k = amount * 4.5;
@@ -81,7 +91,7 @@ export function applyLiveFxToPad(padIndex) {
                 entry.filter.frequency.setValueAtTime(Math.max(35, Math.min(20000, fx.filterFreq)), now);
             }
             if (entry.shaper && entry.postDriveGain) {
-                entry.shaper.curve = (fx.drive || 0) > 0 ? makeDistortionCurve(fx.drive) : null;
+                entry.shaper.curve = (fx.drive || 0) > 0 ? makeDistortionCurve(fx.drive) : BYPASS_SHAPER_CURVE;
                 entry.postDriveGain.gain.setValueAtTime(1.0 / (1 + ((fx.drive || 0) / 100) * 0.35), now);
             }
             if (entry.delay && entry.delayWet) {
@@ -124,7 +134,7 @@ export function connectPadWithFx(ctx, sourceNode, destinationNode, padIndex, fxO
 
     // 2. Drive
     const shaper = ctx.createWaveShaper();
-    shaper.curve = (fx.drive || 0) > 0 ? makeDistortionCurve(fx.drive) : null;
+    shaper.curve = (fx.drive || 0) > 0 ? makeDistortionCurve(fx.drive) : BYPASS_SHAPER_CURVE;
     const postDriveGain = ctx.createGain();
     postDriveGain.gain.setValueAtTime(1.0 / (1 + ((fx.drive || 0) / 100) * 0.35), ctx.currentTime);
     current.connect(shaper);
@@ -213,22 +223,40 @@ export function updateModeBadges() {
 
 function bindFxBarControl(barEl, onChangePercent) {
     if (!barEl) return;
+    let dragging = false;
     const updateFromClientX = (clientX) => {
         const rect = barEl.getBoundingClientRect();
         if (!rect.width) return;
         const pct = Math.max(0, Math.min(100, Math.round(((clientX - rect.left) / rect.width) * 100)));
         onChangePercent(pct);
     };
-    barEl.addEventListener('pointerdown', (e) => {
+    barEl.addEventListener('touchstart', (e) => {
         e.preventDefault();
-        try { barEl.setPointerCapture(e.pointerId); } catch(err) {}
+        e.stopPropagation();
+        dragging = true;
+        if (e.touches && e.touches[0]) updateFromClientX(e.touches[0].clientX);
+    }, { passive: false });
+    barEl.addEventListener('touchmove', (e) => {
+        if (!dragging) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.touches && e.touches[0]) updateFromClientX(e.touches[0].clientX);
+    }, { passive: false });
+    barEl.addEventListener('touchend', () => {
+        if (dragging) { dragging = false; saveCurrentPreset(); }
+    });
+    barEl.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        dragging = true;
         updateFromClientX(e.clientX);
     });
-    barEl.addEventListener('pointermove', (e) => {
-        if (e.buttons === 0 && e.pointerType === 'mouse') return;
+    window.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
         updateFromClientX(e.clientX);
     });
-    barEl.addEventListener('pointerup', () => saveCurrentPreset());
+    window.addEventListener('mouseup', () => {
+        if (dragging) { dragging = false; saveCurrentPreset(); }
+    });
 }
 
 function renderFxPanel() {
