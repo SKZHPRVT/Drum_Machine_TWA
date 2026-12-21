@@ -1,12 +1,12 @@
 // ============ РЕЖИМЫ ПЭДОВ: HOLD / BRIDGE (CHOKE) / FX ============
-import { state } from '../state.js?v=75';
-import { el } from '../dom.js?v=75';
-import { saveCurrentPreset } from './persist.js?v=75';
-import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=75';
-import { setStatus } from './transport.js?v=75';
-import { playPad, stopHoldPad, resumeAudio } from '../audio/engine.js?v=75';
-import { hasSyncedHoldRetrig } from '../audio/clock.js?v=75';
-import { renderSequencerPanel } from './sequencer.js?v=75';
+import { state } from '../state.js?v=76';
+import { el } from '../dom.js?v=76';
+import { saveCurrentPreset } from './persist.js?v=76';
+import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=76';
+import { setStatus } from './transport.js?v=76';
+import { playPad, stopHoldPad, resumeAudio } from '../audio/engine.js?v=76';
+import { hasSyncedHoldRetrig } from '../audio/clock.js?v=76';
+import { renderSequencerPanel } from './sequencer.js?v=76';
 
 export function defaultPadFx() {
     return {
@@ -911,7 +911,7 @@ function renderLiveKeysPanel() {
         keyEl.classList.add('pressed');
         setTimeout(() => keyEl.classList.remove('pressed'), 130);
         // Вызываем playPad с _fromPadSeq: true, чтобы играть отдельными нотами даже если в пэд записан паттерн
-        playPad(idx, undefined, { padPitch: totalSemi, _fromPadSeq: true });
+        playPad(idx, undefined, { padPitch: totalSemi, _fromKeys: true });
     };
 
     const wrap = panel.querySelector('#liveKeysWrap');

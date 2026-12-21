@@ -1,11 +1,11 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=75';
-import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=75';
+import { state } from '../state.js?v=76';
+import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=76';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=75';
+} from './generators.js?v=76';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -83,24 +83,27 @@ export function playPad(padIndex, time, opts) {
     const stopAtTime = (typeof time === 'number' && time > 0) ? time : 0;
 
     const isFromPadSeq = !!(opts && opts._fromPadSeq);
+    const isFromKeys = !!(opts && opts._fromKeys);
     if (!isPb && !isFromPadSeq) {
         const isHoldRunning = isHoldTogglePad && (
             state.activeSources[padIndex] ||
             hasSyncedHoldRetrig(padIndex)
         );
-        // Если у пэда включён режим HOLD и он уже играет/долбит ретриг — повторный тап выключает его
-        if (isHoldRunning && !(opts && opts._fromHoldRetrig) && !(opts && opts._fromPadSeq)) {
-            stopHoldPad(padIndex);
-            if (state._uiHooks && state._uiHooks.updateModeBadges) state._uiHooks.updateModeBadges();
-            return 0;
-        }
-        // Если у пэда прописана внутренняя мелодия (🎹) или ритм (SEQ) — запускаем всю фразу!
-        if (!(opts && opts._fromPadSeq) && (state._seqHooks && state._seqHooks.hasPadPattern(padIndex))) {
-            if (isHoldTogglePad && !(opts && opts._fromHoldRetrig)) {
-                registerSyncedRetrig('hold-' + padIndex, padIndex, { isHold: true, isPadSeq: true });
+        if (!isFromKeys) {
+            // Если у пэда включён режим HOLD и он уже играет/долбит ретриг — повторный тап выключает его
+            if (isHoldRunning && !(opts && opts._fromHoldRetrig) && !(opts && opts._fromPadSeq)) {
+                stopHoldPad(padIndex);
                 if (state._uiHooks && state._uiHooks.updateModeBadges) state._uiHooks.updateModeBadges();
+                return 0;
             }
-            return state._seqHooks.triggerPadSequence(padIndex, time, opts || {});
+            // Если у пэда прописана внутренняя мелодия (🎹) или ритм (SEQ) — запускаем всю фразу!
+            if (!(opts && opts._fromPadSeq) && (state._seqHooks && state._seqHooks.hasPadPattern(padIndex))) {
+                if (isHoldTogglePad && !(opts && opts._fromHoldRetrig)) {
+                    registerSyncedRetrig('hold-' + padIndex, padIndex, { isHold: true, isPadSeq: true });
+                    if (state._uiHooks && state._uiHooks.updateModeBadges) state._uiHooks.updateModeBadges();
+                }
+                return state._seqHooks.triggerPadSequence(padIndex, time, opts || {});
+            }
         }
         const nowCtx = state.audioCtx.currentTime;
         const cutAt = stopAtTime > nowCtx ? stopAtTime : nowCtx;
@@ -178,7 +181,7 @@ export function playPad(padIndex, time, opts) {
     // Подключаем любой HOLD-пэд к единому мастер-клоку BPM:
     // - если есть retrig -> бьёт по сетке retrig
     // - если retrig выключен -> перезапускает сэмпл по его длине, выровненной в такты BPM
-    if (!isPb && isHoldMode && !(opts && opts._fromHoldRetrig)) {
+    if (!isPb && !isFromKeys && isHoldMode && !(opts && opts._fromHoldRetrig)) {
         registerSyncedRetrig('hold-' + padIndex, padIndex, { isHold: true });
     }
 
