@@ -1,10 +1,10 @@
 // ============ КНОПКИ ШАПКИ ============
-import { state } from '../state.js?v=100';
-import { el } from '../dom.js?v=100';
-import { PITCH_MIN, PITCH_MAX, DONATE_URL_TG, DONATE_URL_WEB } from '../config.js?v=100';
-import { loadPreset, saveCurrentPreset, updatePresetButtons, resetRecordingOnBankSwitch } from './presets.js?v=100';
-import { toggleSampleList } from './samples.js?v=100';
-import { setStatus } from './transport.js?v=100';
+import { state } from '../state.js?v=101';
+import { el } from '../dom.js?v=101';
+import { PITCH_MIN, PITCH_MAX, DONATE_URL_TG, DONATE_URL_WEB } from '../config.js?v=101';
+import { loadPreset, saveCurrentPreset, updatePresetButtons, resetRecordingOnBankSwitch } from './presets.js?v=101';
+import { toggleSampleList } from './samples.js?v=101';
+import { setStatus } from './transport.js?v=101';
 
 function tg() {
     return (window.Telegram && window.Telegram.WebApp) || null;

@@ -1,6 +1,6 @@
 // ============ ЭКСПОРТ МАСТЕР-КАНАЛА В MP3 ============
-import { state } from '../state.js?v=100';
-import { getMasterTotalBars } from '../ui/master.js?v=100';
+import { state } from '../state.js?v=101';
+import { getMasterTotalBars } from '../ui/master.js?v=101';
 
 let lameLoadPromise = null;
 
@@ -9,7 +9,7 @@ function ensureLameJs() {
     if (lameLoadPromise) return lameLoadPromise;
     lameLoadPromise = new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = 'https://jsdelivr.net';
+        script.src = 'js/vendor/lame.min.js?v=101';
         script.onload = () => {
             if (window.lamejs) resolve(window.lamejs);
             else reject(new Error('lamejs не инициализирован'));
