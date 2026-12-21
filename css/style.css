@@ -910,8 +910,8 @@ html, body {
 .pad-retrig,
 .pad-reverse {
     position: absolute;
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
     border-radius: 50%;
     background: var(--btn-bg);
     color: var(--btn-text);
@@ -990,10 +990,20 @@ html, body {
     content: "🔗";
     position: absolute;
     top: 4px;
-    right: 5px;
-    font-size: 10px;
+    right: 4px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    border: 1px solid var(--control-border);
+    font-size: 9px;
     line-height: 1;
-    opacity: 0.95;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    opacity: 1;
     pointer-events: none;
 }
 .pad.pad-fx-on::before {
@@ -1011,7 +1021,7 @@ html, body {
     pointer-events: none;
 }
 .pad.pad-bridge-on.pad-fx-on::before {
-    right: 20px;
+    right: 25px;
 }
 .pad.fx-selected-pad {
     outline: 2px solid var(--accent);
