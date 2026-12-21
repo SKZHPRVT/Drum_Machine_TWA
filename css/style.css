@@ -955,7 +955,7 @@ html, body {
     flex: 1;
     height: 34px;
     border: var(--control-border-w) solid var(--control-border);
-    border-radius: var(--btn-radius);
+    border-radius: 6px;
     background: var(--btn-bg);
     color: var(--btn-text);
     font-size: 11px;
@@ -1020,7 +1020,7 @@ html, body {
     padding: 10px;
     box-sizing: border-box;
     border: var(--control-border-w) solid var(--control-border);
-    border-radius: var(--btn-radius);
+    border-radius: 6px;
     background: var(--panel-bg, var(--btn-bg));
     color: var(--control-text);
 }
