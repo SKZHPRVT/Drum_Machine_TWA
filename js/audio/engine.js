@@ -1,11 +1,11 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=25';
-import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=25';
+import { state } from '../state.js?v=26';
+import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=26';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=25';
+} from './generators.js?v=26';
 
 export function initAudio() {
     if (state.audioCtx) return;
