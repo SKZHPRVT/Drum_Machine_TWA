@@ -1210,3 +1210,55 @@ html, body {
     border-color: #ffffff;
     opacity: 1;
 }
+
+.mode-btn.active-pad {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--accent);
+}
+.pad-params-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+.pad-params-full {
+    grid-column: 1 / -1;
+}
+.pad-param-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+.pad-param-step-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: var(--control-border-w) solid var(--control-border);
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.pad-param-step-btn:active,
+.pad-param-step-btn.active {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--accent);
+}
+.pad-retrig-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+}
+.pad-retrig-row .fx-chip {
+    flex: 1;
+    min-width: 32px;
+    text-align: center;
+    padding: 3px 4px;
+}

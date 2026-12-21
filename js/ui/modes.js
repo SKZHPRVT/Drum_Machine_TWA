@@ -1,10 +1,11 @@
 // ============ РЕЖИМЫ ПЭДОВ: HOLD / BRIDGE (CHOKE) / FX ============
-import { state } from '../state.js?v=51';
-import { el } from '../dom.js?v=51';
-import { saveCurrentPreset } from './persist.js?v=51';
-import { setStatus } from './transport.js?v=51';
-import { stopHoldPad } from '../audio/engine.js?v=51';
-import { hasSyncedHoldRetrig } from '../audio/clock.js?v=51';
+import { state } from '../state.js?v=52';
+import { el } from '../dom.js?v=52';
+import { saveCurrentPreset } from './persist.js?v=52';
+import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=52';
+import { setStatus } from './transport.js?v=52';
+import { stopHoldPad } from '../audio/engine.js?v=52';
+import { hasSyncedHoldRetrig } from '../audio/clock.js?v=52';
 
 export function defaultPadFx() {
     return {
@@ -176,7 +177,7 @@ export function updateModeBadges() {
         padEl.classList.toggle('pad-hold-playing', !isHoldConfigMode && isHoldPlaying);
         padEl.classList.toggle('pad-bridge-on', !!state.bridgePads[idx]);
         padEl.classList.toggle('pad-fx-on', hasActiveFx(state.fxPads[idx]));
-        padEl.classList.toggle('fx-selected-pad', state.padMode === 'fx' && state.fxSelectedPad === idx);
+        padEl.classList.toggle('fx-selected-pad', (state.padMode === 'fx' || state.padMode === 'pad') && state.fxSelectedPad === idx);
     });
 }
 
@@ -310,20 +311,123 @@ function sliderToFreq(val) {
     return Math.round(Math.exp(min + (val / 100) * (max - min)));
 }
 
+function renderPadParamsPanel() {
+    const panel = document.getElementById('padParamsPanel');
+    if (!panel) return;
+    if (state.padMode !== 'pad' || state.fxSelectedPad == null) {
+        panel.classList.remove('visible');
+        return;
+    }
+    const idx = state.fxSelectedPad;
+    const si = state.currentLayout ? state.currentLayout[idx] : idx;
+    const padName = getPadLabel(si);
+    const vol = (state.currentGains && state.currentGains[idx] !== undefined) ? state.currentGains[idx] : 100;
+    const pitch = (state.currentPitches && state.currentPitches[idx] !== undefined) ? state.currentPitches[idx] : 0;
+    const rev = !!(state.reversePads && state.reversePads[idx]);
+    const retrig = (state.retrigPads && state.retrigPads[idx]) || 'off';
+
+    panel.innerHTML = `
+        <div class="fx-header">
+            <span class="fx-title">PAD ${idx + 1} · ${padName}</span>
+            <div class="fx-header-actions">
+                <button class="fx-reset-btn" id="padParamsResetBtn">Сброс</button>
+                <button class="fx-close-btn" id="padParamsCloseBtn">✕</button>
+            </div>
+        </div>
+        <div class="pad-params-grid">
+            <div class="fx-cell">
+                <div class="fx-cell-top"><span>🔊 VOLUME</span></div>
+                <div class="pad-param-row">
+                    <button class="pad-param-step-btn" id="ppVolDown">−</button>
+                    <span class="fx-val" id="ppVolVal">${vol}%</span>
+                    <button class="pad-param-step-btn" id="ppVolUp">+</button>
+                </div>
+            </div>
+            <div class="fx-cell">
+                <div class="fx-cell-top"><span>🎵 PITCH</span></div>
+                <div class="pad-param-row">
+                    <button class="pad-param-step-btn" id="ppPitchDown">−</button>
+                    <span class="fx-val" id="ppPitchVal">${(pitch >= 0 ? '+' : '') + pitch}</span>
+                    <button class="pad-param-step-btn" id="ppPitchUp">+</button>
+                </div>
+            </div>
+            <div class="fx-cell pad-params-full">
+                <div class="fx-cell-top">
+                    <span>⇄ REVERSE</span>
+                    <button class="fx-type-btn ${rev ? 'active' : ''}" id="ppRevBtn">${rev ? 'ON' : 'OFF'}</button>
+                </div>
+            </div>
+            <div class="fx-cell pad-params-full">
+                <div class="fx-cell-top"><span>↻ RETRIG</span></div>
+                <div class="pad-retrig-row">
+                    ${['off', '1/1', '1/2', '1/4', '1/8', '1/16', '1/32'].map(r =>
+                        `<button class="fx-chip ${retrig === r ? 'active' : ''}" data-pp-retrig="${r}">${r === 'off' ? 'Off' : r}</button>`
+                    ).join('')}
+                </div>
+            </div>
+        </div>
+    `;
+    panel.classList.add('visible');
+
+    panel.querySelector('#padParamsCloseBtn').addEventListener('click', () => setPadMode(null));
+    panel.querySelector('#padParamsResetBtn').addEventListener('click', () => {
+        setPadGain(idx, 100);
+        setPadPitch(idx, 0);
+        if (state.reversePads && state.reversePads[idx]) togglePadReverse(idx);
+        setRetrig(idx, 'off');
+        renderPadParamsPanel();
+    });
+    panel.querySelector('#ppVolDown').addEventListener('click', () => {
+        const cur = (state.currentGains && state.currentGains[idx] !== undefined) ? state.currentGains[idx] : 100;
+        setPadGain(idx, cur - 5);
+        renderPadParamsPanel();
+    });
+    panel.querySelector('#ppVolUp').addEventListener('click', () => {
+        const cur = (state.currentGains && state.currentGains[idx] !== undefined) ? state.currentGains[idx] : 100;
+        setPadGain(idx, cur + 5);
+        renderPadParamsPanel();
+    });
+    panel.querySelector('#ppPitchDown').addEventListener('click', () => {
+        const cur = (state.currentPitches && state.currentPitches[idx] !== undefined) ? state.currentPitches[idx] : 0;
+        setPadPitch(idx, cur - 1);
+        renderPadParamsPanel();
+    });
+    panel.querySelector('#ppPitchUp').addEventListener('click', () => {
+        const cur = (state.currentPitches && state.currentPitches[idx] !== undefined) ? state.currentPitches[idx] : 0;
+        setPadPitch(idx, cur + 1);
+        renderPadParamsPanel();
+    });
+    panel.querySelector('#ppRevBtn').addEventListener('click', () => {
+        togglePadReverse(idx);
+        renderPadParamsPanel();
+    });
+    panel.querySelectorAll('[data-pp-retrig]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            setRetrig(idx, btn.dataset.ppRetrig);
+            renderPadParamsPanel();
+        });
+    });
+}
+
 export function setPadMode(mode) {
     state.padMode = (state.padMode === mode) ? null : mode;
     const holdBtn = document.getElementById('modeHoldBtn');
     const bridgeBtn = document.getElementById('modeBridgeBtn');
+    const padBtn = document.getElementById('modePadBtn');
     const fxBtn = document.getElementById('modeFxBtn');
 
     if (holdBtn) holdBtn.classList.toggle('active-hold', state.padMode === 'hold');
     if (bridgeBtn) bridgeBtn.classList.toggle('active-bridge', state.padMode === 'bridge');
+    if (padBtn) padBtn.classList.toggle('active-pad', state.padMode === 'pad');
     if (fxBtn) fxBtn.classList.toggle('active-fx', state.padMode === 'fx');
 
     if (state.padMode === 'hold') {
         setStatus('selecting', 'HOLD: TAP PADS');
     } else if (state.padMode === 'bridge') {
         setStatus('selecting', 'BRIDGE: LINK PADS');
+    } else if (state.padMode === 'pad') {
+        if (state.fxSelectedPad == null) state.fxSelectedPad = 0;
+        setStatus('selecting', 'PAD ' + (state.fxSelectedPad + 1) + ' SETTINGS');
     } else if (state.padMode === 'fx') {
         if (state.fxSelectedPad == null) state.fxSelectedPad = 0;
         setStatus('selecting', 'FX · PAD ' + (state.fxSelectedPad + 1) + ' (TAP PAD)');
@@ -333,6 +437,7 @@ export function setPadMode(mode) {
     }
 
     renderFxPanel();
+    renderPadParamsPanel();
     updateModeBadges();
 }
 
@@ -361,6 +466,13 @@ export function handlePadModeTap(padIndex) {
         saveCurrentPreset();
         return true;
     }
+    if (state.padMode === 'pad') {
+        state.fxSelectedPad = padIndex;
+        renderPadParamsPanel();
+        updateModeBadges();
+        setStatus('selecting', 'PAD ' + (padIndex + 1) + ' SETTINGS');
+        return false; // сразу проигрываем пэд для предпрослушивания настроек
+    }
     if (state.padMode === 'fx') {
         state.fxSelectedPad = padIndex;
         renderFxPanel();
@@ -375,10 +487,12 @@ export function setupPadModesUI() {
     ensurePadModeArrays();
     const holdBtn = document.getElementById('modeHoldBtn');
     const bridgeBtn = document.getElementById('modeBridgeBtn');
+    const padBtn = document.getElementById('modePadBtn');
     const fxBtn = document.getElementById('modeFxBtn');
 
     if (holdBtn) holdBtn.addEventListener('click', () => setPadMode('hold'));
     if (bridgeBtn) bridgeBtn.addEventListener('click', () => setPadMode('bridge'));
+    if (padBtn) padBtn.addEventListener('click', () => setPadMode('pad'));
     if (fxBtn) fxBtn.addEventListener('click', () => setPadMode('fx'));
     updateModeBadges();
 }

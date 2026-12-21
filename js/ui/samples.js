@@ -1,13 +1,13 @@
 // ============ СПИСОК СЭМПЛОВ / ЗАГРУЗКА / НАЗНАЧЕНИЕ ============
-import { state } from '../state.js?v=51';
-import { el } from '../dom.js?v=51';
-import { AUDIO_EXTENSIONS, PRESET_COUNT } from '../config.js?v=51';
-import { saveSampleToDB, deleteSampleFromDB, saveLayoutToDB, updateSampleNameInDB } from '../db.js?v=51';
-import { buildSampleList, updatePadsDisplay, changeSelectedPadPitch, changeSelectedPadGain, togglePadReverse, setRetrig } from './pads.js?v=51';
-import { saveCurrentPreset } from './presets.js?v=51';
-import { setStatus } from './transport.js?v=51';
-import { openSampler } from '../audio/sampler.js?v=51';
-import { stopAllSources } from '../audio/engine.js?v=51';
+import { state } from '../state.js?v=52';
+import { el } from '../dom.js?v=52';
+import { AUDIO_EXTENSIONS, PRESET_COUNT } from '../config.js?v=52';
+import { saveSampleToDB, deleteSampleFromDB, saveLayoutToDB, updateSampleNameInDB } from '../db.js?v=52';
+import { buildSampleList, updatePadsDisplay } from './pads.js?v=52';
+import { saveCurrentPreset } from './presets.js?v=52';
+import { setStatus } from './transport.js?v=52';
+import { openSampler } from '../audio/sampler.js?v=52';
+import { stopAllSources } from '../audio/engine.js?v=52';
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 const MAX_SAMPLE_NAME = 32;
@@ -244,18 +244,5 @@ export function setupSamplesUI() {
         renderSampleList(el.sampleSearch.value);
     });
 
-    if (el.padPitchUp) el.padPitchUp.addEventListener('click', () => changeSelectedPadPitch(1));
-    if (el.padPitchDown) el.padPitchDown.addEventListener('click', () => changeSelectedPadPitch(-1));
-    if (el.padVolumeUp) el.padVolumeUp.addEventListener('click', () => changeSelectedPadGain(5));
-    if (el.padVolumeDown) el.padVolumeDown.addEventListener('click', () => changeSelectedPadGain(-5));
-    if (el.padReverseBtn) el.padReverseBtn.addEventListener('click', () => togglePadReverse(state.selectedPadIndex));
 
-    if (el.retrigChips) {
-        el.retrigChips.querySelectorAll('.retrig-chip').forEach(btn => {
-            btn.addEventListener('click', () => {
-                if (state.selectedPadIndex == null) return;
-                setRetrig(state.selectedPadIndex, btn.dataset.retrig);
-            });
-        });
-    }
 }
