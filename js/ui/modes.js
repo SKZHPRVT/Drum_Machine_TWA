@@ -1,11 +1,11 @@
 // ============ РЕЖИМЫ ПЭДОВ: HOLD / BRIDGE (CHOKE) / FX ============
-import { state } from '../state.js?v=57';
-import { el } from '../dom.js?v=57';
-import { saveCurrentPreset } from './persist.js?v=57';
-import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=57';
-import { setStatus } from './transport.js?v=57';
-import { stopHoldPad } from '../audio/engine.js?v=57';
-import { hasSyncedHoldRetrig } from '../audio/clock.js?v=57';
+import { state } from '../state.js?v=58';
+import { el } from '../dom.js?v=58';
+import { saveCurrentPreset } from './persist.js?v=58';
+import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=58';
+import { setStatus } from './transport.js?v=58';
+import { stopHoldPad } from '../audio/engine.js?v=58';
+import { hasSyncedHoldRetrig } from '../audio/clock.js?v=58';
 
 export function defaultPadFx() {
     return {
@@ -230,47 +230,42 @@ function bindFxBarControl(barEl, onChangePercent) {
         const pct = Math.max(0, Math.min(100, Math.round(((clientX - rect.left) / rect.width) * 100)));
         onChangePercent(pct);
     };
-    barEl.addEventListener('touchstart', (e) => {
+    barEl.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         e.stopPropagation();
         dragging = true;
-        if (e.touches && e.touches[0]) updateFromClientX(e.touches[0].clientX);
-    }, { passive: false });
-    barEl.addEventListener('touchmove', (e) => {
-        if (!dragging) return;
-        e.preventDefault();
-        e.stopPropagation();
-        if (e.touches && e.touches[0]) updateFromClientX(e.touches[0].clientX);
-    }, { passive: false });
-    barEl.addEventListener('touchend', () => {
-        if (dragging) { dragging = false; saveCurrentPreset(); }
-    });
-    barEl.addEventListener('mousedown', (e) => {
-        e.preventDefault();
-        dragging = true;
+        try { barEl.setPointerCapture(e.pointerId); } catch(err) {}
         updateFromClientX(e.clientX);
     });
-    window.addEventListener('mousemove', (e) => {
+    barEl.addEventListener('pointermove', (e) => {
         if (!dragging) return;
+        e.preventDefault();
         updateFromClientX(e.clientX);
     });
-    window.addEventListener('mouseup', () => {
-        if (dragging) { dragging = false; saveCurrentPreset(); }
-    });
+    const endDrag = () => {
+        if (!dragging) return;
+        dragging = false;
+        saveCurrentPreset();
+    };
+    barEl.addEventListener('pointerup', endDrag);
+    barEl.addEventListener('pointercancel', endDrag);
 }
 
 function renderFxPanel() {
     const panel = document.getElementById('fxPanel');
     if (!panel) return;
     if (state.padMode !== 'fx' || state.fxSelectedPad == null) {
+        panel.innerHTML = '';
         panel.classList.remove('visible');
         return;
     }
     ensurePadModeArrays();
     const idx = state.fxSelectedPad;
-    const fx = state.fxPads[idx];
     const padLabelEl = document.querySelector('.pad[data-pad="' + idx + '"] .pad-label');
     const padName = padLabelEl ? padLabelEl.textContent : ('PAD ' + (idx + 1));
+
+    const getFx = () => state.fxPads[idx];
+    const fx = getFx();
 
     const filterPct = freqToSlider(fx.filterFreq);
     const freqDisplay = fx.filterFreq >= 1000
@@ -281,21 +276,21 @@ function renderFxPanel() {
         <div class="fx-header">
             <span class="fx-title">FX · PAD ${idx + 1} (${padName})</span>
             <div class="fx-header-actions">
-                <button class="fx-reset-btn" id="fxResetBtn">Сброс</button>
-                <button class="fx-close-btn" id="fxCloseBtn">✕</button>
+                <button class="fx-reset-btn" id="fxResetBtn" type="button">Сброс</button>
+                <button class="fx-close-btn" id="fxCloseBtn" type="button">✕</button>
             </div>
         </div>
         <div class="fx-grid">
             <div class="fx-cell">
                 <div class="fx-cell-top">
                     <span>FILTER</span>
-                    <button class="fx-type-btn" id="fxFilterTypeBtn">${fx.filterType === 'highpass' ? 'HP' : 'LP'}</button>
+                    <button class="fx-type-btn" id="fxFilterTypeBtn" type="button">${fx.filterType === 'highpass' ? 'HP' : 'LP'}</button>
                     <span class="fx-val" id="fxFilterVal">${freqDisplay}</span>
                 </div>
                 <div class="fx-step-row">
-                    <button class="fx-mini-btn" id="fxFilterDown">−</button>
+                    <button class="fx-mini-btn" id="fxFilterDown" type="button">−</button>
                     <div class="fx-bar-wrap" id="fxFilterBar"><div class="fx-bar-fill" style="width:${filterPct}%"></div></div>
-                    <button class="fx-mini-btn" id="fxFilterUp">+</button>
+                    <button class="fx-mini-btn" id="fxFilterUp" type="button">+</button>
                 </div>
             </div>
             <div class="fx-cell">
@@ -304,23 +299,23 @@ function renderFxPanel() {
                     <span class="fx-val" id="fxDriveVal">${fx.drive}%</span>
                 </div>
                 <div class="fx-step-row">
-                    <button class="fx-mini-btn" id="fxDriveDown">−</button>
+                    <button class="fx-mini-btn" id="fxDriveDown" type="button">−</button>
                     <div class="fx-bar-wrap" id="fxDriveBar"><div class="fx-bar-fill" style="width:${fx.drive}%"></div></div>
-                    <button class="fx-mini-btn" id="fxDriveUp">+</button>
+                    <button class="fx-mini-btn" id="fxDriveUp" type="button">+</button>
                 </div>
             </div>
             <div class="fx-cell">
                 <div class="fx-cell-top">
                     <span>DELAY</span>
                     <div class="fx-chips">
-                        ${['off', '1/4', '1/8', '1/16'].map(d => `<button class="fx-chip ${fx.delayDiv === d ? 'active' : ''}" data-div="${d}">${d === 'off' ? 'Off' : d}</button>`).join('')}
+                        ${['off', '1/4', '1/8', '1/16'].map(d => `<button class="fx-chip ${fx.delayDiv === d ? 'active' : ''}" data-div="${d}" type="button">${d === 'off' ? 'Off' : d}</button>`).join('')}
                     </div>
                     <span class="fx-val" id="fxDelayVal">${fx.delayMix}%</span>
                 </div>
                 <div class="fx-step-row">
-                    <button class="fx-mini-btn" id="fxDelayDown">−</button>
+                    <button class="fx-mini-btn" id="fxDelayDown" type="button">−</button>
                     <div class="fx-bar-wrap" id="fxDelayBar"><div class="fx-bar-fill" style="width:${fx.delayMix}%"></div></div>
-                    <button class="fx-mini-btn" id="fxDelayUp">+</button>
+                    <button class="fx-mini-btn" id="fxDelayUp" type="button">+</button>
                 </div>
             </div>
             <div class="fx-cell">
@@ -329,9 +324,9 @@ function renderFxPanel() {
                     <span class="fx-val" id="fxReverbVal">${fx.reverbMix}%</span>
                 </div>
                 <div class="fx-step-row">
-                    <button class="fx-mini-btn" id="fxReverbDown">−</button>
+                    <button class="fx-mini-btn" id="fxReverbDown" type="button">−</button>
                     <div class="fx-bar-wrap" id="fxReverbBar"><div class="fx-bar-fill" style="width:${fx.reverbMix}%"></div></div>
-                    <button class="fx-mini-btn" id="fxReverbUp">+</button>
+                    <button class="fx-mini-btn" id="fxReverbUp" type="button">+</button>
                 </div>
             </div>
         </div>
@@ -339,125 +334,143 @@ function renderFxPanel() {
     panel.classList.add('visible');
 
     const updateFxVisualsOnly = () => {
-        const fDisp = fx.filterFreq >= 1000
-            ? (fx.filterFreq / 1000).toFixed(1) + 'k'
-            : Math.round(fx.filterFreq) + 'Hz';
+        if (state.fxSelectedPad !== idx) return;
+        const curFx = getFx();
+        const fDisp = curFx.filterFreq >= 1000
+            ? (curFx.filterFreq / 1000).toFixed(1) + 'k'
+            : Math.round(curFx.filterFreq) + 'Hz';
+        const fTypeBtn = panel.querySelector('#fxFilterTypeBtn');
         const fVal = panel.querySelector('#fxFilterVal');
         const fBar = panel.querySelector('#fxFilterBar .fx-bar-fill');
+        if (fTypeBtn) fTypeBtn.textContent = curFx.filterType === 'highpass' ? 'HP' : 'LP';
         if (fVal) fVal.textContent = fDisp;
-        if (fBar) fBar.style.width = freqToSlider(fx.filterFreq) + '%';
+        if (fBar) fBar.style.width = freqToSlider(curFx.filterFreq) + '%';
 
         const dVal = panel.querySelector('#fxDriveVal');
         const dBar = panel.querySelector('#fxDriveBar .fx-bar-fill');
-        if (dVal) dVal.textContent = (fx.drive || 0) + '%';
-        if (dBar) dBar.style.width = (fx.drive || 0) + '%';
+        if (dVal) dVal.textContent = (curFx.drive || 0) + '%';
+        if (dBar) dBar.style.width = (curFx.drive || 0) + '%';
 
         const dlVal = panel.querySelector('#fxDelayVal');
         const dlBar = panel.querySelector('#fxDelayBar .fx-bar-fill');
-        if (dlVal) dlVal.textContent = (fx.delayMix || 0) + '%';
-        if (dlBar) dlBar.style.width = (fx.delayMix || 0) + '%';
+        if (dlVal) dlVal.textContent = (curFx.delayMix || 0) + '%';
+        if (dlBar) dlBar.style.width = (curFx.delayMix || 0) + '%';
         panel.querySelectorAll('.fx-chip').forEach(ch => {
-            ch.classList.toggle('active', ch.dataset.div === fx.delayDiv);
+            ch.classList.toggle('active', ch.dataset.div === curFx.delayDiv);
         });
 
         const rVal = panel.querySelector('#fxReverbVal');
         const rBar = panel.querySelector('#fxReverbBar .fx-bar-fill');
-        if (rVal) rVal.textContent = (fx.reverbMix || 0) + '%';
-        if (rBar) rBar.style.width = (fx.reverbMix || 0) + '%';
+        if (rVal) rVal.textContent = (curFx.reverbMix || 0) + '%';
+        if (rBar) rBar.style.width = (curFx.reverbMix || 0) + '%';
 
         applyLiveFxToPad(idx);
         updateModeBadges();
     };
-    const applyAndRefresh = updateFxVisualsOnly;
 
     panel.querySelector('#fxCloseBtn').addEventListener('click', () => setPadMode(null));
     panel.querySelector('#fxResetBtn').addEventListener('click', () => {
         state.fxPads[idx] = defaultPadFx();
-        applyAndRefresh();
+        applyLiveFxToPad(idx);
+        renderFxPanel();
+        updateModeBadges();
         saveCurrentPreset();
     });
 
     // FILTER
     panel.querySelector('#fxFilterTypeBtn').addEventListener('click', () => {
-        fx.filterType = fx.filterType === 'highpass' ? 'lowpass' : 'highpass';
-        if (fx.filterType === 'lowpass' && fx.filterFreq > 15000) fx.filterFreq = 1200;
-        if (fx.filterType === 'highpass' && fx.filterFreq < 100) fx.filterFreq = 600;
-        renderFxPanel();
-        applyLiveFxToPad(idx);
-        updateModeBadges();
+        const curFx = getFx();
+        curFx.filterType = curFx.filterType === 'highpass' ? 'lowpass' : 'highpass';
+        if (curFx.filterType === 'lowpass' && curFx.filterFreq > 15000) curFx.filterFreq = 1200;
+        if (curFx.filterType === 'highpass' && curFx.filterFreq < 100) curFx.filterFreq = 600;
+        updateFxVisualsOnly();
         saveCurrentPreset();
     });
     panel.querySelector('#fxFilterDown').addEventListener('click', () => {
-        fx.filterFreq = sliderToFreq(Math.max(0, freqToSlider(fx.filterFreq) - 10));
-        applyAndRefresh();
+        const curFx = getFx();
+        curFx.filterFreq = sliderToFreq(Math.max(0, freqToSlider(curFx.filterFreq) - 10));
+        updateFxVisualsOnly();
         saveCurrentPreset();
     });
     panel.querySelector('#fxFilterUp').addEventListener('click', () => {
-        fx.filterFreq = sliderToFreq(Math.min(100, freqToSlider(fx.filterFreq) + 10));
-        applyAndRefresh();
+        const curFx = getFx();
+        curFx.filterFreq = sliderToFreq(Math.min(100, freqToSlider(curFx.filterFreq) + 10));
+        updateFxVisualsOnly();
         saveCurrentPreset();
     });
     bindFxBarControl(panel.querySelector('#fxFilterBar'), (pct) => {
-        fx.filterFreq = sliderToFreq(pct);
-        applyAndRefresh();
+        if (state.fxSelectedPad !== idx) return;
+        getFx().filterFreq = sliderToFreq(pct);
+        updateFxVisualsOnly();
     });
 
     // DRIVE
     panel.querySelector('#fxDriveDown').addEventListener('click', () => {
-        fx.drive = Math.max(0, (fx.drive || 0) - 10);
-        applyAndRefresh();
+        const curFx = getFx();
+        curFx.drive = Math.max(0, (curFx.drive || 0) - 10);
+        updateFxVisualsOnly();
         saveCurrentPreset();
     });
     panel.querySelector('#fxDriveUp').addEventListener('click', () => {
-        fx.drive = Math.min(100, (fx.drive || 0) + 10);
-        applyAndRefresh();
+        const curFx = getFx();
+        curFx.drive = Math.min(100, (curFx.drive || 0) + 10);
+        updateFxVisualsOnly();
         saveCurrentPreset();
     });
     bindFxBarControl(panel.querySelector('#fxDriveBar'), (pct) => {
-        fx.drive = pct;
-        applyAndRefresh();
+        if (state.fxSelectedPad !== idx) return;
+        getFx().drive = pct;
+        updateFxVisualsOnly();
     });
 
     // DELAY
     panel.querySelectorAll('.fx-chip').forEach(btn => {
         btn.addEventListener('click', () => {
-            fx.delayDiv = btn.dataset.div;
-            if (fx.delayDiv !== 'off' && fx.delayMix === 0) fx.delayMix = 40;
-            applyAndRefresh();
+            const curFx = getFx();
+            curFx.delayDiv = btn.dataset.div;
+            if (curFx.delayDiv !== 'off' && curFx.delayMix === 0) curFx.delayMix = 40;
+            updateFxVisualsOnly();
             saveCurrentPreset();
         });
     });
     panel.querySelector('#fxDelayDown').addEventListener('click', () => {
-        fx.delayMix = Math.max(0, (fx.delayMix || 0) - 10);
-        applyAndRefresh();
+        const curFx = getFx();
+        curFx.delayMix = Math.max(0, (curFx.delayMix || 0) - 10);
+        updateFxVisualsOnly();
         saveCurrentPreset();
     });
     panel.querySelector('#fxDelayUp').addEventListener('click', () => {
-        fx.delayMix = Math.min(100, (fx.delayMix || 0) + 10);
-        if (fx.delayMix > 0 && fx.delayDiv === 'off') fx.delayDiv = '1/8';
-        applyAndRefresh();
+        const curFx = getFx();
+        curFx.delayMix = Math.min(100, (curFx.delayMix || 0) + 10);
+        if (curFx.delayMix > 0 && curFx.delayDiv === 'off') curFx.delayDiv = '1/8';
+        updateFxVisualsOnly();
         saveCurrentPreset();
     });
     bindFxBarControl(panel.querySelector('#fxDelayBar'), (pct) => {
-        fx.delayMix = pct;
-        if (fx.delayMix > 0 && fx.delayDiv === 'off') fx.delayDiv = '1/8';
-        applyAndRefresh();
+        if (state.fxSelectedPad !== idx) return;
+        const curFx = getFx();
+        curFx.delayMix = pct;
+        if (curFx.delayMix > 0 && curFx.delayDiv === 'off') curFx.delayDiv = '1/8';
+        updateFxVisualsOnly();
     });
 
     // REVERB
     panel.querySelector('#fxReverbDown').addEventListener('click', () => {
-        fx.reverbMix = Math.max(0, (fx.reverbMix || 0) - 10);
-        applyAndRefresh();
+        const curFx = getFx();
+        curFx.reverbMix = Math.max(0, (curFx.reverbMix || 0) - 10);
+        updateFxVisualsOnly();
         saveCurrentPreset();
     });
     panel.querySelector('#fxReverbUp').addEventListener('click', () => {
-        fx.reverbMix = Math.min(100, (fx.reverbMix || 0) + 10);
-        applyAndRefresh();
+        const curFx = getFx();
+        curFx.reverbMix = Math.min(100, (curFx.reverbMix || 0) + 10);
+        updateFxVisualsOnly();
         saveCurrentPreset();
     });
     bindFxBarControl(panel.querySelector('#fxReverbBar'), (pct) => {
-        fx.reverbMix = pct;
-        applyAndRefresh();
+        if (state.fxSelectedPad !== idx) return;
+        getFx().reverbMix = pct;
+        updateFxVisualsOnly();
     });
 }
 
@@ -477,6 +490,7 @@ function renderPadParamsPanel() {
     const panel = document.getElementById('padParamsPanel');
     if (!panel) return;
     if (state.padMode !== 'pad' || state.fxSelectedPad == null) {
+        panel.innerHTML = '';
         panel.classList.remove('visible');
         return;
     }
@@ -492,38 +506,38 @@ function renderPadParamsPanel() {
         <div class="fx-header">
             <span class="fx-title">PAD ${idx + 1} · ${padName}</span>
             <div class="fx-header-actions">
-                <button class="fx-reset-btn" id="padParamsResetBtn">Сброс</button>
-                <button class="fx-close-btn" id="padParamsCloseBtn">✕</button>
+                <button class="fx-reset-btn" id="padParamsResetBtn" type="button">Сброс</button>
+                <button class="fx-close-btn" id="padParamsCloseBtn" type="button">✕</button>
             </div>
         </div>
         <div class="pad-params-grid">
             <div class="fx-cell">
                 <div class="fx-cell-top"><span>🔊 VOLUME</span></div>
                 <div class="pad-param-row">
-                    <button class="pad-param-step-btn" id="ppVolDown">−</button>
+                    <button class="pad-param-step-btn" id="ppVolDown" type="button">−</button>
                     <span class="fx-val" id="ppVolVal">${vol}%</span>
-                    <button class="pad-param-step-btn" id="ppVolUp">+</button>
+                    <button class="pad-param-step-btn" id="ppVolUp" type="button">+</button>
                 </div>
             </div>
             <div class="fx-cell">
                 <div class="fx-cell-top"><span>🎵 PITCH</span></div>
                 <div class="pad-param-row">
-                    <button class="pad-param-step-btn" id="ppPitchDown">−</button>
+                    <button class="pad-param-step-btn" id="ppPitchDown" type="button">−</button>
                     <span class="fx-val" id="ppPitchVal">${(pitch >= 0 ? '+' : '') + pitch}</span>
-                    <button class="pad-param-step-btn" id="ppPitchUp">+</button>
+                    <button class="pad-param-step-btn" id="ppPitchUp" type="button">+</button>
                 </div>
             </div>
             <div class="fx-cell pad-params-full">
                 <div class="fx-cell-top">
                     <span>⇄ REVERSE</span>
-                    <button class="fx-type-btn ${rev ? 'active' : ''}" id="ppRevBtn">${rev ? 'ON' : 'OFF'}</button>
+                    <button class="fx-type-btn ${rev ? 'active' : ''}" id="ppRevBtn" type="button">${rev ? 'ON' : 'OFF'}</button>
                 </div>
             </div>
             <div class="fx-cell pad-params-full">
                 <div class="fx-cell-top"><span>↻ RETRIG</span></div>
                 <div class="pad-retrig-row">
                     ${['off', '1/1', '1/2', '1/4', '1/8', '1/16', '1/32'].map(r =>
-                        `<button class="fx-chip ${retrig === r ? 'active' : ''}" data-pp-retrig="${r}">${r === 'off' ? 'Off' : r}</button>`
+                        `<button class="fx-chip ${retrig === r ? 'active' : ''}" data-pp-retrig="${r}" type="button">${r === 'off' ? 'Off' : r}</button>`
                     ).join('')}
                 </div>
             </div>
@@ -584,15 +598,17 @@ export function setPadMode(mode) {
     if (fxBtn) fxBtn.classList.toggle('active-fx', state.padMode === 'fx');
 
     if (state.padMode === 'hold') {
+        state.fxSelectedPad = null;
         setStatus('selecting', 'HOLD: TAP PADS');
     } else if (state.padMode === 'bridge') {
+        state.fxSelectedPad = null;
         setStatus('selecting', 'BRIDGE: LINK PADS');
     } else if (state.padMode === 'pad') {
-        if (state.fxSelectedPad == null) state.fxSelectedPad = 0;
-        setStatus('selecting', 'PAD ' + (state.fxSelectedPad + 1) + ' SETTINGS');
+        state.fxSelectedPad = null;
+        setStatus('selecting', 'PAD: TAP PAD');
     } else if (state.padMode === 'fx') {
-        if (state.fxSelectedPad == null) state.fxSelectedPad = 0;
-        setStatus('selecting', 'FX · PAD ' + (state.fxSelectedPad + 1) + ' (TAP PAD)');
+        state.fxSelectedPad = null;
+        setStatus('selecting', 'FX: TAP PAD');
     } else {
         state.fxSelectedPad = null;
         setStatus(state.isRecording ? 'recording' : (state.isPlaying ? 'playing' : 'ready'));
@@ -633,7 +649,11 @@ export function handlePadModeTap(padIndex) {
         renderPadParamsPanel();
         updateModeBadges();
         setStatus('selecting', 'PAD ' + (padIndex + 1) + ' SETTINGS');
-        return false; // сразу проигрываем пэд для предпрослушивания настроек
+        const isHoldRunning = !!(state.holdPads && state.holdPads[padIndex] && (
+            (state.activeSources && state.activeSources[padIndex]) ||
+            hasSyncedHoldRetrig(padIndex)
+        ));
+        return isHoldRunning;
     }
     if (state.padMode === 'fx') {
         state.fxSelectedPad = padIndex;
@@ -644,7 +664,7 @@ export function handlePadModeTap(padIndex) {
             (state.activeSources && state.activeSources[padIndex]) ||
             hasSyncedHoldRetrig(padIndex)
         ));
-        return isHoldRunning; // если HOLD уже крутится — не выключаем его при выборе в FX!
+        return isHoldRunning;
     }
     return false;
 }
