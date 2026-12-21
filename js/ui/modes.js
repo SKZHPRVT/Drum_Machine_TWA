@@ -1,11 +1,11 @@
 // ============ РЕЖИМЫ ПЭДОВ: HOLD / BRIDGE (CHOKE) / FX ============
-import { state } from '../state.js?v=60';
-import { el } from '../dom.js?v=60';
-import { saveCurrentPreset } from './persist.js?v=60';
-import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=60';
-import { setStatus } from './transport.js?v=60';
-import { stopHoldPad } from '../audio/engine.js?v=60';
-import { hasSyncedHoldRetrig } from '../audio/clock.js?v=60';
+import { state } from '../state.js?v=61';
+import { el } from '../dom.js?v=61';
+import { saveCurrentPreset } from './persist.js?v=61';
+import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=61';
+import { setStatus } from './transport.js?v=61';
+import { stopHoldPad } from '../audio/engine.js?v=61';
+import { hasSyncedHoldRetrig } from '../audio/clock.js?v=61';
 
 export function defaultPadFx() {
     return {
@@ -15,6 +15,7 @@ export function defaultPadFx() {
         crush: 0,
         jet: 0,
         tape: 0,
+        ring: 0,
         drive: 0,
         delayDiv: 'off',
         delayMix: 0,
@@ -90,6 +91,7 @@ export function isSingleFxActive(fx, key) {
     if (key === 'crush') return (fx.crush || 0) > 0;
     if (key === 'jet') return (fx.jet || 0) > 0;
     if (key === 'tape') return (fx.tape || 0) > 0;
+    if (key === 'ring') return (fx.ring || 0) > 0;
     if (key === 'dub') return fx.delayDiv && fx.delayDiv !== 'off' && (fx.delayMix || 0) > 0;
     if (key === 'drive') return (fx.drive || 0) > 0;
     if (key === 'reverb') return (fx.reverbMix || 0) > 0;
@@ -98,7 +100,7 @@ export function isSingleFxActive(fx, key) {
 
 export function hasActiveFx(fx) {
     if (!fx) return false;
-    return ['filter', 'crush', 'jet', 'tape', 'dub', 'drive', 'reverb'].some(k => isSingleFxActive(fx, k));
+    return ['filter', 'crush', 'jet', 'tape', 'ring', 'dub', 'drive', 'reverb'].some(k => isSingleFxActive(fx, k));
 }
 
 export function applyLiveFxToPad(padIndex) {
@@ -129,6 +131,13 @@ export function applyLiveFxToPad(padIndex) {
             if (entry.tapeLfoGain) {
                 const tp = (fx.tape || 0) / 100;
                 entry.tapeLfoGain.gain.setValueAtTime(tp * 0.008, now);
+            }
+            if (entry.ringOsc && entry.ringWet && entry.ringDry) {
+                const rVal = (fx.ring || 0) / 100;
+                const freq = 45 + rVal * 850;
+                entry.ringOsc.frequency.setValueAtTime(freq, now);
+                entry.ringWet.gain.setValueAtTime(rVal, now);
+                entry.ringDry.gain.setValueAtTime(1 - rVal * 0.75, now);
             }
             if (entry.delay && entry.delayWet && entry.delayFb) {
                 const dTime = delayDivSeconds(fx.delayDiv);
@@ -204,6 +213,31 @@ export function connectPadWithFx(ctx, sourceNode, destinationNode, padIndex, fxO
     nodes.push(tapeDelay, tapeLfo, tapeLfoGain);
     oscs.push(tapeLfo);
 
+    // 4.5. Ring Modulator (амплитудная модуляция осциллятором для металлического/робот саунда)
+    const rModVal = (fx.ring || 0) / 100;
+    const ringDry = ctx.createGain();
+    ringDry.gain.setValueAtTime(1 - rModVal * 0.75, ctx.currentTime);
+    const ringWet = ctx.createGain();
+    ringWet.gain.setValueAtTime(rModVal, ctx.currentTime);
+    const ringModGain = ctx.createGain();
+    ringModGain.gain.setValueAtTime(0, ctx.currentTime);
+    const ringOsc = ctx.createOscillator();
+    ringOsc.type = 'sine';
+    ringOsc.frequency.setValueAtTime(45 + rModVal * 850, ctx.currentTime);
+    ringOsc.connect(ringModGain.gain);
+    ringOsc.start();
+
+    const postRingBus = ctx.createGain();
+    current.connect(ringDry);
+    ringDry.connect(postRingBus);
+    current.connect(ringModGain);
+    ringModGain.connect(ringWet);
+    ringWet.connect(postRingBus);
+
+    current = postRingBus;
+    nodes.push(ringDry, ringWet, ringModGain, ringOsc, postRingBus);
+    oscs.push(ringOsc);
+
     // Dry выход
     current.connect(destinationNode);
 
@@ -275,7 +309,7 @@ export function connectPadWithFx(ctx, sourceNode, destinationNode, padIndex, fxO
     reverbWet.connect(destinationNode);
     nodes.push(lpDamp, reverbWet);
 
-    const liveEntry = { filter, crushShaper, shaper, postDriveGain, jetLfoGain, jetWet, tapeLfoGain, delay, delayFb, delayWet, reverbWet };
+    const liveEntry = { filter, crushShaper, shaper, postDriveGain, jetLfoGain, jetWet, tapeLfoGain, ringOsc, ringWet, ringDry, delay, delayFb, delayWet, reverbWet };
     if (!state.livePadFxNodes) state.livePadFxNodes = {};
     if (!state.livePadFxNodes[padIndex]) state.livePadFxNodes[padIndex] = [];
     state.livePadFxNodes[padIndex].push(liveEntry);
@@ -351,6 +385,7 @@ const FX_CATALOG = [
     { key: 'jet',    title: 'JET' },
     { key: 'tape',   title: 'TAPE' },
     { key: 'dub',    title: 'DUB ECHO' },
+    { key: 'ring',   title: 'RING MOD' },
     { key: 'drive',  title: 'DRIVE' },
     { key: 'reverb', title: 'REVERB' }
 ];
@@ -365,6 +400,7 @@ function getFxShortBadge(fx, key) {
     if (key === 'crush') return fx.crush + '%';
     if (key === 'jet') return fx.jet + '%';
     if (key === 'tape') return fx.tape + '%';
+    if (key === 'ring') return fx.ring + '%';
     if (key === 'dub') return fx.delayDiv + ' · ' + fx.delayMix + '%';
     if (key === 'drive') return fx.drive + '%';
     if (key === 'reverb') return fx.reverbMix + '%';

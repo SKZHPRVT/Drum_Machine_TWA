@@ -1,10 +1,10 @@
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=60';
-import { el } from '../dom.js?v=60';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=60';
-import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=60';
-import { registerStopPlayback } from './presets.js?v=60';
-import { saveCurrentPreset } from './persist.js?v=60';
+import { state } from '../state.js?v=61';
+import { el } from '../dom.js?v=61';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=61';
+import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=61';
+import { registerStopPlayback } from './presets.js?v=61';
+import { saveCurrentPreset } from './persist.js?v=61';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
