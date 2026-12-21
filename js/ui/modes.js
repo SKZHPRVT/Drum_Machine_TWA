@@ -1,9 +1,10 @@
 // ============ РЕЖИМЫ ПЭДОВ: HOLD / BRIDGE (CHOKE) / FX ============
-import { state } from '../state.js?v=37';
-import { el } from '../dom.js?v=37';
-import { saveCurrentPreset } from './persist.js?v=37';
-import { setStatus } from './transport.js?v=37';
-import { stopHoldPad } from '../audio/engine.js?v=37';
+import { state } from '../state.js?v=38';
+import { el } from '../dom.js?v=38';
+import { saveCurrentPreset } from './persist.js?v=38';
+import { setStatus } from './transport.js?v=38';
+import { stopHoldPad } from '../audio/engine.js?v=38';
+import { hasSyncedHoldRetrig } from '../audio/clock.js?v=38';
 
 export function defaultPadFx() {
     return {
@@ -169,7 +170,7 @@ export function updateModeBadges() {
         const isHoldAssigned = !!state.holdPads[idx];
         const isHoldPlaying = isHoldAssigned && !!(
             (state.activeSources && state.activeSources[idx]) ||
-            (state.holdRetrigTimers && state.holdRetrigTimers[idx])
+            hasSyncedHoldRetrig(idx)
         );
         padEl.classList.toggle('pad-hold-config', isHoldConfigMode && isHoldAssigned);
         padEl.classList.toggle('pad-hold-playing', !isHoldConfigMode && isHoldPlaying);
