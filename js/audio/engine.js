@@ -1,12 +1,12 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=49';
-import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=49';
-import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=49';
+import { state } from '../state.js?v=50';
+import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=50';
+import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=50';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=49';
+} from './generators.js?v=50';
 
 export function initAudio() {
     if (state.audioCtx) return;

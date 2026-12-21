@@ -1,10 +1,10 @@
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=49';
-import { el } from '../dom.js?v=49';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=49';
-import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=49';
-import { registerStopPlayback } from './presets.js?v=49';
-import { saveCurrentPreset } from './persist.js?v=49';
+import { state } from '../state.js?v=50';
+import { el } from '../dom.js?v=50';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=50';
+import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=50';
+import { registerStopPlayback } from './presets.js?v=50';
+import { saveCurrentPreset } from './persist.js?v=50';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
@@ -127,6 +127,46 @@ function calcLoopBarsAndDuration(events) {
     return { bars, duration: bars * barSec };
 }
 
+const CLIPS_STORAGE_KEY = 'drummachine_clips_v1';
+
+export function saveClipsToStorage() {
+    try {
+        const cleanClips = (state.clips || []).map(c => ({
+            id: c.id,
+            name: c.name,
+            bars: c.bars || 1,
+            cycleMult: c.cycleMult || 1,
+            duration: c.duration || 0,
+            enabled: !!c.enabled,
+            events: Array.isArray(c.events) ? c.events.map(ev => {
+                const copy = { ...ev };
+                delete copy._startAudioTime;
+                return copy;
+            }) : []
+        }));
+        localStorage.setItem(CLIPS_STORAGE_KEY, JSON.stringify({
+            counter: state.clipCounter || cleanClips.length,
+            clips: cleanClips
+        }));
+    } catch (e) {
+        console.warn('saveClipsToStorage failed', e);
+    }
+}
+
+export function loadClipsFromStorage() {
+    try {
+        const raw = localStorage.getItem(CLIPS_STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (data && Array.isArray(data.clips)) {
+            state.clips = data.clips;
+            state.clipCounter = Number.isFinite(data.counter) ? data.counter : data.clips.length;
+        }
+    } catch (e) {
+        console.warn('loadClipsFromStorage failed', e);
+    }
+}
+
 function getActiveClips() {
     if (!Array.isArray(state.clips)) state.clips = [];
     return state.clips.filter(c => c.enabled && Array.isArray(c.events) && c.events.length > 0);
@@ -178,6 +218,7 @@ export function renderClipsSandbox() {
                     const steps = [1, 2, 4];
                     const curIdx = steps.indexOf(clip.cycleMult || 1);
                     clip.cycleMult = steps[(curIdx + 1) % steps.length];
+                    saveClipsToStorage();
                     renderClipsSandbox();
                 }
                 return;
@@ -185,6 +226,7 @@ export function renderClipsSandbox() {
             if (delBtn) {
                 e.stopPropagation();
                 state.clips = state.clips.filter(c => c.id !== id);
+                saveClipsToStorage();
                 renderClipsSandbox();
                 if (state.isPlaying && getActiveClips().length === 0) {
                     stopPlayback(false);
@@ -194,6 +236,7 @@ export function renderClipsSandbox() {
             const clip = state.clips.find(c => c.id === id);
             if (!clip) return;
             clip.enabled = !clip.enabled;
+            saveClipsToStorage();
             renderClipsSandbox();
             if (state.isPlaying) {
                 if (getActiveClips().length === 0) {
@@ -230,6 +273,7 @@ function finalizeCurrentRecordingClip() {
         events: eventsCopy
     });
     state.recordedEvents = [];
+    saveClipsToStorage();
     renderClipsSandbox();
 }
 
@@ -533,6 +577,7 @@ export function setupTransportUI() {
         state.recordedEvents = [];
         state.clips = [];
         state.clipCounter = 0;
+        saveClipsToStorage();
         if (state.isPlaying) stopPlayback(false);
         renderClipsSandbox();
         setStatus('ready');
