@@ -1,12 +1,12 @@
 // ============ РЕЖИМЫ ПЭДОВ: HOLD / BRIDGE (CHOKE) / FX ============
-import { state } from '../state.js?v=74';
-import { el } from '../dom.js?v=74';
-import { saveCurrentPreset } from './persist.js?v=74';
-import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=74';
-import { setStatus } from './transport.js?v=74';
-import { playPad, stopHoldPad, resumeAudio } from '../audio/engine.js?v=74';
-import { hasSyncedHoldRetrig } from '../audio/clock.js?v=74';
-import { renderSequencerPanel } from './sequencer.js?v=74';
+import { state } from '../state.js?v=75';
+import { el } from '../dom.js?v=75';
+import { saveCurrentPreset } from './persist.js?v=75';
+import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=75';
+import { setStatus } from './transport.js?v=75';
+import { playPad, stopHoldPad, resumeAudio } from '../audio/engine.js?v=75';
+import { hasSyncedHoldRetrig } from '../audio/clock.js?v=75';
+import { renderSequencerPanel } from './sequencer.js?v=75';
 
 export function defaultPadFx() {
     return {
@@ -1046,6 +1046,7 @@ export function setupPadModesUI() {
     const holdBtn = document.getElementById('modeHoldBtn');
     const bridgeBtn = document.getElementById('modeBridgeBtn');
     const padBtn = document.getElementById('modePadBtn');
+    const keysBtn = document.getElementById('modeKeysBtn');
     const pianoBtn = document.getElementById('modePianoBtn');
     const seqBtn = document.getElementById('modeSeqBtn');
     const fxBtn = document.getElementById('modeFxBtn');
