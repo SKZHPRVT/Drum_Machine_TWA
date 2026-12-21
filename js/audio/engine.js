@@ -1,12 +1,12 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=50';
-import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=50';
-import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=50';
+import { state } from '../state.js?v=51';
+import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=51';
+import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=51';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=50';
+} from './generators.js?v=51';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -163,13 +163,13 @@ export function playPad(padIndex, time, opts) {
     source.playbackRate.value = Math.pow(2, totalPitch / 12);
     const isHoldMode = !!(state.holdPads && state.holdPads[padIndex]);
     const retrigMode = (state.retrigPads && state.retrigPads[padIndex]) || 'off';
-    if (isHoldMode && retrigMode === 'off') {
-        if (!isPb || (opts && typeof opts.holdDuration === 'number' && opts.holdDuration > 0)) {
-            source.loop = true;
-        }
+    if (isPb && isHoldMode && retrigMode === 'off' && opts && typeof opts.holdDuration === 'number' && opts.holdDuration > 0) {
+        source.loop = true;
     }
-    // Подключаем HOLD-ретриг к единому мастер-клоку BPM
-    if (!isPb && isHoldMode && retrigMode !== 'off' && !(opts && opts._fromHoldRetrig)) {
+    // Подключаем любой HOLD-пэд к единому мастер-клоку BPM:
+    // - если есть retrig -> бьёт по сетке retrig
+    // - если retrig выключен -> перезапускает сэмпл по его длине, выровненной в такты BPM
+    if (!isPb && isHoldMode && !(opts && opts._fromHoldRetrig)) {
         registerSyncedRetrig('hold-' + padIndex, padIndex, { isHold: true });
     }
 

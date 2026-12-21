@@ -1,6 +1,6 @@
 // ============ ЕДИНЫЙ МАСТЕР-КЛОК (БЕЗ ДРЕЙФА И СЪЕЗЖАНИЯ РИТМА) ============
-import { state } from '../state.js?v=50';
-import { playPad } from './engine.js?v=50';
+import { state } from '../state.js?v=51';
+import { playPad } from './engine.js?v=51';
 
 const LOOKAHEAD_MS = 12;
 const SCHEDULE_AHEAD_SEC = 0.035;
@@ -28,11 +28,50 @@ export function stopMasterClock() {
     anchorTime = 0;
 }
 
-function getStepSec(padIndex) {
+function getSampleDurationSec(padIndex) {
+    const sampleIndex = state.currentLayout ? state.currentLayout[padIndex] : padIndex;
+    const padPitch = (state.currentPitches && state.currentPitches[padIndex]) || 0;
+    const globalPitch = state.globalPitchShift || 0;
+    const rate = Math.pow(2, (padPitch + globalPitch) / 12);
+    let buf = null;
+    if (sampleIndex >= 16) {
+        const cs = state.customSamples && state.customSamples[sampleIndex - 16];
+        if (cs) buf = cs.buffer;
+    } else {
+        buf = state.sampleBuffers && state.sampleBuffers[sampleIndex];
+    }
+    if (!buf || !buf.duration) return 0;
+    return buf.duration / Math.max(0.05, rate);
+}
+
+function getQuantizedSampleCycleSec(padIndex) {
+    const beatSec = 60 / (state.bpm || 90);
+    const barSec = beatSec * 4;
+    const dur = getSampleDurationSec(padIndex);
+    if (dur <= 0) return barSec;
+
+    // Если сэмпл короткий (<= 1 доли), повторяем его раз в долю (1/4 такта) или полтакта (2 доли)
+    if (dur <= beatSec * 1.15) return beatSec;
+    if (dur <= beatSec * 2.25) return beatSec * 2;
+
+    // Иначе выравниваем длину цикла по целому числу тактов (1, 2, 4, 8 тактов) в такт BPM
+    const effectiveDur = Math.max(0, dur - beatSec * 0.65);
+    let bars = Math.max(1, Math.floor(effectiveDur / barSec) + 1);
+    if (bars === 3) bars = 4;
+    else if (bars >= 5 && bars <= 7) bars = 8;
+    return bars * barSec;
+}
+
+function getStepSec(padIndex, allowSampleCycle = false) {
     const mode = (state.retrigPads && state.retrigPads[padIndex]) || 'off';
     const mult = MULT_MAP[mode] || 0;
-    if (mult <= 0) return 0;
-    return (60 / (state.bpm || 90)) / mult;
+    if (mult > 0) {
+        return (60 / (state.bpm || 90)) / mult;
+    }
+    if (allowSampleCycle) {
+        return getQuantizedSampleCycleSec(padIndex);
+    }
+    return 0;
 }
 
 function ensureClockStarted(ctx) {
@@ -52,7 +91,7 @@ function ensureClockStarted(ctx) {
                 activeRetrigEntries.delete(key);
                 return;
             }
-            const stepSec = getStepSec(padIdx);
+            const stepSec = getStepSec(padIdx, entry.isHold);
             if (stepSec <= 0) {
                 activeRetrigEntries.delete(key);
                 return;
@@ -84,7 +123,7 @@ function ensureClockStarted(ctx) {
 export function registerSyncedRetrig(key, padIndex, opts = {}) {
     const ctx = state.audioCtx;
     if (!ctx) return;
-    const stepSec = getStepSec(padIndex);
+    const stepSec = getStepSec(padIndex, !!opts.isHold);
     if (stepSec <= 0) return;
 
     const wasEmpty = activeRetrigEntries.size === 0;
