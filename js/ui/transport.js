@@ -1,10 +1,10 @@
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=84';
-import { el } from '../dom.js?v=84';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=84';
-import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=84';
-import { registerStopPlayback } from './presets.js?v=84';
-import { saveCurrentPreset } from './persist.js?v=84';
+import { state } from '../state.js?v=85';
+import { el } from '../dom.js?v=85';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=85';
+import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=85';
+import { registerStopPlayback } from './presets.js?v=85';
+import { saveCurrentPreset } from './persist.js?v=85';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
@@ -127,18 +127,28 @@ function calcLoopBarsAndDuration(events, recordedSpanSec = 0) {
     return { bars, duration: bars * barSec };
 }
 
-function quantizeClipEvents(events, bpm, totalDuration) {
-    const beatSec = 60 / (bpm || 90);
-    const grid16 = beatSec / 4; // сетка 1/16
+function prepareRawClipEvents(events, totalDuration) {
     return events.map(ev => {
         const copy = { ...ev };
         delete copy._startAudioTime;
+        let t = Math.max(0, copy.time || 0);
+        // Подтягиваем только микро-опережение границы цикла (< 20 мс), сохраняя 1/32, триоли и живой грув нетронутыми
+        if (totalDuration > 0 && t >= totalDuration - 0.02) {
+            t = 0;
+        }
+        copy.time = t;
+        return copy;
+    }).sort((a, b) => a.time - b.time);
+}
+
+function quantizeClipEvents(rawEvents, bpm, totalDuration) {
+    const beatSec = 60 / (bpm || 90);
+    const grid16 = beatSec / 4;
+    return rawEvents.map(ev => {
+        const copy = { ...ev };
         const rawTime = Math.max(0, copy.time || 0);
-        const nearestGrid = Math.round(rawTime / grid16) * grid16;
-        // Мягкое студийное квантование (90% к сетке 1/16) + защита от выхода за пределы цикла
-        let qTime = rawTime + (nearestGrid - rawTime) * 0.9;
+        let qTime = Math.round(rawTime / grid16) * grid16;
         if (totalDuration > 0 && qTime >= totalDuration - grid16 * 0.25) {
-            // Удар, сыгранный чуть раньше самой первой доли следующего круга, ставим ровно в 0
             qTime = 0;
         }
         copy.time = Math.max(0, qTime);
@@ -156,8 +166,10 @@ export function saveClipsToStorage() {
             bars: c.bars || 1,
             cycleMult: c.cycleMult || 1,
             recordedBpm: c.recordedBpm || state.bpm || 90,
+            quantized: !!c.quantized,
             duration: c.duration || 0,
             enabled: !!c.enabled,
+            rawEvents: Array.isArray(c.rawEvents) ? c.rawEvents : null,
             events: Array.isArray(c.events) ? c.events.map(ev => {
                 const copy = { ...ev };
                 delete copy._startAudioTime;
@@ -208,7 +220,8 @@ export function renderClipsSandbox() {
 
     box.classList.add('has-clips');
     box.innerHTML = state.clips.map(clip => {
-        const cycleMult = clip.cycleMult || 1; // 1 = без паузы, 2 = раз в 2 цикла, 4 = раз в 4 цикла
+        const cycleMult = clip.cycleMult || 1;
+        const isQ = !!clip.quantized;
         const cls = [
             'clip-chip',
             clip.enabled ? 'clip-enabled' : '',
@@ -216,6 +229,7 @@ export function renderClipsSandbox() {
         ].filter(Boolean).join(' ');
         return `<div class="${cls}" data-clip-id="${clip.id}">
             <span>${clip.name} · ${clip.bars}B</span>
+            <span class="clip-pause ${isQ ? 'has-pause' : ''}" data-clip-quant="${clip.id}" title="Квантование 1/16 (Вкл/Выкл)">Q</span>
             <span class="clip-pause ${cycleMult > 1 ? 'has-pause' : ''}" data-clip-pause="${clip.id}" title="Частота повтора: 1× / 2× / 4×">${cycleMult}×</span>
             <span class="clip-del" data-clip-del="${clip.id}" title="Удалить">✕</span>
         </div>`;
@@ -230,7 +244,24 @@ export function renderClipsSandbox() {
         chipEl.addEventListener('click', (e) => {
             const delBtn = e.target.closest('[data-clip-del]');
             const pauseBtn = e.target.closest('[data-clip-pause]');
+            const quantBtn = e.target.closest('[data-clip-quant]');
             const id = parseInt(chipEl.dataset.clipId, 10);
+            if (quantBtn) {
+                e.stopPropagation();
+                const clip = state.clips.find(c => c.id === id);
+                if (clip) {
+                    if (!Array.isArray(clip.rawEvents)) {
+                        clip.rawEvents = clip.events.map(ev => ({ ...ev }));
+                    }
+                    clip.quantized = !clip.quantized;
+                    clip.events = clip.quantized
+                        ? quantizeClipEvents(clip.rawEvents, clip.recordedBpm || state.bpm || 90, clip.duration)
+                        : clip.rawEvents.map(ev => ({ ...ev }));
+                    saveClipsToStorage();
+                    renderClipsSandbox();
+                }
+                return;
+            }
             if (pauseBtn) {
                 e.stopPropagation();
                 const clip = state.clips.find(c => c.id === id);
@@ -283,7 +314,7 @@ function finalizeCurrentRecordingClip() {
         : 0;
     const { bars, duration } = calcLoopBarsAndDuration(state.recordedEvents, recordedSpanSec);
     const rawValid = state.recordedEvents.filter(e => typeof e.time === 'number' && e.time >= 0);
-    const eventsCopy = quantizeClipEvents(rawValid, state.bpm || 90, duration);
+    const rawCopy = prepareRawClipEvents(rawValid, duration);
 
     state.clips.push({
         id: state.clipCounter,
@@ -291,9 +322,11 @@ function finalizeCurrentRecordingClip() {
         bars: bars,
         cycleMult: 1,
         recordedBpm: state.bpm || 90,
+        quantized: false,
         duration: duration,
         enabled: true,
-        events: eventsCopy
+        rawEvents: rawCopy,
+        events: rawCopy.map(ev => ({ ...ev }))
     });
     state.recordedEvents = [];
     saveClipsToStorage();

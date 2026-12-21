@@ -1,8 +1,8 @@
 // ============ ВНУТРЕННИЙ PIANO ROLL (🎹) И STEP SEQUENCER (SEQ) ДЛЯ КАЖДОГО ПЭДА ============
-import { state } from '../state.js?v=84';
-import { playPad, initAudio } from '../audio/engine.js?v=84';
-import { getPadLabel } from './pads.js?v=84';
-import { saveCurrentPreset } from './persist.js?v=84';
+import { state } from '../state.js?v=85';
+import { playPad, initAudio } from '../audio/engine.js?v=85';
+import { getPadLabel } from './pads.js?v=85';
+import { saveCurrentPreset } from './persist.js?v=85';
 
 const SEQ_STORAGE_KEY = 'drummachine_seq_v2';
 
