@@ -1,10 +1,10 @@
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=40';
-import { el } from '../dom.js?v=40';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=40';
-import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=40';
-import { registerStopPlayback } from './presets.js?v=40';
-import { saveCurrentPreset } from './persist.js?v=40';
+import { state } from '../state.js?v=41';
+import { el } from '../dom.js?v=41';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=41';
+import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=41';
+import { registerStopPlayback } from './presets.js?v=41';
+import { saveCurrentPreset } from './persist.js?v=41';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
@@ -404,14 +404,6 @@ export function setupTransportUI() {
         el.stopBtn.disabled = false;
         if (state.isPlaying) stopPlayback();
         setStatus('ready');
-    });
-
-    el.volumeSlider.addEventListener('input', function() {
-        state.volume = parseInt(el.volumeSlider.value) / 100;
-        el.volNum.textContent = el.volumeSlider.value;
-        if (state.masterGain) {
-            state.masterGain.gain.setValueAtTime(state.volume, state.audioCtx.currentTime);
-        }
     });
 
     const startBPMChange = (delta) => {

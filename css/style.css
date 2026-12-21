@@ -1107,3 +1107,17 @@ html, body {
     width: 100%;
     margin: 0;
 }
+
+/* ============ 4 КНОПКИ ТРАНСПОРТА В ОДНУ СТРОКУ ============ */
+.controls-row.transport-4 {
+    width: var(--pads-size);
+    margin: 0 auto 8px auto;
+    padding: 0;
+    gap: 6px;
+}
+.controls-row.transport-4 .btn {
+    flex: 1;
+    padding: 0 4px;
+    font-size: 11px;
+    white-space: nowrap;
+}

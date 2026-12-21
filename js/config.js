@@ -29,7 +29,7 @@ export const BPM_HOLD_INTERVAL = 80;
 export const PITCH_MIN = -12;
 export const PITCH_MAX = 12;
 
-export const VOLUME_DEFAULT = 0.8;
+export const VOLUME_DEFAULT = 1.0;
 
 export const AUDIO_EXTENSIONS = ['wav', 'mp3', 'ogg', 'm4a', 'aac', 'flac', 'aiff', 'wma', 'opus'];
 
