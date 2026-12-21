@@ -1,11 +1,11 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=81';
-import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=81';
+import { state } from '../state.js?v=82';
+import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=82';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=81';
+} from './generators.js?v=82';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -99,10 +99,11 @@ export function playPad(padIndex, time, opts) {
             // Если у пэда прописана внутренняя мелодия (🎹) или ритм (SEQ) — запускаем всю фразу!
             if (!(opts && opts._fromPadSeq) && (state._seqHooks && state._seqHooks.hasPadPattern(padIndex))) {
                 if (isHoldTogglePad && !(opts && opts._fromHoldRetrig)) {
-                    registerSyncedRetrig('hold-' + padIndex, padIndex, { isHold: true, isPadSeq: true });
-                    if (state._uiHooks && state._uiHooks.updateModeBadges) state._uiHooks.updateModeBadges();
-                }
-                return state._seqHooks.triggerPadSequence(padIndex, time, opts || {});
+                    const qStart = registerSyncedRetrig('hold-' + padIndex, padIndex, { isHold: true, isPadSeq: true });
+                if (qStart > 0) time = qStart;
+                if (state._uiHooks && state._uiHooks.updateModeBadges) state._uiHooks.updateModeBadges();
+            }
+            return state._seqHooks.triggerPadSequence(padIndex, time, opts || {});
             }
         }
         const nowCtx = state.audioCtx.currentTime;
@@ -182,7 +183,8 @@ export function playPad(padIndex, time, opts) {
     // - если есть retrig -> бьёт по сетке retrig
     // - если retrig выключен -> перезапускает сэмпл по его длине, выровненной в такты BPM
     if (!isPb && !isFromKeys && isHoldMode && !(opts && opts._fromHoldRetrig)) {
-        registerSyncedRetrig('hold-' + padIndex, padIndex, { isHold: true });
+        const qStart = registerSyncedRetrig('hold-' + padIndex, padIndex, { isHold: true });
+        if (qStart > 0) time = qStart;
     }
 
     const builtinScale = (sampleIndex < 16) ? 0.65 : 1.0;

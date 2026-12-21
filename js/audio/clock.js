@@ -1,6 +1,6 @@
 // ============ ЕДИНЫЙ МАСТЕР-КЛОК (БЕЗ ДРЕЙФА И СЪЕЗЖАНИЯ РИТМА) ============
-import { state } from '../state.js?v=81';
-import { playPad } from './engine.js?v=81';
+import { state } from '../state.js?v=82';
+import { playPad } from './engine.js?v=82';
 
 const LOOKAHEAD_MS = 12;
 const SCHEDULE_AHEAD_SEC = 0.035;
@@ -125,27 +125,35 @@ function ensureClockStarted(ctx) {
 
 export function registerSyncedRetrig(key, padIndex, opts = {}) {
     const ctx = state.audioCtx;
-    if (!ctx) return;
+    if (!ctx) return 0;
     const stepSec = getStepSec(padIndex, !!opts.isHold);
-    if (stepSec <= 0) return;
+    if (stepSec <= 0) return 0;
 
-    const wasEmpty = activeRetrigEntries.size === 0;
+    const hasRunningLoop = !!(state.isPlaying && state.playbackStartTime > 0);
+    const hasExistingClock = activeRetrigEntries.size > 0;
     const now = ctx.currentTime;
+    let quantizedStart = 0; // 0 = сыграть мгновенно сейчас
     let firstNextTime;
-    if (wasEmpty) {
-        // Первый активный пэд задаёт опорную фазу (1-й удар уже прозвучал при тапе в момент now)
+
+    if (!hasExistingClock && !hasRunningLoop) {
         anchorTime = now;
         firstNextTime = anchorTime + stepSec;
     } else {
-        // Все последующие пэды выравниваются строго по опорной сетке anchorTime
-        const baseGrid = (60 / (state.bpm || 90)) / 8; // шаг 1/32
-        const elapsed = Math.max(0, now - anchorTime);
-        const gridIndex = Math.round(elapsed / baseGrid);
-        const snappedNow = anchorTime + gridIndex * baseGrid;
-        // Следующий удар строго через stepSec от ближайшего узла общей сетки (но не ближе 65% шага от тапа)
-        firstNextTime = snappedNow + stepSec;
-        while (firstNextTime < now + stepSec * 0.85) {
-            firstNextTime += stepSec;
+        const refOrigin = hasRunningLoop ? state.playbackStartTime : anchorTime;
+        if (!hasExistingClock) anchorTime = refOrigin;
+
+        const beatSec = 60 / (state.bpm || 90);
+        const snapGrid = (opts && opts.isPadSeq) ? beatSec : Math.min(stepSec, beatSec / 4);
+        const elapsed = Math.max(0, now - refOrigin);
+        const nextGridIndex = Math.ceil((elapsed - 0.015) / snapGrid);
+        const snappedTime = refOrigin + Math.max(0, nextGridIndex) * snapGrid;
+
+        if (snappedTime > now + 0.008) {
+            quantizedStart = snappedTime;
+            firstNextTime = snappedTime + stepSec;
+        } else {
+            quantizedStart = 0;
+            firstNextTime = snappedTime + stepSec;
         }
     }
 
@@ -155,6 +163,7 @@ export function registerSyncedRetrig(key, padIndex, opts = {}) {
         nextTime: firstNextTime
     });
     ensureClockStarted(ctx);
+    return quantizedStart;
 }
 
 export function unregisterSyncedRetrig(key) {
