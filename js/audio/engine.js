@@ -1,11 +1,11 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=21';
-import { connectPadWithFx } from '../ui/modes.js?v=21';
+import { state } from '../state.js?v=23';
+import { connectPadWithFx } from '../ui/modes.js?v=23';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=21';
+} from './generators.js?v=23';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -82,7 +82,14 @@ export function playPad(padIndex, time, opts) {
 
     const isPb = !!(opts && opts.isPlayback);
     const isBridgePad = !!(state.bridgePads && state.bridgePads[padIndex]);
+    const isHoldTogglePad = !!(state.holdPads && state.holdPads[padIndex]);
+
     if (!isPb) {
+        // Если у пэда включён режим HOLD и он уже крутится — повторный тап выключает его
+        if (isHoldTogglePad && state.activeSources[padIndex]) {
+            stopHoldPad(padIndex);
+            return 0;
+        }
         if (state.activeSources[padIndex]) {
             try { state.activeSources[padIndex].stop(); } catch(e) {}
             state.activeSources[padIndex] = null;
@@ -227,10 +234,7 @@ export function playPad(padIndex, time, opts) {
 }
 
 export function stopAllSources() {
-    if (Array.isArray(state.holdPads) && state.holdPads.some(Boolean)) {
-        state.holdPads = Array(16).fill(false);
-        document.querySelectorAll('.pad.pad-hold-on').forEach(p => p.classList.remove('pad-hold-on'));
-    }
+
     if (state.activeSources['preview']) {
         try { state.activeSources['preview'].stop(); } catch(e) {}
         state.activeSources['preview'] = null;
