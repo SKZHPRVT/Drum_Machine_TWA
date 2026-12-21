@@ -1,11 +1,11 @@
 // ============ РЕЖИМЫ ПЭДОВ: HOLD / BRIDGE (CHOKE) / FX ============
-import { state } from '../state.js?v=58';
-import { el } from '../dom.js?v=58';
-import { saveCurrentPreset } from './persist.js?v=58';
-import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=58';
-import { setStatus } from './transport.js?v=58';
-import { stopHoldPad } from '../audio/engine.js?v=58';
-import { hasSyncedHoldRetrig } from '../audio/clock.js?v=58';
+import { state } from '../state.js?v=59';
+import { el } from '../dom.js?v=59';
+import { saveCurrentPreset } from './persist.js?v=59';
+import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=59';
+import { setStatus } from './transport.js?v=59';
+import { stopHoldPad } from '../audio/engine.js?v=59';
+import { hasSyncedHoldRetrig } from '../audio/clock.js?v=59';
 
 export function defaultPadFx() {
     return {
@@ -264,7 +264,11 @@ function renderFxPanel() {
     const padLabelEl = document.querySelector('.pad[data-pad="' + idx + '"] .pad-label');
     const padName = padLabelEl ? padLabelEl.textContent : ('PAD ' + (idx + 1));
 
-    const getFx = () => state.fxPads[idx];
+    const getActiveIdx = () => (state.padMode === 'fx' && state.fxSelectedPad != null) ? state.fxSelectedPad : null;
+    const getFx = () => {
+        const curIdx = getActiveIdx();
+        return curIdx != null ? state.fxPads[curIdx] : null;
+    };
     const fx = getFx();
 
     const filterPct = freqToSlider(fx.filterFreq);
@@ -334,8 +338,9 @@ function renderFxPanel() {
     panel.classList.add('visible');
 
     const updateFxVisualsOnly = () => {
-        if (state.fxSelectedPad !== idx) return;
+        if (getActiveIdx() !== idx) return;
         const curFx = getFx();
+        if (!curFx) return;
         const fDisp = curFx.filterFreq >= 1000
             ? (curFx.filterFreq / 1000).toFixed(1) + 'k'
             : Math.round(curFx.filterFreq) + 'Hz';
@@ -597,20 +602,8 @@ export function setPadMode(mode) {
     if (padBtn) padBtn.classList.toggle('active-pad', state.padMode === 'pad');
     if (fxBtn) fxBtn.classList.toggle('active-fx', state.padMode === 'fx');
 
-    if (state.padMode === 'hold') {
-        state.fxSelectedPad = null;
-        setStatus('selecting', 'HOLD: TAP PADS');
-    } else if (state.padMode === 'bridge') {
-        state.fxSelectedPad = null;
-        setStatus('selecting', 'BRIDGE: LINK PADS');
-    } else if (state.padMode === 'pad') {
-        state.fxSelectedPad = null;
-        setStatus('selecting', 'PAD: TAP PAD');
-    } else if (state.padMode === 'fx') {
-        state.fxSelectedPad = null;
-        setStatus('selecting', 'FX: TAP PAD');
-    } else {
-        state.fxSelectedPad = null;
+    state.fxSelectedPad = null;
+    if (!state.padMode) {
         setStatus(state.isRecording ? 'recording' : (state.isPlaying ? 'playing' : 'ready'));
     }
 
@@ -648,7 +641,7 @@ export function handlePadModeTap(padIndex) {
         state.fxSelectedPad = padIndex;
         renderPadParamsPanel();
         updateModeBadges();
-        setStatus('selecting', 'PAD ' + (padIndex + 1) + ' SETTINGS');
+
         const isHoldRunning = !!(state.holdPads && state.holdPads[padIndex] && (
             (state.activeSources && state.activeSources[padIndex]) ||
             hasSyncedHoldRetrig(padIndex)
@@ -659,7 +652,7 @@ export function handlePadModeTap(padIndex) {
         state.fxSelectedPad = padIndex;
         renderFxPanel();
         updateModeBadges();
-        setStatus('selecting', 'FX · PAD ' + (padIndex + 1));
+
         const isHoldRunning = !!(state.holdPads && state.holdPads[padIndex] && (
             (state.activeSources && state.activeSources[padIndex]) ||
             hasSyncedHoldRetrig(padIndex)
