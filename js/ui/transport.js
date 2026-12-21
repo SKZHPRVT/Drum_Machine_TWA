@@ -1,11 +1,11 @@
-import { getPadLabel } from './pads.js?v=89';
+import { getPadLabel } from './pads.js?v=90';
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=89';
-import { el } from '../dom.js?v=89';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=89';
-import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=89';
-import { registerStopPlayback } from './presets.js?v=89';
-import { saveCurrentPreset } from './persist.js?v=89';
+import { state } from '../state.js?v=90';
+import { el } from '../dom.js?v=90';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=90';
+import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=90';
+import { registerStopPlayback } from './presets.js?v=90';
+import { saveCurrentPreset } from './persist.js?v=90';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
@@ -259,6 +259,7 @@ export function renderClipsSandbox() {
                 e.stopPropagation();
                 state.editingClipId = (state.editingClipId === id) ? null : id;
                 renderClipsSandbox();
+                renderClipStepEditor();
                 return;
             }
             if (barsBtn) {
@@ -329,6 +330,7 @@ export function renderClipsSandbox() {
             }
         });
     });
+    renderClipStepEditor();
 }
 
 export function renderClipStepEditor() {
