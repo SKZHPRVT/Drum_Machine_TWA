@@ -1,10 +1,10 @@
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=48';
-import { el } from '../dom.js?v=48';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=48';
-import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=48';
-import { registerStopPlayback } from './presets.js?v=48';
-import { saveCurrentPreset } from './persist.js?v=48';
+import { state } from '../state.js?v=49';
+import { el } from '../dom.js?v=49';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=49';
+import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=49';
+import { registerStopPlayback } from './presets.js?v=49';
+import { saveCurrentPreset } from './persist.js?v=49';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
@@ -148,8 +148,7 @@ export function renderClipsSandbox() {
 
     box.classList.add('has-clips');
     box.innerHTML = state.clips.map(clip => {
-        const pMult = clip.pauseMult || 0;
-        const pLabel = pMult > 0 ? ('⏸' + pMult + '×') : '⏸';
+        const cycleMult = clip.cycleMult || 1; // 1 = без паузы, 2 = раз в 2 цикла, 4 = раз в 4 цикла
         const cls = [
             'clip-chip',
             clip.enabled ? 'clip-enabled' : '',
@@ -157,7 +156,7 @@ export function renderClipsSandbox() {
         ].filter(Boolean).join(' ');
         return `<div class="${cls}" data-clip-id="${clip.id}">
             <span>${clip.name} · ${clip.bars}B</span>
-            <span class="clip-pause ${pMult > 0 ? 'has-pause' : ''}" data-clip-pause="${clip.id}" title="Пауза кратная длине клипа">${pLabel}</span>
+            <span class="clip-pause ${cycleMult > 1 ? 'has-pause' : ''}" data-clip-pause="${clip.id}" title="Частота повтора: 1× / 2× / 4×">${cycleMult}×</span>
             <span class="clip-del" data-clip-del="${clip.id}" title="Удалить">✕</span>
         </div>`;
     }).join('');
@@ -176,9 +175,9 @@ export function renderClipsSandbox() {
                 e.stopPropagation();
                 const clip = state.clips.find(c => c.id === id);
                 if (clip) {
-                    const steps = [0, 1, 2, 4];
-                    const curIdx = steps.indexOf(clip.pauseMult || 0);
-                    clip.pauseMult = steps[(curIdx + 1) % steps.length];
+                    const steps = [1, 2, 4];
+                    const curIdx = steps.indexOf(clip.cycleMult || 1);
+                    clip.cycleMult = steps[(curIdx + 1) % steps.length];
                     renderClipsSandbox();
                 }
                 return;
@@ -225,7 +224,7 @@ function finalizeCurrentRecordingClip() {
         id: state.clipCounter,
         name: 'CLIP ' + state.clipCounter,
         bars: bars,
-        pauseMult: 0,
+        cycleMult: 1,
         duration: duration,
         enabled: true,
         events: eventsCopy
@@ -245,8 +244,8 @@ function scheduleLoopTick(iterIndex, baseStepSec) {
 
     activeClips.forEach(clip => {
         const playBars = Math.max(1, clip.bars || 1);
-        const pauseBars = playBars * (clip.pauseMult || 0);
-        const totalCycleBars = playBars + pauseBars;
+        const cycleMult = clip.cycleMult || 1; // 1 = каждый цикл, 2 = через цикл, 4 = раз в 4 цикла
+        const totalCycleBars = playBars * cycleMult;
         const barInCycle = iterIndex % totalCycleBars;
 
         // Если текущий такт попадает в окно паузы (после отыгранной части) — пропускаем

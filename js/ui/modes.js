@@ -1,10 +1,10 @@
 // ============ РЕЖИМЫ ПЭДОВ: HOLD / BRIDGE (CHOKE) / FX ============
-import { state } from '../state.js?v=48';
-import { el } from '../dom.js?v=48';
-import { saveCurrentPreset } from './persist.js?v=48';
-import { setStatus } from './transport.js?v=48';
-import { stopHoldPad } from '../audio/engine.js?v=48';
-import { hasSyncedHoldRetrig } from '../audio/clock.js?v=48';
+import { state } from '../state.js?v=49';
+import { el } from '../dom.js?v=49';
+import { saveCurrentPreset } from './persist.js?v=49';
+import { setStatus } from './transport.js?v=49';
+import { stopHoldPad } from '../audio/engine.js?v=49';
+import { hasSyncedHoldRetrig } from '../audio/clock.js?v=49';
 
 export function defaultPadFx() {
     return {
