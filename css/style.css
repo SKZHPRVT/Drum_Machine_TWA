@@ -1130,3 +1130,62 @@ html, body {
     align-items: center;
     justify-content: center;
 }
+
+/* ============ ПЕСОЧНИЦА ЗАПИСАННЫХ КЛИПОВ (CLIP SANDBOX) ============ */
+.clips-sandbox {
+    display: none;
+    flex-wrap: wrap;
+    gap: 6px;
+    width: var(--pads-size);
+    margin: 0 auto 8px auto;
+    box-sizing: border-box;
+}
+.clips-sandbox.has-clips {
+    display: flex;
+}
+.clip-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 8px;
+    border-radius: 6px;
+    border: var(--control-border-w) solid var(--control-border);
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    cursor: pointer;
+    opacity: 0.55;
+    transition: opacity 0.15s, background 0.15s, color 0.15s, transform 0.1s;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.clip-chip:active {
+    transform: scale(0.95);
+}
+.clip-chip.clip-enabled {
+    opacity: 1;
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--accent);
+}
+.clip-chip.clip-playing {
+    box-shadow: 0 0 0 2px var(--accent);
+}
+.clip-del {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    font-size: 10px;
+    line-height: 1;
+    opacity: 0.75;
+    background: rgba(0, 0, 0, 0.15);
+}
+.clip-del:hover {
+    opacity: 1;
+}

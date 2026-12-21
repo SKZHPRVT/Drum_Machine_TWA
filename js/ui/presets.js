@@ -1,11 +1,11 @@
 // ============ ПРЕСЕТЫ / БАНКИ ============
-import { state } from '../state.js?v=45';
-import { el } from '../dom.js?v=45';
-import { BANK_NAMES, DEFAULT_PITCHES } from '../config.js?v=45';
-import { loadLayoutFromDB } from '../db.js?v=45';
-import { updatePadsDisplay } from './pads.js?v=45';
-import { ensurePadModeArrays, updateModeBadges } from './modes.js?v=45';
-import { saveCurrentPreset } from './persist.js?v=45';
+import { state } from '../state.js?v=46';
+import { el } from '../dom.js?v=46';
+import { BANK_NAMES, DEFAULT_PITCHES } from '../config.js?v=46';
+import { loadLayoutFromDB } from '../db.js?v=46';
+import { updatePadsDisplay } from './pads.js?v=46';
+import { ensurePadModeArrays, updateModeBadges } from './modes.js?v=46';
+import { saveCurrentPreset } from './persist.js?v=46';
 export { saveCurrentPreset };
 
 export function updatePresetButtons() {
@@ -94,7 +94,7 @@ export async function loadPreset(index) {
 
 export function resetRecordingOnBankSwitch() {
     state.recordedEvents = [];
-    el.playBtn.disabled = true;
+    el.playBtn.disabled = !(Array.isArray(state.clips) && state.clips.some(c => c.enabled));
     el.stopBtn.disabled = false;
     if (state.isPlaying) stopPlaybackExternal();
     if (state.isRecording) {

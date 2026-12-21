@@ -1,10 +1,10 @@
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=45';
-import { el } from '../dom.js?v=45';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=45';
-import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=45';
-import { registerStopPlayback } from './presets.js?v=45';
-import { saveCurrentPreset } from './persist.js?v=45';
+import { state } from '../state.js?v=46';
+import { el } from '../dom.js?v=46';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=46';
+import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=46';
+import { registerStopPlayback } from './presets.js?v=46';
+import { saveCurrentPreset } from './persist.js?v=46';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
@@ -127,50 +127,164 @@ function calcLoopBarsAndDuration(events) {
     return { bars, duration: bars * barSec };
 }
 
-function scheduleLoopIteration(iterIndex, iterStartTime) {
-    if (!state.isPlaying) return;
-    const loopDur = state.loopDuration;
-    const events = state.recordedEvents
+function getActiveClips() {
+    if (!Array.isArray(state.clips)) state.clips = [];
+    return state.clips.filter(c => c.enabled && Array.isArray(c.events) && c.events.length > 0);
+}
+
+function hasAnyClips() {
+    return Array.isArray(state.clips) && state.clips.length > 0;
+}
+
+export function renderClipsSandbox() {
+    const box = document.getElementById('clipsSandbox');
+    if (!box) return;
+    if (!hasAnyClips()) {
+        box.innerHTML = '';
+        box.classList.remove('has-clips');
+        if (!state.isPlaying) el.playBtn.disabled = true;
+        return;
+    }
+
+    box.classList.add('has-clips');
+    box.innerHTML = state.clips.map(clip => {
+        const cls = [
+            'clip-chip',
+            clip.enabled ? 'clip-enabled' : '',
+            (state.isPlaying && clip.enabled) ? 'clip-playing' : ''
+        ].filter(Boolean).join(' ');
+        return `<div class="${cls}" data-clip-id="${clip.id}">
+            <span>${clip.name} · ${clip.bars}B</span>
+            <span class="clip-del" data-clip-del="${clip.id}" title="Удалить">✕</span>
+        </div>`;
+    }).join('');
+
+    const activeCount = getActiveClips().length;
+    if (!state.isPlaying) {
+        el.playBtn.disabled = activeCount === 0;
+    }
+
+    box.querySelectorAll('.clip-chip').forEach(chipEl => {
+        chipEl.addEventListener('click', (e) => {
+            const delBtn = e.target.closest('[data-clip-del]');
+            const id = parseInt(chipEl.dataset.clipId, 10);
+            if (delBtn) {
+                e.stopPropagation();
+                state.clips = state.clips.filter(c => c.id !== id);
+                renderClipsSandbox();
+                if (state.isPlaying && getActiveClips().length === 0) {
+                    stopPlayback(false);
+                }
+                return;
+            }
+            const clip = state.clips.find(c => c.id === id);
+            if (!clip) return;
+            clip.enabled = !clip.enabled;
+            renderClipsSandbox();
+            if (state.isPlaying) {
+                if (getActiveClips().length === 0) {
+                    stopPlayback(false);
+                } else {
+                    const maxBars = Math.max(1, ...getActiveClips().map(c => c.bars));
+                    setStatus('playing', 'LOOP · ' + maxBars + (maxBars === 1 ? ' BAR' : ' BARS'));
+                }
+            }
+        });
+    });
+}
+
+function finalizeCurrentRecordingClip() {
+    if (!Array.isArray(state.recordedEvents) || state.recordedEvents.length === 0) {
+        state.recordedEvents = [];
+        return;
+    }
+    if (!Array.isArray(state.clips)) state.clips = [];
+    state.clipCounter = (state.clipCounter || 0) + 1;
+    const { bars, duration } = calcLoopBarsAndDuration(state.recordedEvents);
+    const eventsCopy = state.recordedEvents
         .filter(e => typeof e.time === 'number' && e.time >= 0)
-        .slice()
+        .map(e => ({ ...e }))
         .sort((a, b) => a.time - b.time);
 
-    events.forEach(function(e) {
-        if (e.padIndex === undefined) return;
-        const evOffset = e.time % loopDur;
-        const playAt = iterStartTime + evOffset;
-        if (playAt < state.audioCtx.currentTime - 0.01) return;
+    state.clips.push({
+        id: state.clipCounter,
+        name: 'CLIP ' + state.clipCounter,
+        bars: bars,
+        duration: duration,
+        enabled: true,
+        events: eventsCopy
+    });
+    state.recordedEvents = [];
+    renderClipsSandbox();
+}
 
-        playPad(e.padIndex, playAt, {
-            sampleIndex: e.sampleIndex,
-            padPitch: e.padPitch || 0,
-            globalPitch: e.globalPitchShift || 0,
-            gain: e.gain !== undefined ? e.gain : undefined,
-            reverse: e.reverse !== undefined ? e.reverse : undefined,
-            holdDuration: e.holdDuration,
-            fx: e.fx,
-            isPlayback: true
-        });
+function scheduleLoopTick(iterIndex, baseStepSec) {
+    if (!state.isPlaying) return;
+    const activeClips = getActiveClips();
+    if (activeClips.length === 0) return;
 
-        const delayMs = Math.max(0, (playAt - state.audioCtx.currentTime) * 1000);
-        const tOn = setTimeout(() => {
-            if (!state.isPlaying) return;
-            const pad = document.querySelector('.pad[data-pad="' + e.padIndex + '"]');
-            if (pad) {
-                pad.classList.add('active');
-                const tOff = setTimeout(() => pad.classList.remove('active'), 85);
-                state.playbackVisualTimers.push(tOff);
+    // Планируем по 1 такту (4 доли) за итерацию; каждый клип крутится по своей длине (1B, 2B, 4B...)
+    const barDuration = baseStepSec;
+    const barStartTime = state.playbackStartTime + iterIndex * barDuration;
+
+    activeClips.forEach(clip => {
+        const clipBars = Math.max(1, clip.bars || 1);
+        const clipDur = clipBars * barDuration;
+        const barInClip = iterIndex % clipBars;
+        const windowStart = barInClip * barDuration;
+        const windowEnd = windowStart + barDuration;
+
+        clip.events.forEach(e => {
+            if (e.padIndex === undefined) return;
+            const evPos = e.time % clipDur;
+            if (evPos >= windowStart - 0.0001 && evPos < windowEnd - 0.0001) {
+                const playAt = barStartTime + (evPos - windowStart);
+                if (playAt < state.audioCtx.currentTime - 0.01) return;
+
+                playPad(e.padIndex, playAt, {
+                    sampleIndex: e.sampleIndex,
+                    padPitch: e.padPitch || 0,
+                    globalPitch: e.globalPitchShift || 0,
+                    gain: e.gain !== undefined ? e.gain : undefined,
+                    reverse: e.reverse !== undefined ? e.reverse : undefined,
+                    holdDuration: e.holdDuration,
+                    fx: e.fx,
+                    isPlayback: true
+                });
+
+                const delayMs = Math.max(0, (playAt - state.audioCtx.currentTime) * 1000);
+                const tOn = setTimeout(() => {
+                    if (!state.isPlaying) return;
+                    const pad = document.querySelector('.pad[data-pad="' + e.padIndex + '"]');
+                    if (pad) {
+                        pad.classList.add('active');
+                        const tOff = setTimeout(() => pad.classList.remove('active'), 85);
+                        state.playbackVisualTimers.push(tOff);
+                    }
+                }, delayMs);
+                state.playbackVisualTimers.push(tOn);
             }
-        }, delayMs);
-        state.playbackVisualTimers.push(tOn);
+        });
     });
 }
 
 export function stopPlayback(keepRecording = false) {
     cancelPrecount();
+    if (!keepRecording && state.isRecording) {
+        state.isRecording = false;
+        state.waitingFirstHit = false;
+        el.recordBtn.classList.remove('recording');
+        el.recordBtn.textContent = '⏺ REC';
+        finalizeCurrentRecordingClip();
+        if (state.metronomeAutoStarted) {
+            state.metronomeAutoStarted = false;
+            stopMetronome();
+        }
+    }
+
     state.isPlaying = false;
     state.loopScheduledIter = -1;
-    el.playBtn.disabled = state.recordedEvents.length === 0;
+    el.playBtn.disabled = getActiveClips().length === 0;
     el.playBtn.classList.remove('looping');
     el.playBtn.textContent = '▶ PLAY';
     el.stopBtn.disabled = false;
@@ -187,24 +301,19 @@ export function stopPlayback(keepRecording = false) {
         state.loopSchedulerTimer = null;
     }
     stopAllSources();
-
-    if (!keepRecording && state.isRecording) {
-        state.isRecording = false;
-        state.waitingFirstHit = false;
-        el.recordBtn.classList.remove('recording');
-        el.recordBtn.textContent = '⏺ REC';
-        if (state.metronomeAutoStarted) {
-            state.metronomeAutoStarted = false;
-            stopMetronome();
-        }
-    }
+    renderClipsSandbox();
     setStatus(state.isRecording ? 'recording' : 'ready');
 }
 
 registerStopPlayback(stopPlayback);
 
 export function startPlayback() {
-    if (state.recordedEvents.length === 0) return;
+    // Если вдруг осталась незавершённая запись в буфере — сохраним её как клип
+    if (state.recordedEvents && state.recordedEvents.length > 0 && !state.isRecording) {
+        finalizeCurrentRecordingClip();
+    }
+    const activeClips = getActiveClips();
+    if (activeClips.length === 0) return;
     if (!state.audioCtx) initAudio();
     if (!state.audioCtx) return;
     if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
@@ -216,9 +325,10 @@ export function startPlayback() {
         state.loopSchedulerTimer = null;
     }
 
-    const { bars, duration } = calcLoopBarsAndDuration(state.recordedEvents);
-    state.loopBars = bars;
-    state.loopDuration = duration;
+    const barSec = (60 / state.bpm) * 4;
+    const maxBars = Math.max(1, ...activeClips.map(c => c.bars || 1));
+    state.loopBars = maxBars;
+    state.loopDuration = maxBars * barSec;
     state.loopScheduledIter = -1;
 
     state.isPlaying = true;
@@ -227,8 +337,9 @@ export function startPlayback() {
     el.playBtn.textContent = '🔁 LOOP';
     el.stopBtn.disabled = false;
     el.recordBtn.disabled = false;
-    el.clearBtn.disabled = true;
-    setStatus(state.isRecording ? 'recording' : 'playing', 'LOOP · ' + bars + (bars === 1 ? ' BAR' : ' BARS'));
+    el.clearBtn.disabled = false;
+    renderClipsSandbox();
+    setStatus(state.isRecording ? 'recording' : 'playing', 'LOOP · ' + maxBars + (maxBars === 1 ? ' BAR' : ' BARS'));
 
     const startAt = state.audioCtx.currentTime + 0.03;
     state.playbackStartTime = startAt;
@@ -236,15 +347,15 @@ export function startPlayback() {
 
     const tickLoop = () => {
         if (!state.isPlaying) return;
+        const curBarSec = (60 / state.bpm) * 4;
         const now = state.audioCtx.currentTime;
         const lookahead = 0.15;
         const elapsed = Math.max(0, (now + lookahead) - state.playbackStartTime);
-        const targetIter = Math.floor(elapsed / state.loopDuration);
+        const targetIter = Math.floor(elapsed / curBarSec);
 
         while (state.loopScheduledIter < targetIter) {
             state.loopScheduledIter += 1;
-            const iterStart = state.playbackStartTime + state.loopScheduledIter * state.loopDuration;
-            scheduleLoopIteration(state.loopScheduledIter, iterStart);
+            scheduleLoopTick(state.loopScheduledIter, curBarSec);
         }
         state.loopSchedulerTimer = setTimeout(tickLoop, 25);
     };
@@ -276,18 +387,23 @@ export function setupTransportUI() {
 
         if (!state.isRecording) {
             if (state.isPlaying && state.playbackStartTime) {
-                // Овердаб: пишем сразу поверх текущего воспроизведения без отсчёта
+                // Запись нового клипа поверх играющих клипов песочницы!
+                state.recordedEvents = [];
                 state.isRecording = true;
                 el.recordBtn.classList.add('recording');
                 el.recordBtn.textContent = '⏺ REC ●';
                 el.stopBtn.disabled = false;
-                setStatus('recording');
-                state.recordingStartTime = state.playbackStartTime;
+                setStatus('recording', 'REC NEW CLIP');
+                // Привязываем старт нового клипа к ближайшему такту текущего лупа
+                const barSec = (60 / state.bpm) * 4;
+                const elapsed = Math.max(0, state.audioCtx.currentTime - state.playbackStartTime);
+                const curBarIndex = Math.floor(elapsed / barSec);
+                state.recordingStartTime = state.playbackStartTime + curBarIndex * barSec;
                 state.waitingFirstHit = false;
                 return;
             }
 
-            // Новая запись: отсчёт 1 такт (4 удара: 1-2-3-4) по текущему BPM
+            // Новая запись с отсчётом 1 такт (4 удара: 1-2-3-4) по текущему BPM
             cancelPrecount();
             state.recordedEvents = [];
             state.isPrecounting = true;
@@ -299,12 +415,10 @@ export function setupTransportUI() {
             const beatSec = 60 / state.bpm;
             const startAudioTime = state.audioCtx.currentTime + 0.05;
             const recStartAudioTime = startAudioTime + beatSec * 4;
-            // Разрешаем захват первого удара за 1 долю до старта (на счёт 4), чтобы ранний тап на РАЗ не терялся
             state.precountPickupTime = startAudioTime + beatSec * 3;
             const wasMetronomeOn = state.metronomeOn;
             if (!wasMetronomeOn) state.metronomeAutoStarted = true;
 
-            // Планируем 4 точных аудио-клика отсчёта и визуальные цифры 1..4
             for (let b = 0; b < 4; b++) {
                 const clickTime = startAudioTime + b * beatSec;
                 playMetronomeClick(b === 0, clickTime);
@@ -317,7 +431,6 @@ export function setupTransportUI() {
                 state.precountTimers.push(tVis);
             }
 
-            // Старт записи ровно на 5-й доле (начало 2-го такта)
             const startDelayMs = Math.max(0, (recStartAudioTime - state.audioCtx.currentTime) * 1000);
             const tStart = setTimeout(() => {
                 if (!state.isPrecounting) return;
@@ -329,7 +442,6 @@ export function setupTransportUI() {
                 el.recordBtn.textContent = '⏺ REC ●';
                 setStatus('recording');
 
-                // Продолжаем метроном в такт с записью
                 if (state.metronomeTimer) {
                     clearTimeout(state.metronomeTimer);
                     state.metronomeTimer = null;
@@ -353,20 +465,23 @@ export function setupTransportUI() {
             }, startDelayMs);
             state.precountTimers.push(tStart);
         } else {
+            // Завершаем запись и сохраняем её в отдельный клип в песочнице!
             state.isRecording = false;
             state.waitingFirstHit = false;
             el.recordBtn.classList.remove('recording');
             el.recordBtn.textContent = '⏺ REC';
+            finalizeCurrentRecordingClip();
             if (state.metronomeAutoStarted) {
                 state.metronomeAutoStarted = false;
                 stopMetronome();
             }
             if (state.isPlaying) {
-                setStatus('playing', 'LOOP · ' + state.loopBars + (state.loopBars === 1 ? ' BAR' : ' BARS'));
+                const maxBars = Math.max(1, ...getActiveClips().map(c => c.bars || 1));
+                setStatus('playing', 'LOOP · ' + maxBars + (maxBars === 1 ? ' BAR' : ' BARS'));
             } else {
                 setStatus('ready');
             }
-            el.playBtn.disabled = state.recordedEvents.length === 0;
+            el.playBtn.disabled = getActiveClips().length === 0;
         }
     });
 
@@ -382,17 +497,12 @@ export function setupTransportUI() {
 
     el.stopBtn.disabled = false;
     el.stopBtn.addEventListener('click', () => {
-        stopPlayback();
+        stopPlayback(false);
         stopAllSources();
         stopMetronome();
         document.querySelectorAll('.pad.active, .pad.pad-hold-playing').forEach(p => {
             p.classList.remove('active', 'pad-hold-playing');
         });
-        if (state.isRecording) {
-            state.isRecording = false;
-            el.recordBtn.classList.remove('recording');
-            el.recordBtn.textContent = '⏺ REC';
-        }
         el.stopBtn.disabled = false;
         setStatus('ready');
     });
@@ -400,9 +510,10 @@ export function setupTransportUI() {
     el.clearBtn.addEventListener('click', function() {
         cancelPrecount();
         state.recordedEvents = [];
-        el.playBtn.disabled = true;
-        el.stopBtn.disabled = false;
-        if (state.isPlaying) stopPlayback();
+        state.clips = [];
+        state.clipCounter = 0;
+        if (state.isPlaying) stopPlayback(false);
+        renderClipsSandbox();
         setStatus('ready');
     });
 
