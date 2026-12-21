@@ -1,6 +1,6 @@
 // ============ ЕДИНЫЙ МАСТЕР-КЛОК (БЕЗ ДРЕЙФА И СЪЕЗЖАНИЯ РИТМА) ============
-import { state } from '../state.js?v=30';
-import { playPad } from './engine.js?v=30';
+import { state } from '../state.js?v=31';
+import { playPad } from './engine.js?v=31';
 
 const LOOKAHEAD_MS = 20;
 const SCHEDULE_AHEAD_SEC = 0.1;
