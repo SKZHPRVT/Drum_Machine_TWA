@@ -1306,3 +1306,45 @@ html, body {
     background: var(--accent);
     color: var(--accent-text);
 }
+
+.fx-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+}
+.fx-pick-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 44px;
+    padding: 4px 2px;
+    border-radius: 6px;
+    border: var(--control-border-w) solid var(--control-border);
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    gap: 2px;
+    transition: transform 0.08s, background 0.15s, color 0.15s;
+}
+.fx-pick-btn:active {
+    transform: scale(0.94);
+}
+.fx-pick-btn.fx-on {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--accent);
+}
+.fx-pick-sub {
+    font-size: 8px;
+    font-weight: 700;
+    opacity: 0.8;
+}
+.fx-detail-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
