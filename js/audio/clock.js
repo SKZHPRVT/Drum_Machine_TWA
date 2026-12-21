@@ -1,6 +1,6 @@
 // ============ ЕДИНЫЙ МАСТЕР-КЛОК (БЕЗ ДРЕЙФА И СЪЕЗЖАНИЯ РИТМА) ============
-import { state } from '../state.js?v=82';
-import { playPad } from './engine.js?v=82';
+import { state } from '../state.js?v=83';
+import { playPad } from './engine.js?v=83';
 
 const LOOKAHEAD_MS = 12;
 const SCHEDULE_AHEAD_SEC = 0.035;
@@ -132,28 +132,28 @@ export function registerSyncedRetrig(key, padIndex, opts = {}) {
     const hasRunningLoop = !!(state.isPlaying && state.playbackStartTime > 0);
     const hasExistingClock = activeRetrigEntries.size > 0;
     const now = ctx.currentTime;
-    let quantizedStart = 0; // 0 = сыграть мгновенно сейчас
     let firstNextTime;
 
     if (!hasExistingClock && !hasRunningLoop) {
+        // Первый активный пэд задаёт опорную фазу и стартует мгновенно
         anchorTime = now;
         firstNextTime = anchorTime + stepSec;
     } else {
+        // Опорная фаза берётся от играющего LOOP или первого HOLD-пэда
         const refOrigin = hasRunningLoop ? state.playbackStartTime : anchorTime;
         if (!hasExistingClock) anchorTime = refOrigin;
 
         const beatSec = 60 / (state.bpm || 90);
-        const snapGrid = (opts && opts.isPadSeq) ? beatSec : Math.min(stepSec, beatSec / 4);
+        // Округляем момент тапа к ближайшему узлу сетки (1/16 для ритма/ретрига или 1/8 для длинных циклов),
+        // но первый удар звучит СРАЗУ без паузы, а следующий повтор встаёт железно в сетку!
+        const snapGrid = (opts && opts.isPadSeq) ? (beatSec / 2) : Math.min(stepSec, beatSec / 4);
         const elapsed = Math.max(0, now - refOrigin);
-        const nextGridIndex = Math.ceil((elapsed - 0.015) / snapGrid);
-        const snappedTime = refOrigin + Math.max(0, nextGridIndex) * snapGrid;
+        const nearestGridIndex = Math.round(elapsed / snapGrid);
+        const snappedNow = refOrigin + nearestGridIndex * snapGrid;
 
-        if (snappedTime > now + 0.008) {
-            quantizedStart = snappedTime;
-            firstNextTime = snappedTime + stepSec;
-        } else {
-            quantizedStart = 0;
-            firstNextTime = snappedTime + stepSec;
+        firstNextTime = snappedNow + stepSec;
+        while (firstNextTime < now + stepSec * 0.5) {
+            firstNextTime += stepSec;
         }
     }
 
@@ -163,7 +163,7 @@ export function registerSyncedRetrig(key, padIndex, opts = {}) {
         nextTime: firstNextTime
     });
     ensureClockStarted(ctx);
-    return quantizedStart;
+    return 0; // Первый удар всегда без паузы!
 }
 
 export function unregisterSyncedRetrig(key) {
