@@ -1,6 +1,6 @@
 // ============ ЭКСПОРТ МАСТЕР-КАНАЛА В MP3 ============
-import { state } from '../state.js?v=101';
-import { getMasterTotalBars } from '../ui/master.js?v=101';
+import { state } from '../state.js?v=102';
+import { getMasterTotalBars } from '../ui/master.js?v=102';
 
 let lameLoadPromise = null;
 
@@ -232,8 +232,7 @@ export async function exportMasterToMp3(onProgress) {
     if (navigator.canShare && navigator.canShare({ files: [mp3File] })) {
         try {
             await navigator.share({
-                files: [mp3File],
-                title: fileName
+                files: [mp3File]
             });
             return fileName;
         } catch (err) {
