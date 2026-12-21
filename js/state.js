@@ -1,5 +1,5 @@
 // ============ ОБЩЕЕ СОСТОЯНИЕ ============
-import { DEFAULT_LAYOUT, DEFAULT_PITCHES, BPM_DEFAULT, VOLUME_DEFAULT } from './config.js?v=17';
+import { DEFAULT_LAYOUT, DEFAULT_PITCHES, BPM_DEFAULT, VOLUME_DEFAULT } from './config.js?v=18';
 
 export const state = {
     audioCtx: null,
@@ -29,6 +29,13 @@ export const state = {
     metronomeAutoStarted: false,
 
     editMode: false,
+    padMode: null,
+    fxSelectedPad: null,
+    holdPads: Array(16).fill(false),
+    bridgePads: Array(16).fill(false),
+    fxPads: Array(16).fill(null),
+    activePadGains: {},
+    playbackPadGains: {},
     sampleSelectMode: false,
     settingsOpen: false,
     infoOpen: false,

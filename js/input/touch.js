@@ -1,9 +1,10 @@
 // ============ ОБРАБОТКА КАСАНИЙ / DRAG&DROP ============
-import { state } from '../state.js?v=17';
-import { el } from '../dom.js?v=17';
-import { LONG_PRESS_MS } from '../config.js?v=17';
-import { playPad, resumeAudio } from '../audio/engine.js?v=17';
-import { updatePadsDisplay, swapPads } from '../ui/pads.js?v=17';
+import { state } from '../state.js?v=18';
+import { el } from '../dom.js?v=18';
+import { LONG_PRESS_MS } from '../config.js?v=18';
+import { playPad, releasePad, resumeAudio } from '../audio/engine.js?v=18';
+import { handlePadModeTap } from '../ui/modes.js?v=18';
+import { updatePadsDisplay, swapPads } from '../ui/pads.js?v=18';
 
 function getPadAtPoint(x, y) {
     const elt = document.elementFromPoint(x, y);
@@ -109,6 +110,10 @@ export function setupTouchHandlers() {
             const pad = targetEl && targetEl.closest ? targetEl.closest('.pad') : getPadAtPoint(touch.clientX, touch.clientY);
             if (pad) {
                 const idx = parseInt(pad.dataset.pad, 10);
+                if (state.padMode) {
+                    const consumed = handlePadModeTap(idx);
+                    if (consumed) continue;
+                }
                 state.activeTouches.set(touch.identifier, idx);
                 playPad(idx);
                 pad.classList.add('active');
@@ -167,6 +172,7 @@ export function setupTouchHandlers() {
             if (state.activeTouches.has(touch.identifier)) {
                 const idx = state.activeTouches.get(touch.identifier);
                 state.activeTouches.delete(touch.identifier);
+                releasePad(idx);
                 const pad = document.querySelector('.pad[data-pad="' + idx + '"]');
                 if (pad) pad.classList.remove('active');
             }
@@ -202,11 +208,17 @@ export function setupTouchHandlers() {
             if (!pad) return;
             e.preventDefault();
             resumeAudio();
-            const idx = parseInt(pad.dataset.pad);
+            const idx = parseInt(pad.dataset.pad, 10);
+            if (state.padMode && handlePadModeTap(idx)) return;
+            state.mouseActivePad = idx;
             pad.classList.add('active');
             playPad(idx);
         });
         el.padsGrid.addEventListener('mouseup', function(e) {
+            if (state.mouseActivePad != null) {
+                releasePad(state.mouseActivePad);
+                state.mouseActivePad = null;
+            }
             const pad = e.target.closest('.pad');
             if (pad) pad.classList.remove('active');
         });

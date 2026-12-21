@@ -1,10 +1,11 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=17';
+import { state } from '../state.js?v=18';
+import { connectPadWithFx } from '../ui/modes.js?v=18';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=17';
+} from './generators.js?v=18';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -80,9 +81,20 @@ export function playPad(padIndex, time, opts) {
     }
 
     const isPb = !!(opts && opts.isPlayback);
-    if (!isPb && state.activeSources[padIndex]) {
-        try { state.activeSources[padIndex].stop(); } catch(e) {}
-        state.activeSources[padIndex] = null;
+    const isBridgePad = !!(state.bridgePads && state.bridgePads[padIndex]);
+    if (!isPb) {
+        if (state.activeSources[padIndex]) {
+            try { state.activeSources[padIndex].stop(); } catch(e) {}
+            state.activeSources[padIndex] = null;
+        }
+        if (isBridgePad) {
+            for (let b = 0; b < 16; b++) {
+                if (b !== padIndex && state.bridgePads[b] && state.activeSources[b]) {
+                    try { state.activeSources[b].stop(); } catch(e) {}
+                    state.activeSources[b] = null;
+                }
+            }
+        }
     }
 
     const sampleIndex = (opts && opts.sampleIndex !== undefined)
@@ -123,15 +135,11 @@ export function playPad(padIndex, time, opts) {
     source.playbackRate.value = Math.pow(2, totalPitch / 12);
 
     const clampedGain = Math.max(0, Math.min(1, padGain));
-    let gainNode = null;
-    if (clampedGain < 0.999) {
-        gainNode = state.audioCtx.createGain();
-        gainNode.gain.value = clampedGain;
-        source.connect(gainNode);
-        gainNode.connect(state.masterGain);
-    } else {
-        source.connect(state.masterGain);
-    }
+    const gainNode = state.audioCtx.createGain();
+    gainNode.gain.setValueAtTime(clampedGain, state.audioCtx.currentTime);
+    source.connect(gainNode);
+    const fxOverride = (opts && opts.fx) ? opts.fx : null;
+    const cleanupFx = connectPadWithFx(state.audioCtx, gainNode, state.masterGain, padIndex, fxOverride);
 
     const isImmediate = !(typeof time === 'number' && time > 0);
     const when = isImmediate ? state.audioCtx.currentTime : time;
@@ -141,11 +149,27 @@ export function playPad(padIndex, time, opts) {
         if (state.playbackPadSources[padIndex]) {
             try { state.playbackPadSources[padIndex].stop(when); } catch(e) {}
         }
+        if (isBridgePad) {
+            for (let b = 0; b < 16; b++) {
+                if (b !== padIndex && state.bridgePads[b] && state.playbackPadSources[b]) {
+                    try { state.playbackPadSources[b].stop(when); } catch(e) {}
+                    state.playbackPadSources[b] = null;
+                }
+            }
+        }
         state.playbackPadSources[padIndex] = source;
         if (!state.playbackSources) state.playbackSources = [];
         state.playbackSources.push(source);
+        if (opts && typeof opts.holdDuration === 'number' && opts.holdDuration > 0) {
+            const stopAt = when + opts.holdDuration;
+            gainNode.gain.setValueAtTime(clampedGain, Math.max(when, stopAt - 0.015));
+            gainNode.gain.linearRampToValueAtTime(0.0001, stopAt);
+            try { source.stop(stopAt + 0.005); } catch(e) {}
+        }
     } else {
         state.activeSources[padIndex] = source;
+        if (!state.activePadGains) state.activePadGains = {};
+        state.activePadGains[padIndex] = gainNode;
     }
 
     source.start(isImmediate ? 0 : when);
@@ -161,10 +185,10 @@ export function playPad(padIndex, time, opts) {
             }
         } else if (state.activeSources[padIndex] === source) {
             state.activeSources[padIndex] = null;
+            if (state.activePadGains) state.activePadGains[padIndex] = null;
         }
-        if (gainNode) {
-            try { gainNode.disconnect(); } catch(e) {}
-        }
+        try { gainNode.disconnect(); } catch(e) {}
+        cleanupFx();
     };
 
     const isEarlyPickup = state.isPrecounting && state.precountPickupTime > 0 && when >= state.precountPickupTime;
@@ -177,15 +201,20 @@ export function playPad(padIndex, time, opts) {
         if (state.isPlaying && state.loopDuration > 0) {
             evTime = evTime % state.loopDuration;
         }
-        state.recordedEvents.push({
+        const recEv = {
             padIndex: padIndex,
             sampleIndex: sampleIndex,
             padPitch: padPitch,
             globalPitchShift: globalPitch,
             gain: padGain,
             reverse: useReverse,
-            time: evTime
-        });
+            fx: state.fxPads && state.fxPads[padIndex] ? { ...state.fxPads[padIndex] } : null,
+            time: evTime,
+            _startAudioTime: when
+        };
+        state.recordedEvents.push(recEv);
+        if (!state.activeRecordEvents) state.activeRecordEvents = {};
+        state.activeRecordEvents[padIndex] = recEv;
     }
     return buffer.duration / source.playbackRate.value;
 }
@@ -231,4 +260,32 @@ export function playMetronomeClick(accent, when) {
     osc.onended = () => {
         try { osc.disconnect(); gain.disconnect(); } catch(e) {}
     };
+}
+
+export function releasePad(padIndex) {
+    if (!state.audioCtx) return;
+    const isHold = !!(state.holdPads && state.holdPads[padIndex]);
+    if (!isHold) return;
+
+    const now = state.audioCtx.currentTime;
+    const src = state.activeSources && state.activeSources[padIndex];
+    const g = state.activePadGains && state.activePadGains[padIndex];
+    if (g) {
+        try {
+            g.gain.cancelScheduledValues(now);
+            g.gain.setValueAtTime(g.gain.value, now);
+            g.gain.linearRampToValueAtTime(0.0001, now + 0.015);
+        } catch(e) {}
+    }
+    if (src) {
+        try { src.stop(now + 0.02); } catch(e) {}
+        state.activeSources[padIndex] = null;
+    }
+    if (state.activeRecordEvents && state.activeRecordEvents[padIndex]) {
+        const ev = state.activeRecordEvents[padIndex];
+        if (ev._startAudioTime != null) {
+            ev.holdDuration = Math.max(0.03, now - ev._startAudioTime);
+        }
+        state.activeRecordEvents[padIndex] = null;
+    }
 }

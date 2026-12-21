@@ -1,6 +1,6 @@
 // ============ INDEXEDDB ============
-import { DB_NAME, DB_VERSION } from './config.js?v=17';
-import { state } from './state.js?v=17';
+import { DB_NAME, DB_VERSION } from './config.js?v=18';
+import { state } from './state.js?v=18';
 
 let db = null;
 
@@ -96,7 +96,7 @@ export function deleteSampleFromDB(id) {
     });
 }
 
-export function saveLayoutToDB(idx, layout, pitches, gains, reverse, retrig, bpm) {
+export function saveLayoutToDB(idx, layout, pitches, gains, reverse, retrig, bpm, hold, bridge, fx) {
     return new Promise((resolve, reject) => {
         if (!db) return reject(new Error('DB not opened'));
         const tx = db.transaction('layouts', 'readwrite');
@@ -107,7 +107,10 @@ export function saveLayoutToDB(idx, layout, pitches, gains, reverse, retrig, bpm
             gains: gains,
             reverse: reverse,
             retrig: retrig,
-            bpm: bpm
+            bpm: bpm,
+            hold: hold,
+            bridge: bridge,
+            fx: fx
         });
         tx.oncomplete = () => resolve();
         tx.onerror = (e) => reject(e.target.error);

@@ -1,10 +1,11 @@
 // ============ ПРЕСЕТЫ / БАНКИ ============
-import { state } from '../state.js?v=17';
-import { el } from '../dom.js?v=17';
-import { BANK_NAMES, DEFAULT_PITCHES } from '../config.js?v=17';
-import { loadLayoutFromDB } from '../db.js?v=17';
-import { updatePadsDisplay } from './pads.js?v=17';
-import { saveCurrentPreset } from './persist.js?v=17';
+import { state } from '../state.js?v=18';
+import { el } from '../dom.js?v=18';
+import { BANK_NAMES, DEFAULT_PITCHES } from '../config.js?v=18';
+import { loadLayoutFromDB } from '../db.js?v=18';
+import { updatePadsDisplay } from './pads.js?v=18';
+import { ensurePadModeArrays, updateModeBadges } from './modes.js?v=18';
+import { saveCurrentPreset } from './persist.js?v=18';
 export { saveCurrentPreset };
 
 export function updatePresetButtons() {
@@ -23,10 +24,16 @@ export async function loadPreset(index) {
         state.currentGains = [...(state.presets[index].gains || Array(16).fill(100))];
         state.reversePads = [...(state.presets[index].reverse || Array(16).fill(false))];
         state.retrigPads = [...(state.presets[index].retrig || Array(16).fill('off'))];
+        state.holdPads = [...(state.presets[index].hold || Array(16).fill(false))];
+        state.bridgePads = [...(state.presets[index].bridge || Array(16).fill(false))];
+        state.fxPads = JSON.parse(JSON.stringify(state.presets[index].fx || []));
+        ensurePadModeArrays();
+        updateModeBadges();
         const bpmVal = (state.presets[index].bpm != null) ? state.presets[index].bpm : (state.presets[0].bpm != null ? state.presets[0].bpm : state.bpm);
         state.bpm = bpmVal;
         if (el.bpmValue) el.bpmValue.textContent = state.bpm;
         updatePadsDisplay();
+        updateModeBadges();
         updatePresetButtons();
         return;
     }
@@ -49,6 +56,10 @@ export async function loadPreset(index) {
             state.currentGains = dbData.gains ? [...dbData.gains] : Array(16).fill(100);
             state.reversePads = dbData.reverse ? [...dbData.reverse] : Array(16).fill(false);
             state.retrigPads = dbData.retrig ? [...dbData.retrig] : Array(16).fill('off');
+            state.holdPads = dbData.hold ? [...dbData.hold] : Array(16).fill(false);
+            state.bridgePads = dbData.bridge ? [...dbData.bridge] : Array(16).fill(false);
+            state.fxPads = dbData.fx ? JSON.parse(JSON.stringify(dbData.fx)) : [];
+            ensurePadModeArrays();
             const bpmVal = (dbData.bpm != null) ? dbData.bpm : (state.presets[0].bpm != null ? state.presets[0].bpm : state.bpm);
             state.bpm = bpmVal;
             if (el.bpmValue) el.bpmValue.textContent = state.bpm;
@@ -74,6 +85,7 @@ export async function loadPreset(index) {
         state.selectedSampleIndex = null;
         document.querySelectorAll('.pad.selected-pad').forEach(p => p.classList.remove('selected-pad'));
         updatePadsDisplay();
+        updateModeBadges();
         updatePresetButtons();
     } finally {
         state.loadingPreset = false;

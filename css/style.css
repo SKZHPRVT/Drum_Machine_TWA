@@ -943,3 +943,150 @@ html, body {
 .pad-retrig.has-retrig, .pad-reverse.has-reverse {
     opacity: 1;
 }
+
+/* ============ ПОЛОСКА HOLD / BRIDGE / FX ============ */
+.mode-bar {
+    display: flex;
+    gap: 8px;
+    width: var(--pads-size);
+    margin: 0 auto 8px auto;
+}
+.mode-btn {
+    flex: 1;
+    height: 30px;
+    border: 1px solid var(--border-color, rgba(128,128,128,0.35));
+    border-radius: 6px;
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.mode-btn.active-hold {
+    background: #2ecc71;
+    color: #ffffff;
+    border-color: #27ae60;
+}
+.mode-btn.active-bridge {
+    background: #3498db;
+    color: #ffffff;
+    border-color: #2980b9;
+}
+.mode-btn.active-fx {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--accent);
+}
+
+/* Индикаторы режимов на пэдах */
+.pad.pad-hold-on {
+    box-shadow: inset 0 0 0 2px #2ecc71;
+}
+.pad.pad-bridge-on::after {
+    content: "🔗";
+    position: absolute;
+    bottom: 4px;
+    left: 5px;
+    font-size: 10px;
+    line-height: 1;
+    opacity: 0.9;
+}
+.pad.pad-fx-on::before {
+    content: "FX";
+    position: absolute;
+    top: 4px;
+    right: 5px;
+    font-size: 8px;
+    font-weight: 800;
+    padding: 1px 3px;
+    border-radius: 3px;
+    background: var(--accent);
+    color: var(--accent-text);
+    line-height: 1.1;
+}
+.pad.fx-selected-pad {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+/* Квадрат/панель эффектов FX */
+.fx-panel {
+    display: none;
+    width: var(--pads-size);
+    margin: 0 auto 10px auto;
+    padding: 10px;
+    box-sizing: border-box;
+    border: 1px solid var(--border-color, rgba(128,128,128,0.35));
+    border-radius: 8px;
+    background: var(--panel-bg, var(--btn-bg));
+    color: var(--control-text);
+}
+.fx-panel.visible {
+    display: block;
+}
+.fx-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 11px;
+    font-weight: 700;
+}
+.fx-header-actions {
+    display: flex;
+    gap: 6px;
+}
+.fx-reset-btn, .fx-close-btn, .fx-type-btn, .fx-chip {
+    border: 1px solid var(--border-color, rgba(128,128,128,0.35));
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    cursor: pointer;
+}
+.fx-chip.active, .fx-type-btn {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--accent);
+}
+.fx-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+.fx-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color, rgba(128,128,128,0.25));
+}
+.fx-cell-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    font-size: 10px;
+    font-weight: 700;
+}
+.fx-chips {
+    display: flex;
+    gap: 2px;
+}
+.fx-chips .fx-chip {
+    padding: 1px 4px;
+    font-size: 9px;
+}
+.fx-val {
+    font-variant-numeric: tabular-nums;
+    opacity: 0.85;
+}
+.fx-slider {
+    width: 100%;
+    margin: 0;
+}

@@ -1,10 +1,10 @@
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=17';
-import { el } from '../dom.js?v=17';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=17';
-import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=17';
-import { registerStopPlayback } from './presets.js?v=17';
-import { saveCurrentPreset } from './persist.js?v=17';
+import { state } from '../state.js?v=18';
+import { el } from '../dom.js?v=18';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=18';
+import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=18';
+import { registerStopPlayback } from './presets.js?v=18';
+import { saveCurrentPreset } from './persist.js?v=18';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
@@ -147,6 +147,8 @@ function scheduleLoopIteration(iterIndex, iterStartTime) {
             globalPitch: e.globalPitchShift || 0,
             gain: e.gain !== undefined ? e.gain : undefined,
             reverse: e.reverse !== undefined ? e.reverse : undefined,
+            holdDuration: e.holdDuration,
+            fx: e.fx,
             isPlayback: true
         });
 

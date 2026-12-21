@@ -1,20 +1,21 @@
 // ============ ТОЧКА ВХОДА ============
-import { state } from './state.js?v=17';
-import { el } from './dom.js?v=17';
-import { DEFAULT_LAYOUT, DEFAULT_PITCHES, PRESET_COUNT } from './config.js?v=17';
-import { openDB, loadAllSamplesFromDB, loadAllLayoutsFromDB, clearLayoutsDB } from './db.js?v=17';
-import { initAudio, resumeAudio } from './audio/engine.js?v=17';
-import { buildSampleList, updatePadsDisplay, loadRetrigFromStorage } from './ui/pads.js?v=17';
-import { updatePresetButtons } from './ui/presets.js?v=17';
-import { setupSamplesUI, toggleSampleList } from './ui/samples.js?v=17';
-import { setupTransportUI, setStatus, loadBpmFromStorage } from './ui/transport.js?v=17';
-import { setupHeaderUI } from './ui/header.js?v=17';
-import { setupTouchHandlers } from './input/touch.js?v=17';
-import { loadGlobalPitchFromStorage } from './ui/persist.js?v=17';
-import { loadThemeFromStorage, applyCurrentTheme } from './ui/theme.js?v=17';
-import { setupSettingsUI, toggleSettings } from './ui/settings.js?v=17';
-import { setupInfoUI, toggleInfo } from './ui/info.js?v=17';
-import { setupSamplerUI, closeSampler } from './audio/sampler.js?v=17';
+import { state } from './state.js?v=18';
+import { el } from './dom.js?v=18';
+import { DEFAULT_LAYOUT, DEFAULT_PITCHES, PRESET_COUNT } from './config.js?v=18';
+import { openDB, loadAllSamplesFromDB, loadAllLayoutsFromDB, clearLayoutsDB } from './db.js?v=18';
+import { initAudio, resumeAudio } from './audio/engine.js?v=18';
+import { buildSampleList, updatePadsDisplay, loadRetrigFromStorage } from './ui/pads.js?v=18';
+import { updatePresetButtons } from './ui/presets.js?v=18';
+import { setupSamplesUI, toggleSampleList } from './ui/samples.js?v=18';
+import { setupTransportUI, setStatus, loadBpmFromStorage } from './ui/transport.js?v=18';
+import { setupHeaderUI } from './ui/header.js?v=18';
+import { setupTouchHandlers } from './input/touch.js?v=18';
+import { loadGlobalPitchFromStorage } from './ui/persist.js?v=18';
+import { loadThemeFromStorage, applyCurrentTheme } from './ui/theme.js?v=18';
+import { setupSettingsUI, toggleSettings } from './ui/settings.js?v=18';
+import { setupInfoUI, toggleInfo } from './ui/info.js?v=18';
+import { setupSamplerUI, closeSampler } from './audio/sampler.js?v=18';
+import { setupPadModesUI, ensurePadModeArrays } from './ui/modes.js?v=18';
 
 const LAYOUT_MIGRATION_FLAG = '_layout_v3_migrated';
 
@@ -151,6 +152,9 @@ async function init() {
                 gains: dbLayouts[idx].gains || Array(16).fill(100),
                 reverse: dbLayouts[idx].reverse || Array(16).fill(false),
                 retrig: dbLayouts[idx].retrig || Array(16).fill('off'),
+                hold: dbLayouts[idx].hold || Array(16).fill(false),
+                bridge: dbLayouts[idx].bridge || Array(16).fill(false),
+                fx: dbLayouts[idx].fx || [],
                 bpm: dbLayouts[idx].bpm != null ? dbLayouts[idx].bpm : (window.__parsedPresets && window.__parsedPresets[idx] && window.__parsedPresets[idx].bpm != null ? window.__parsedPresets[idx].bpm : null)
             };
         }
@@ -162,6 +166,10 @@ async function init() {
     state.currentGains = [...(state.presets[0].gains || Array(16).fill(100))];
     state.reversePads = [...(state.presets[0].reverse || Array(16).fill(false))];
     state.retrigPads = [...(state.presets[0].retrig || Array(16).fill('off'))];
+    state.holdPads = [...(state.presets[0].hold || Array(16).fill(false))];
+    state.bridgePads = [...(state.presets[0].bridge || Array(16).fill(false))];
+    state.fxPads = JSON.parse(JSON.stringify(state.presets[0].fx || []));
+    ensurePadModeArrays();
 
     loadGlobalPitchFromStorage();
     loadBpmFromStorage();
@@ -211,6 +219,7 @@ async function init() {
     setupSettingsUI();
     setupInfoUI();
     setupSamplerUI();
+    setupPadModesUI();
     setupTouchHandlers();
 
     // Сэмплы — фоном (13 МБ MP3 не блокирует показ)
