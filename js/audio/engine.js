@@ -1,12 +1,12 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=69';
-import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=69';
-import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=69';
+import { state } from '../state.js?v=70';
+import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=70';
+import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=70';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=69';
+} from './generators.js?v=70';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -83,6 +83,7 @@ export function playPad(padIndex, time, opts) {
     const isHoldTogglePad = !!(state.holdPads && state.holdPads[padIndex]);
     const stopAtTime = (typeof time === 'number' && time > 0) ? time : 0;
 
+    const isFromPadSeq = !!(opts && opts._fromPadSeq);
     if (!isPb && !isFromPadSeq) {
         const isHoldRunning = isHoldTogglePad && (
             state.activeSources[padIndex] ||
