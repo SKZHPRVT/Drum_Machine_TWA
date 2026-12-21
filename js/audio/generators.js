@@ -1,5 +1,5 @@
 // ============ ГЕНЕРАТОРЫ ВСТРОЕННЫХ СЭМПЛОВ ============
-import { state } from '../state.js?v=77';
+import { state } from '../state.js?v=78';
 
 export function generateKick(length, freqStart, freqEnd, decay) {
     const sampleRate = state.audioCtx.sampleRate;

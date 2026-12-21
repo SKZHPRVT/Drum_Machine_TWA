@@ -1,8 +1,8 @@
 // ============ ВНУТРЕННИЙ PIANO ROLL (🎹) И STEP SEQUENCER (SEQ) ДЛЯ КАЖДОГО ПЭДА ============
-import { state } from '../state.js?v=77';
-import { playPad, initAudio } from '../audio/engine.js?v=77';
-import { getPadLabel } from './pads.js?v=77';
-import { saveCurrentPreset } from './persist.js?v=77';
+import { state } from '../state.js?v=78';
+import { playPad, initAudio } from '../audio/engine.js?v=78';
+import { getPadLabel } from './pads.js?v=78';
+import { saveCurrentPreset } from './persist.js?v=78';
 
 const SEQ_STORAGE_KEY = 'drummachine_seq_v2';
 
@@ -41,6 +41,13 @@ export function ensureSequencerState() {
             if (!state.seqData.piano[p] || typeof state.seqData.piano[p] !== 'object') {
                 state.seqData.piano[p] = {};
             }
+        }
+    }
+    for (let p = 0; p < 16; p++) {
+        const hasGrid = Array.isArray(state.seqData.grid[p]) && state.seqData.grid[p].some(Boolean);
+        const hasPiano = state.seqData.piano[p] && Object.keys(state.seqData.piano[p]).some(k => state.seqData.piano[p][k]);
+        if (!hasGrid && !hasPiano) {
+            state.seqData.stepsPerPad[p] = 8;
         }
     }
 }
@@ -320,6 +327,7 @@ export function renderSequencerPanel() {
         } else {
             state.seqData.piano[targetPad] = {};
         }
+        state.seqData.stepsPerPad[targetPad] = 8;
         saveSequencerToStorage();
         renderSequencerPanel();
         if (window.__updateModeBadgesFn) window.__updateModeBadgesFn();
