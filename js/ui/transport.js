@@ -1,11 +1,12 @@
-import { getPadLabel } from './pads.js?v=90';
+import { renderMasterChannel, scheduleMasterBar, hasActiveMasterArrangement, getMasterTotalBars, saveMasterToStorage } from './master.js?v=91';
+import { getPadLabel } from './pads.js?v=91';
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=90';
-import { el } from '../dom.js?v=90';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=90';
-import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=90';
-import { registerStopPlayback } from './presets.js?v=90';
-import { saveCurrentPreset } from './persist.js?v=90';
+import { state } from '../state.js?v=91';
+import { el } from '../dom.js?v=91';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=91';
+import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=91';
+import { registerStopPlayback } from './presets.js?v=91';
+import { saveCurrentPreset } from './persist.js?v=91';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
@@ -218,6 +219,7 @@ export function renderClipsSandbox() {
         box.innerHTML = '';
         box.classList.remove('has-clips');
         renderClipStepEditor();
+        renderMasterChannel();
         if (!state.isPlaying) el.playBtn.disabled = true;
         return;
     }
@@ -331,6 +333,7 @@ export function renderClipsSandbox() {
         });
     });
     renderClipStepEditor();
+    renderMasterChannel();
 }
 
 export function renderClipStepEditor() {
@@ -506,12 +509,18 @@ function finalizeCurrentRecordingClip() {
 
 function scheduleLoopTick(iterIndex, baseStepSec) {
     if (!state.isPlaying) return;
+    const isMasterPlay = hasActiveMasterArrangement();
     const activeClips = getActiveClips();
-    if (activeClips.length === 0) return;
+    if (!isMasterPlay && activeClips.length === 0) return;
 
     // Планируем по 1 такту (4 доли) за итерацию: сначала SEQ / Piano Roll, затем активные клипы песочницы
     const barDuration = baseStepSec;
     const barStartTime = state.playbackStartTime + iterIndex * barDuration;
+
+    if (hasActiveMasterArrangement()) {
+        scheduleMasterBar(iterIndex, barStartTime, barDuration);
+        return;
+    }
 
     activeClips.forEach(clip => {
         const playBars = Math.max(1, clip.bars || 1);
@@ -620,7 +629,7 @@ export function startPlayback() {
     }
 
     const barSec = (60 / state.bpm) * 4;
-    const maxBars = Math.max(1, ...activeClips.map(c => c.bars || 1));
+    const maxBars = isMasterPlay ? getMasterTotalBars() : Math.max(1, ...activeClips.map(c => c.bars || 1));
     state.loopBars = maxBars;
     state.loopDuration = maxBars * barSec;
     state.loopScheduledIter = -1;
@@ -807,7 +816,11 @@ export function setupTransportUI() {
         state.recordedEvents = [];
         state.clips = [];
         state.clipCounter = 0;
+        state.masterBlocks = [];
+        state.masterCounter = 0;
+        state.masterPlayMode = false;
         saveClipsToStorage();
+        saveMasterToStorage();
         if (state.isPlaying) stopPlayback(false);
         renderClipsSandbox();
         setStatus('ready');

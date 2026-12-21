@@ -1,22 +1,23 @@
 // ============ ТОЧКА ВХОДА ============
-import { state } from './state.js?v=90';
-import { el } from './dom.js?v=90';
-import { DEFAULT_LAYOUT, DEFAULT_PITCHES, PRESET_COUNT } from './config.js?v=90';
-import { openDB, loadAllSamplesFromDB, loadAllLayoutsFromDB, clearLayoutsDB } from './db.js?v=90';
-import { initAudio, resumeAudio } from './audio/engine.js?v=90';
-import { buildSampleList, updatePadsDisplay, loadRetrigFromStorage } from './ui/pads.js?v=90';
-import { updatePresetButtons } from './ui/presets.js?v=90';
-import { setupSamplesUI, toggleSampleList } from './ui/samples.js?v=90';
-import { setupTransportUI, setStatus, loadBpmFromStorage, loadClipsFromStorage, renderClipsSandbox } from './ui/transport.js?v=90';
-import { loadSequencerFromStorage } from './ui/sequencer.js?v=90';
-import { setupHeaderUI } from './ui/header.js?v=90';
-import { setupTouchHandlers } from './input/touch.js?v=90';
-import { loadGlobalPitchFromStorage } from './ui/persist.js?v=90';
-import { loadThemeFromStorage, applyCurrentTheme } from './ui/theme.js?v=90';
-import { setupSettingsUI, toggleSettings } from './ui/settings.js?v=90';
-import { setupInfoUI, toggleInfo } from './ui/info.js?v=90';
-import { setupSamplerUI, closeSampler } from './audio/sampler.js?v=90';
-import { setupPadModesUI, ensurePadModeArrays, updateModeBadges } from './ui/modes.js?v=90';
+import { state } from './state.js?v=91';
+import { el } from './dom.js?v=91';
+import { DEFAULT_LAYOUT, DEFAULT_PITCHES, PRESET_COUNT } from './config.js?v=91';
+import { openDB, loadAllSamplesFromDB, loadAllLayoutsFromDB, clearLayoutsDB } from './db.js?v=91';
+import { initAudio, resumeAudio } from './audio/engine.js?v=91';
+import { buildSampleList, updatePadsDisplay, loadRetrigFromStorage } from './ui/pads.js?v=91';
+import { updatePresetButtons } from './ui/presets.js?v=91';
+import { setupSamplesUI, toggleSampleList } from './ui/samples.js?v=91';
+import { setupTransportUI, setStatus, loadBpmFromStorage, loadClipsFromStorage, renderClipsSandbox } from './ui/transport.js?v=91';
+import { loadSequencerFromStorage } from './ui/sequencer.js?v=91';
+import { loadMasterFromStorage, renderMasterChannel } from './ui/master.js?v=91';
+import { setupHeaderUI } from './ui/header.js?v=91';
+import { setupTouchHandlers } from './input/touch.js?v=91';
+import { loadGlobalPitchFromStorage } from './ui/persist.js?v=91';
+import { loadThemeFromStorage, applyCurrentTheme } from './ui/theme.js?v=91';
+import { setupSettingsUI, toggleSettings } from './ui/settings.js?v=91';
+import { setupInfoUI, toggleInfo } from './ui/info.js?v=91';
+import { setupSamplerUI, closeSampler } from './audio/sampler.js?v=91';
+import { setupPadModesUI, ensurePadModeArrays, updateModeBadges } from './ui/modes.js?v=91';
 
 const LAYOUT_MIGRATION_FLAG = '_layout_v3_migrated';
 
@@ -179,6 +180,7 @@ async function init() {
     if (state.presets[0].bpm != null) state.bpm = state.presets[0].bpm;
     loadClipsFromStorage();
     loadSequencerFromStorage();
+    loadMasterFromStorage();
 
     try {
         const meta = JSON.parse(localStorage.getItem('drummachine_sample_meta') || '[]');
@@ -219,6 +221,7 @@ async function init() {
     setupSamplesUI();
     setupTransportUI();
     renderClipsSandbox();
+    renderMasterChannel();
     setupHeaderUI();
     setupSettingsUI();
     setupInfoUI();
