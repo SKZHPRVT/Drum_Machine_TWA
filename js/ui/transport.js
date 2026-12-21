@@ -1,10 +1,10 @@
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=83';
-import { el } from '../dom.js?v=83';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=83';
-import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=83';
-import { registerStopPlayback } from './presets.js?v=83';
-import { saveCurrentPreset } from './persist.js?v=83';
+import { state } from '../state.js?v=84';
+import { el } from '../dom.js?v=84';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=84';
+import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=84';
+import { registerStopPlayback } from './presets.js?v=84';
+import { saveCurrentPreset } from './persist.js?v=84';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
@@ -113,18 +113,37 @@ export function cancelPrecount() {
     }
 }
 
-function calcLoopBarsAndDuration(events) {
+function calcLoopBarsAndDuration(events, recordedSpanSec = 0) {
     const beatSec = 60 / state.bpm;
     const barSec = beatSec * 4;
     if (!events || events.length === 0) return { bars: 1, duration: barSec };
-    const maxTime = Math.max(0, ...events.map(e => e.time));
-    // Допуск почти в целую долю (0.85 beat), чтобы поздний удар на 4-й доле не добавлял пустой такт
-    const effectiveTime = Math.max(0, maxTime - beatSec * 0.85);
+    const maxEventTime = Math.max(0, ...events.map(e => e.time));
+    // Берём максимум между последним ударом и моментом остановки записи (с допуском 0.65 доли на реакцию пальца)
+    const refTime = Math.max(maxEventTime, recordedSpanSec - beatSec * 0.65);
+    const effectiveTime = Math.max(0, refTime - beatSec * 0.35);
     let bars = Math.max(1, Math.floor(effectiveTime / barSec) + 1);
-    // Округляем 3 такта до 4, 5-7 до 8 (стандартная квадратная сетка 1 / 2 / 4 / 8 тактов)
     if (bars === 3) bars = 4;
     else if (bars >= 5 && bars <= 7) bars = 8;
     return { bars, duration: bars * barSec };
+}
+
+function quantizeClipEvents(events, bpm, totalDuration) {
+    const beatSec = 60 / (bpm || 90);
+    const grid16 = beatSec / 4; // сетка 1/16
+    return events.map(ev => {
+        const copy = { ...ev };
+        delete copy._startAudioTime;
+        const rawTime = Math.max(0, copy.time || 0);
+        const nearestGrid = Math.round(rawTime / grid16) * grid16;
+        // Мягкое студийное квантование (90% к сетке 1/16) + защита от выхода за пределы цикла
+        let qTime = rawTime + (nearestGrid - rawTime) * 0.9;
+        if (totalDuration > 0 && qTime >= totalDuration - grid16 * 0.25) {
+            // Удар, сыгранный чуть раньше самой первой доли следующего круга, ставим ровно в 0
+            qTime = 0;
+        }
+        copy.time = Math.max(0, qTime);
+        return copy;
+    }).sort((a, b) => a.time - b.time);
 }
 
 const CLIPS_STORAGE_KEY = 'drummachine_clips_v1';
@@ -258,11 +277,13 @@ function finalizeCurrentRecordingClip() {
     }
     if (!Array.isArray(state.clips)) state.clips = [];
     state.clipCounter = (state.clipCounter || 0) + 1;
-    const { bars, duration } = calcLoopBarsAndDuration(state.recordedEvents);
-    const eventsCopy = state.recordedEvents
-        .filter(e => typeof e.time === 'number' && e.time >= 0)
-        .map(e => ({ ...e }))
-        .sort((a, b) => a.time - b.time);
+    const nowCtx = state.audioCtx ? state.audioCtx.currentTime : 0;
+    const recordedSpanSec = (state.recordingStartTime > 0 && nowCtx > state.recordingStartTime)
+        ? (nowCtx - state.recordingStartTime)
+        : 0;
+    const { bars, duration } = calcLoopBarsAndDuration(state.recordedEvents, recordedSpanSec);
+    const rawValid = state.recordedEvents.filter(e => typeof e.time === 'number' && e.time >= 0);
+    const eventsCopy = quantizeClipEvents(rawValid, state.bpm || 90, duration);
 
     state.clips.push({
         id: state.clipCounter,
@@ -418,7 +439,7 @@ export function startPlayback() {
         if (!state.isPlaying) return;
         const curBarSec = (60 / state.bpm) * 4;
         const now = state.audioCtx.currentTime;
-        const lookahead = 0.15;
+        const lookahead = 0.12;
         const elapsed = Math.max(0, (now + lookahead) - state.playbackStartTime);
         const targetIter = Math.floor(elapsed / curBarSec);
 
@@ -426,7 +447,7 @@ export function startPlayback() {
             state.loopScheduledIter += 1;
             scheduleLoopTick(state.loopScheduledIter, curBarSec);
         }
-        state.loopSchedulerTimer = setTimeout(tickLoop, 25);
+        state.loopSchedulerTimer = setTimeout(tickLoop, 15);
     };
     tickLoop();
 }
