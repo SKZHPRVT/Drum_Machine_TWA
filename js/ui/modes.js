@@ -1,8 +1,8 @@
 // ============ РЕЖИМЫ ПЭДОВ: HOLD / BRIDGE (CHOKE) / FX ============
-import { state } from '../state.js?v=34';
-import { el } from '../dom.js?v=34';
-import { saveCurrentPreset } from './persist.js?v=34';
-import { setStatus } from './transport.js?v=34';
+import { state } from '../state.js?v=35';
+import { el } from '../dom.js?v=35';
+import { saveCurrentPreset } from './persist.js?v=35';
+import { setStatus } from './transport.js?v=35';
 
 export function defaultPadFx() {
     return {

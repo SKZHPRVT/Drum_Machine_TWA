@@ -1,12 +1,12 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=34';
-import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=34';
-import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=34';
+import { state } from '../state.js?v=35';
+import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=35';
+import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=35';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=34';
+} from './generators.js?v=35';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -80,6 +80,7 @@ export function playPad(padIndex, time, opts) {
     const isPb = !!(opts && opts.isPlayback);
     const isBridgePad = !!(state.bridgePads && state.bridgePads[padIndex]);
     const isHoldTogglePad = !!(state.holdPads && state.holdPads[padIndex]);
+    const stopAtTime = (typeof time === 'number' && time > 0) ? time : 0;
 
     if (!isPb) {
         const isHoldRunning = isHoldTogglePad && (
@@ -92,13 +93,13 @@ export function playPad(padIndex, time, opts) {
             return 0;
         }
         if (state.activeSources[padIndex]) {
-            try { state.activeSources[padIndex].stop(); } catch(e) {}
+            try { state.activeSources[padIndex].stop(stopAtTime); } catch(e) {}
             state.activeSources[padIndex] = null;
         }
         if (isBridgePad) {
             for (let b = 0; b < 16; b++) {
                 if (b !== padIndex && state.bridgePads[b] && state.activeSources[b]) {
-                    try { state.activeSources[b].stop(); } catch(e) {}
+                    try { state.activeSources[b].stop(stopAtTime); } catch(e) {}
                     state.activeSources[b] = null;
                 }
             }
