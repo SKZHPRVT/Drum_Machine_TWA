@@ -1,12 +1,12 @@
-import { renderMasterChannel, scheduleMasterBar, hasActiveMasterArrangement, getMasterTotalBars, saveMasterToStorage } from './master.js?v=91';
-import { getPadLabel } from './pads.js?v=91';
+import { renderMasterChannel, scheduleMasterBar, hasActiveMasterArrangement, getMasterTotalBars, saveMasterToStorage } from './master.js?v=92';
+import { getPadLabel } from './pads.js?v=92';
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=91';
-import { el } from '../dom.js?v=91';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=91';
-import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=91';
-import { registerStopPlayback } from './presets.js?v=91';
-import { saveCurrentPreset } from './persist.js?v=91';
+import { state } from '../state.js?v=92';
+import { el } from '../dom.js?v=92';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=92';
+import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=92';
+import { registerStopPlayback } from './presets.js?v=92';
+import { saveCurrentPreset } from './persist.js?v=92';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
@@ -246,7 +246,7 @@ export function renderClipsSandbox() {
 
     const activeCount = getActiveClips().length;
     if (!state.isPlaying) {
-        el.playBtn.disabled = activeCount === 0;
+        el.playBtn.disabled = (activeCount === 0 && !hasActiveMasterArrangement());
     }
 
     box.querySelectorAll('.clip-chip').forEach(chipEl => {
@@ -587,7 +587,7 @@ export function stopPlayback(keepRecording = false) {
 
     state.isPlaying = false;
     state.loopScheduledIter = -1;
-    el.playBtn.disabled = getActiveClips().length === 0;
+    el.playBtn.disabled = (getActiveClips().length === 0 && !hasActiveMasterArrangement());
     el.playBtn.classList.remove('looping');
     el.playBtn.textContent = '▶ PLAY';
     el.stopBtn.disabled = false;
@@ -615,8 +615,9 @@ export function startPlayback() {
     if (state.recordedEvents && state.recordedEvents.length > 0 && !state.isRecording) {
         finalizeCurrentRecordingClip();
     }
+    const isMasterPlay = hasActiveMasterArrangement();
     const activeClips = getActiveClips();
-    if (activeClips.length === 0) return;
+    if (!isMasterPlay && activeClips.length === 0) return;
     if (!state.audioCtx) initAudio();
     if (!state.audioCtx) return;
     if (state.audioCtx.state === 'suspended') state.audioCtx.resume();

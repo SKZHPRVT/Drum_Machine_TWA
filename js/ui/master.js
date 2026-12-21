@@ -1,7 +1,7 @@
 // ============ МАСТЕР-КАНАЛ (ARRANGEMENT / SONG TIMELINE) ============
-import { state } from '../state.js?v=91';
-import { el } from '../dom.js?v=91';
-import { playPad } from '../audio/engine.js?v=91';
+import { state } from '../state.js?v=92';
+import { el } from '../dom.js?v=92';
+import { playPad } from '../audio/engine.js?v=92';
 
 const MASTER_STORAGE_KEY = 'drummachine_master_v1';
 
@@ -357,6 +357,10 @@ function bindMasterTopEvents(wrap) {
             state.masterPlayMode = !state.masterPlayMode;
             saveMasterToStorage();
             renderMasterChannel();
+            if (!state.isPlaying && el.playBtn) {
+                const hasSandbox = Array.isArray(state.clips) && state.clips.some(c => c.enabled);
+                el.playBtn.disabled = !(hasActiveMasterArrangement() || hasSandbox);
+            }
         });
     }
 }
