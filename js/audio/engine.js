@@ -1,27 +1,19 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=33';
-import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=33';
-import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=33';
+import { state } from '../state.js?v=34';
+import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=34';
+import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=34';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=33';
+} from './generators.js?v=34';
 
 export function initAudio() {
     if (state.audioCtx) return;
     const Ctx = window.AudioContext || window.webkitAudioContext;
-    state.audioCtx = new Ctx({ latencyHint: 0.005 });
+    state.audioCtx = new Ctx({ latencyHint: 'interactive' });
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e) {}
-    // Тихий осциллятор keep-alive, чтобы Android/браузер не усыплял аудио-поток между ударами
-    try {
-        const keepOsc = state.audioCtx.createOscillator();
-        const keepGain = state.audioCtx.createGain();
-        keepGain.gain.value = 0.00001;
-        keepOsc.connect(keepGain);
-        keepGain.connect(state.audioCtx.destination);
-        keepOsc.start();
-    } catch(e) {}
+
     state.masterGain = state.audioCtx.createGain();
     state.masterGain.gain.value = state.volume;
 
@@ -161,7 +153,8 @@ export function playPad(padIndex, time, opts) {
         registerSyncedRetrig('hold-' + padIndex, padIndex, { isHold: true });
     }
 
-    const clampedGain = Math.max(0, Math.min(1, padGain));
+    const builtinScale = (sampleIndex < 16) ? 0.65 : 1.0;
+    const clampedGain = Math.max(0, Math.min(1, padGain * builtinScale));
     const gainNode = state.audioCtx.createGain();
     gainNode.gain.setValueAtTime(clampedGain, state.audioCtx.currentTime);
     source.connect(gainNode);
