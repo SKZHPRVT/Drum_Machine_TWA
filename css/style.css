@@ -1346,3 +1346,96 @@ html, body {
     flex-direction: column;
     gap: 6px;
 }
+
+/* ============ 6 КНОПОК РЕЖИМОВ + SEQ / PIANO ROLL ============ */
+.mode-bar.mode-bar-6 {
+    gap: 4px;
+}
+.mode-bar.mode-bar-6 .mode-btn {
+    padding: 0 2px;
+    font-size: 10px;
+    letter-spacing: 0.2px;
+}
+.mode-btn.active-piano,
+.mode-btn.active-seq {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--accent);
+}
+.seq-scroll-wrap {
+    max-height: 210px;
+    overflow: auto;
+    border: 1px solid var(--border-color, rgba(128,128,128,0.3));
+    border-radius: 6px;
+    -webkit-overflow-scrolling: touch;
+}
+.seq-table {
+    display: flex;
+    flex-direction: column;
+    min-width: max-content;
+}
+.seq-row {
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.18);
+}
+.seq-row:last-child {
+    border-bottom: none;
+}
+.seq-row-label {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    width: 68px;
+    min-width: 68px;
+    height: 22px;
+    padding: 0 4px;
+    border: none;
+    border-right: 1px solid var(--control-border);
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    font-size: 9px;
+    font-weight: 800;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+.seq-row-label.piano-key.black-key {
+    background: #1c1c1e;
+    color: #ffffff;
+}
+.seq-row-label.piano-key.white-key {
+    background: #f4f4f6;
+    color: #111111;
+}
+.seq-row-label.piano-key.root-key {
+    border-left: 3px solid var(--accent);
+}
+.seq-cells {
+    display: grid;
+    grid-template-columns: repeat(var(--seq-cols, 16), 20px);
+    gap: 2px;
+    padding: 2px 3px;
+}
+.seq-cell {
+    width: 20px;
+    height: 18px;
+    padding: 0;
+    border-radius: 3px;
+    border: 1px solid rgba(128, 128, 128, 0.35);
+    background: rgba(128, 128, 128, 0.08);
+    cursor: pointer;
+}
+.seq-cell.beat-alt {
+    background: rgba(128, 128, 128, 0.2);
+}
+.seq-cell.on {
+    background: var(--accent);
+    border-color: var(--accent);
+}
+.seq-cell.seq-step-col-active {
+    outline: 1.5px solid #2ecc71;
+    outline-offset: -1px;
+}
