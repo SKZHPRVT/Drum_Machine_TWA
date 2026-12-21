@@ -1,12 +1,12 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=35';
-import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=35';
-import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=35';
+import { state } from '../state.js?v=36';
+import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=36';
+import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=36';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=35';
+} from './generators.js?v=36';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -90,6 +90,7 @@ export function playPad(padIndex, time, opts) {
         // Если у пэда включён режим HOLD и он уже играет/долбит ретриг — повторный тап выключает его
         if (isHoldRunning && !(opts && opts._fromHoldRetrig)) {
             stopHoldPad(padIndex);
+            updateModeBadges();
             return 0;
         }
         if (state.activeSources[padIndex]) {
