@@ -1,11 +1,11 @@
-import { scheduleSequencerBar, hasSequencerNotes } from './sequencer.js?v=64';
+import { scheduleSequencerBar, hasSequencerNotes } from './sequencer.js?v=65';
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=64';
-import { el } from '../dom.js?v=64';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=64';
-import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=64';
-import { registerStopPlayback } from './presets.js?v=64';
-import { saveCurrentPreset } from './persist.js?v=64';
+import { state } from '../state.js?v=65';
+import { el } from '../dom.js?v=65';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=65';
+import { initAudio, playPad, stopAllSources, playMetronomeClick } from '../audio/engine.js?v=65';
+import { registerStopPlayback } from './presets.js?v=65';
+import { saveCurrentPreset } from './persist.js?v=65';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {

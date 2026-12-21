@@ -1,9 +1,9 @@
 // ============ СТЕП-СЕКВЕНСОР (SEQ) И PIANO ROLL (🎹) ============
-import { state } from '../state.js?v=64';
-import { el } from '../dom.js?v=64';
-import { playPad, initAudio } from '../audio/engine.js?v=64';
-import { getPadLabel } from './pads.js?v=64';
-import { saveClipsToStorage, renderClipsSandbox } from './transport.js?v=64';
+import { state } from '../state.js?v=65';
+import { el } from '../dom.js?v=65';
+import { playPad, initAudio } from '../audio/engine.js?v=65';
+import { getPadLabel } from './pads.js?v=65';
+import { saveClipsToStorage, renderClipsSandbox } from './transport.js?v=65';
 
 const SEQ_STORAGE_KEY = 'drummachine_seq_v1';
 
