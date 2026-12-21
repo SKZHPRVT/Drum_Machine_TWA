@@ -1,11 +1,11 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=24';
-import { connectPadWithFx } from '../ui/modes.js?v=24';
+import { state } from '../state.js?v=25';
+import { connectPadWithFx, updateModeBadges } from '../ui/modes.js?v=25';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=24';
+} from './generators.js?v=25';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -260,10 +260,14 @@ export function playPad(padIndex, time, opts) {
         if (!state.activeRecordEvents) state.activeRecordEvents = {};
         state.activeRecordEvents[padIndex] = recEv;
     }
+    if (!isPb && isHoldMode) {
+        updateModeBadges();
+    }
     return buffer.duration / source.playbackRate.value;
 }
 
 export function stopAllSources() {
+    document.querySelectorAll('.pad.pad-hold-playing').forEach(p => p.classList.remove('pad-hold-playing'));
     if (state.holdRetrigTimers) {
         for (const k in state.holdRetrigTimers) {
             if (state.holdRetrigTimers[k]) {
@@ -321,7 +325,10 @@ export function stopHoldPad(padIndex) {
         state.holdRetrigTimers[padIndex] = null;
     }
     const padEl = document.querySelector('.pad[data-pad="' + padIndex + '"]');
-    if (padEl) padEl.classList.remove('active');
+    if (padEl) {
+        padEl.classList.remove('active');
+        padEl.classList.remove('pad-hold-playing');
+    }
     if (!state.audioCtx) return;
     const now = state.audioCtx.currentTime;
     const src = state.activeSources && state.activeSources[padIndex];

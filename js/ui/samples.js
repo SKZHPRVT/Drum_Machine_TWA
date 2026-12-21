@@ -1,13 +1,13 @@
 // ============ СПИСОК СЭМПЛОВ / ЗАГРУЗКА / НАЗНАЧЕНИЕ ============
-import { state } from '../state.js?v=24';
-import { el } from '../dom.js?v=24';
-import { AUDIO_EXTENSIONS, PRESET_COUNT } from '../config.js?v=24';
-import { saveSampleToDB, deleteSampleFromDB, saveLayoutToDB, updateSampleNameInDB } from '../db.js?v=24';
-import { buildSampleList, updatePadsDisplay, changeSelectedPadPitch, changeSelectedPadGain, togglePadReverse, setRetrig } from './pads.js?v=24';
-import { saveCurrentPreset } from './presets.js?v=24';
-import { setStatus } from './transport.js?v=24';
-import { openSampler } from '../audio/sampler.js?v=24';
-import { stopAllSources } from '../audio/engine.js?v=24';
+import { state } from '../state.js?v=25';
+import { el } from '../dom.js?v=25';
+import { AUDIO_EXTENSIONS, PRESET_COUNT } from '../config.js?v=25';
+import { saveSampleToDB, deleteSampleFromDB, saveLayoutToDB, updateSampleNameInDB } from '../db.js?v=25';
+import { buildSampleList, updatePadsDisplay, changeSelectedPadPitch, changeSelectedPadGain, togglePadReverse, setRetrig } from './pads.js?v=25';
+import { saveCurrentPreset } from './presets.js?v=25';
+import { setStatus } from './transport.js?v=25';
+import { openSampler } from '../audio/sampler.js?v=25';
+import { stopAllSources } from '../audio/engine.js?v=25';
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 const MAX_SAMPLE_NAME = 32;

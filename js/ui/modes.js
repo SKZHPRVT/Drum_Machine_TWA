@@ -1,8 +1,8 @@
 // ============ РЕЖИМЫ ПЭДОВ: HOLD / BRIDGE (CHOKE) / FX ============
-import { state } from '../state.js?v=24';
-import { el } from '../dom.js?v=24';
-import { saveCurrentPreset } from './persist.js?v=24';
-import { setStatus } from './transport.js?v=24';
+import { state } from '../state.js?v=25';
+import { el } from '../dom.js?v=25';
+import { saveCurrentPreset } from './persist.js?v=25';
+import { setStatus } from './transport.js?v=25';
 
 export function defaultPadFx() {
     return {
@@ -161,10 +161,17 @@ export function connectPadWithFx(ctx, sourceNode, destinationNode, padIndex, fxO
 
 export function updateModeBadges() {
     ensurePadModeArrays();
+    const isHoldConfigMode = state.padMode === 'hold';
     document.querySelectorAll('.pad').forEach(padEl => {
         const idx = parseInt(padEl.dataset.pad, 10);
         if (isNaN(idx)) return;
-        padEl.classList.toggle('pad-hold-on', !!state.holdPads[idx]);
+        const isHoldAssigned = !!state.holdPads[idx];
+        const isHoldPlaying = isHoldAssigned && !!(
+            (state.activeSources && state.activeSources[idx]) ||
+            (state.holdRetrigTimers && state.holdRetrigTimers[idx])
+        );
+        padEl.classList.toggle('pad-hold-config', isHoldConfigMode && isHoldAssigned);
+        padEl.classList.toggle('pad-hold-playing', !isHoldConfigMode && isHoldPlaying);
         padEl.classList.toggle('pad-bridge-on', !!state.bridgePads[idx]);
         padEl.classList.toggle('pad-fx-on', hasActiveFx(state.fxPads[idx]));
         padEl.classList.toggle('fx-selected-pad', state.padMode === 'fx' && state.fxSelectedPad === idx);
