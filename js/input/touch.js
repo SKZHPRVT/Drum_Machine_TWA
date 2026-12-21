@@ -1,11 +1,11 @@
 // ============ ОБРАБОТКА КАСАНИЙ / DRAG&DROP ============
-import { state } from '../state.js?v=28';
-import { el } from '../dom.js?v=28';
-import { LONG_PRESS_MS } from '../config.js?v=28';
-import { playPad, releasePad, resumeAudio } from '../audio/engine.js?v=28';
-import { handlePadModeTap } from '../ui/modes.js?v=28';
-import { registerSyncedRetrig, unregisterSyncedRetrig, hasSyncedHoldRetrig } from '../audio/clock.js?v=28';
-import { updatePadsDisplay, swapPads } from '../ui/pads.js?v=28';
+import { state } from '../state.js?v=29';
+import { el } from '../dom.js?v=29';
+import { LONG_PRESS_MS } from '../config.js?v=29';
+import { playPad, releasePad, resumeAudio } from '../audio/engine.js?v=29';
+import { handlePadModeTap } from '../ui/modes.js?v=29';
+import { registerSyncedRetrig, unregisterSyncedRetrig, hasSyncedHoldRetrig } from '../audio/clock.js?v=29';
+import { updatePadsDisplay, swapPads } from '../ui/pads.js?v=29';
 
 function getPadAtPoint(x, y) {
     const elt = document.elementFromPoint(x, y);
@@ -199,8 +199,10 @@ export function setupTouchHandlers() {
             state.mouseActivePad = idx;
             pad.classList.add('active');
             playPad(idx);
+            startRetrig('mouse', idx);
         });
         el.padsGrid.addEventListener('mouseup', function(e) {
+            stopRetrig('mouse');
             if (state.mouseActivePad != null) {
                 releasePad(state.mouseActivePad);
                 state.mouseActivePad = null;
@@ -209,6 +211,8 @@ export function setupTouchHandlers() {
             if (pad) pad.classList.remove('active');
         });
         el.padsGrid.addEventListener('mouseleave', function() {
+            stopRetrig('mouse');
+            state.mouseActivePad = null;
             document.querySelectorAll('.pad.active').forEach(p => p.classList.remove('active'));
         });
     }

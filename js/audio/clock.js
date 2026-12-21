@@ -1,6 +1,6 @@
 // ============ ЕДИНЫЙ МАСТЕР-КЛОК (БЕЗ ДРЕЙФА И СЪЕЗЖАНИЯ РИТМА) ============
-import { state } from '../state.js?v=28';
-import { playPad } from './engine.js?v=28';
+import { state } from '../state.js?v=29';
+import { playPad } from './engine.js?v=29';
 
 const LOOKAHEAD_MS = 20;
 const SCHEDULE_AHEAD_SEC = 0.1;
@@ -88,8 +88,6 @@ export function registerSyncedRetrig(key, padIndex, opts = {}) {
     if (stepSec <= 0) return;
 
     const wasEmpty = activeRetrigEntries.size === 0;
-    ensureClockStarted(ctx);
-
     const now = ctx.currentTime;
     let firstNextTime;
     if (wasEmpty) {
@@ -114,6 +112,7 @@ export function registerSyncedRetrig(key, padIndex, opts = {}) {
         isHold: !!opts.isHold,
         nextTime: firstNextTime
     });
+    ensureClockStarted(ctx);
 }
 
 export function unregisterSyncedRetrig(key) {
