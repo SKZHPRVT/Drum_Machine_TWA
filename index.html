@@ -10,11 +10,17 @@
         (function() {
             try {
                 var t = localStorage.getItem('drummachine_theme') || 'outline';
-                document.documentElement.setAttribute('data-theme', t);
+                var bg = '#ffffff';
+                if (t === 'dark') bg = '#0a0a0f';
+                else if (t === 'mpc') bg = '#d4d0c8';
+                else if (t === 'custom') {
+                    var c = JSON.parse(localStorage.getItem('drummachine_custom_theme') || 'null');
+                    if (c && c.bg) bg = c.bg;
+                }
+                document.documentElement.style.background = bg;
+                var meta = document.querySelector('meta[name="theme-color"]');
+                if (meta) meta.setAttribute('content', bg);
             } catch (e) {}
-            setTimeout(function() {
-                document.documentElement.classList.add('theme-ready');
-            }, 150);
             window.addEventListener('error', function(ev) {
                 document.documentElement.classList.add('theme-ready');
                 var lbl = document.getElementById('statusLabel');
@@ -22,7 +28,7 @@
             });
         })();
     </script>
-    <link rel="stylesheet" href="css/style.css?v=109">
+    <link rel="stylesheet" href="css/style.css?v=110">
 </head>
 <body>
     <div id="header-bg"></div>
@@ -156,6 +162,6 @@
         </div>
     </div>
 
-    <script type="module" src="js/main.js?v=109"></script>
+    <script type="module" src="js/main.js?v=110"></script>
 </body>
 </html>
