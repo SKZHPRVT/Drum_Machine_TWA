@@ -1,12 +1,12 @@
 // ============ РЕЖИМЫ ПЭДОВ: HOLD / BRIDGE (CHOKE) / FX ============
-import { state } from '../state.js?v=127';
-import { el } from '../dom.js?v=127';
-import { saveCurrentPreset } from './persist.js?v=127';
-import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=127';
-import { setStatus } from './transport.js?v=127';
-import { playPad, stopHoldPad, resumeAudio } from '../audio/engine.js?v=127';
-import { hasSyncedHoldRetrig } from '../audio/clock.js?v=127';
-import { renderSequencerPanel } from './sequencer.js?v=127';
+import { state } from '../state.js?v=128';
+import { el } from '../dom.js?v=128';
+import { saveCurrentPreset } from './persist.js?v=128';
+import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=128';
+import { setStatus } from './transport.js?v=128';
+import { playPad, stopHoldPad, resumeAudio } from '../audio/engine.js?v=128';
+import { hasSyncedHoldRetrig } from '../audio/clock.js?v=128';
+import { renderSequencerPanel } from './sequencer.js?v=128';
 
 export function defaultPadFx() {
     return {
@@ -874,17 +874,18 @@ function renderLiveKeysPanel() {
     const si = state.currentLayout ? state.currentLayout[idx] : idx;
     const padName = getPadLabel(si);
     const oct = state.keysOctaveShift;
+    const octNum = 4 + oct; // C4 при oct = 0
     const octLabel = (oct > 0 ? '+' + oct : String(oct)) + ' OCT';
 
     const whiteNotes = [
-        { semi: 0,  label: 'C' },
-        { semi: 2,  label: 'D' },
-        { semi: 4,  label: 'E' },
-        { semi: 5,  label: 'F' },
-        { semi: 7,  label: 'G' },
-        { semi: 9,  label: 'A' },
-        { semi: 11, label: 'B' },
-        { semi: 12, label: 'C+' }
+        { semi: 0,  label: 'C' + octNum },
+        { semi: 2,  label: 'D' + octNum },
+        { semi: 4,  label: 'E' + octNum },
+        { semi: 5,  label: 'F' + octNum },
+        { semi: 7,  label: 'G' + octNum },
+        { semi: 9,  label: 'A' + octNum },
+        { semi: 11, label: 'B' + octNum },
+        { semi: 12, label: 'C' + (octNum + 1) }
     ];
     // Позиции чёрных клавиш (в % от ширины 8 белых клавиш, каждая по 12.5%)
     const blackNotes = [
@@ -905,6 +906,7 @@ function renderLiveKeysPanel() {
                 <button class="fx-close-btn" id="keysCloseBtn" type="button">✕</button>
             </div>
         </div>
+        <div class="live-keys-swipe-bar" id="liveKeysSwipeBar">⇄ Свайпни по клавишам или полосе для смены октавы (${octLabel})</div>
         <div class="live-keys-wrap" id="liveKeysWrap">
             <div class="live-white-keys">
                 ${whiteNotes.map(n => `<div class="live-key-white" data-key-semi="${n.semi}">${n.label}</div>`).join('')}
@@ -914,15 +916,18 @@ function renderLiveKeysPanel() {
     `;
     panel.classList.add('visible');
 
+    const shiftOctave = (delta) => {
+        const next = Math.max(-2, Math.min(2, (state.keysOctaveShift || 0) + delta));
+        if (next !== state.keysOctaveShift) {
+            state.keysOctaveShift = next;
+            if (navigator.vibrate) try { navigator.vibrate(12); } catch(e) {}
+            renderLiveKeysPanel();
+        }
+    };
+
     panel.querySelector('#keysCloseBtn').addEventListener('click', () => setPadMode(null));
-    panel.querySelector('#keysOctDown').addEventListener('click', () => {
-        state.keysOctaveShift = Math.max(-2, (state.keysOctaveShift || 0) - 1);
-        renderLiveKeysPanel();
-    });
-    panel.querySelector('#keysOctUp').addEventListener('click', () => {
-        state.keysOctaveShift = Math.min(2, (state.keysOctaveShift || 0) + 1);
-        renderLiveKeysPanel();
-    });
+    panel.querySelector('#keysOctDown').addEventListener('click', () => shiftOctave(-1));
+    panel.querySelector('#keysOctUp').addEventListener('click', () => shiftOctave(1));
 
     const triggerNoteKey = (keyEl) => {
         if (!keyEl) return;
@@ -933,16 +938,41 @@ function renderLiveKeysPanel() {
         const totalSemi = basePitch + (state.keysOctaveShift || 0) * 12 + semi;
         keyEl.classList.add('pressed');
         setTimeout(() => keyEl.classList.remove('pressed'), 130);
-        // Вызываем playPad с _fromPadSeq: true, чтобы играть отдельными нотами даже если в пэд записан паттерн
         playPad(idx, undefined, { padPitch: totalSemi, _fromKeys: true });
     };
 
+    // Свайп по верхней полосе октав
+    const swipeBar = panel.querySelector('#liveKeysSwipeBar');
+    let barStartX = null;
+    swipeBar.addEventListener('touchstart', (e) => {
+        if (e.touches.length > 0) barStartX = e.touches[0].clientX;
+    }, { passive: true });
+    swipeBar.addEventListener('touchmove', (e) => {
+        if (barStartX == null || e.touches.length === 0) return;
+        const dx = e.touches[0].clientX - barStartX;
+        if (Math.abs(dx) >= 36) {
+            barStartX = e.touches[0].clientX;
+            shiftOctave(dx < 0 ? 1 : -1);
+        }
+    }, { passive: true });
+    swipeBar.addEventListener('touchend', () => { barStartX = null; });
+
+    // Игра по клавишам + быстрый горизонтальный свайп по клавиатуре для переключения октав
     const wrap = panel.querySelector('#liveKeysWrap');
     let lastTouchTs = 0;
+    let swipeTouchId = null;
+    let swipeStartX = 0;
+    let swipeTriggered = false;
+
     wrap.addEventListener('touchstart', (e) => {
         e.preventDefault();
         e.stopPropagation();
         lastTouchTs = Date.now();
+        if (e.touches.length === 1 && swipeTouchId === null) {
+            swipeTouchId = e.touches[0].identifier;
+            swipeStartX = e.touches[0].clientX;
+            swipeTriggered = false;
+        }
         for (let i = 0; i < e.changedTouches.length; i++) {
             const t = e.changedTouches[i];
             const hitEl = document.elementFromPoint(t.clientX, t.clientY);
@@ -950,6 +980,33 @@ function renderLiveKeysPanel() {
             if (keyEl) triggerNoteKey(keyEl);
         }
     }, { passive: false });
+
+    wrap.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (swipeTouchId === null || swipeTriggered) return;
+        for (let i = 0; i < e.changedTouches.length; i++) {
+            const t = e.changedTouches[i];
+            if (t.identifier === swipeTouchId) {
+                const dx = t.clientX - swipeStartX;
+                if (Math.abs(dx) >= 48) {
+                    swipeTriggered = true;
+                    // Свайп влево -> октава выше (+1), свайп вправо -> октава ниже (-1)
+                    shiftOctave(dx < 0 ? 1 : -1);
+                }
+            }
+        }
+    }, { passive: false });
+
+    const resetSwipe = (e) => {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+            if (e.changedTouches[i].identifier === swipeTouchId) {
+                swipeTouchId = null;
+                swipeTriggered = false;
+            }
+        }
+    };
+    wrap.addEventListener('touchend', resetSwipe);
+    wrap.addEventListener('touchcancel', resetSwipe);
 
     wrap.addEventListener('mousedown', (e) => {
         if (Date.now() - lastTouchTs < 500) return;

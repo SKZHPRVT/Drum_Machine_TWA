@@ -1721,3 +1721,18 @@ html, body {
 .clip-chip .clip-del {
     flex: 0 0 auto;
 }
+
+.live-keys-swipe-bar {
+    width: 100%;
+    padding: 3px 6px;
+    margin-bottom: 5px;
+    border-radius: 4px;
+    background: rgba(128, 128, 128, 0.14);
+    border: 1px dashed rgba(128, 128, 128, 0.35);
+    color: var(--btn-text);
+    font-size: 9px;
+    font-weight: 700;
+    text-align: center;
+    opacity: 0.85;
+    touch-action: pan-x;
+}
