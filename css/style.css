@@ -340,11 +340,18 @@ html, body {
 
 .sample-actions { display: flex; gap: 6px; margin-top: 6px; flex: 0 0 auto; }
 .sample-action-btn {
-    flex: 1; padding: 8px 10px; border-radius: var(--btn-radius-pill);
+    flex: 1; padding: 6px 8px; min-height: 34px;
+    border-radius: var(--btn-radius-pill);
     border: var(--control-border-w) solid var(--control-border);
     font-size: 11px; font-weight: 700; cursor: pointer;
     background: var(--accent); color: var(--accent-text);
+    display: inline-flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; line-height: 1.15;
+    font-variant-numeric: tabular-nums;
 }
+.mic-rec-top { font-size: 10px; font-weight: 800; letter-spacing: 0.4px; }
+.mic-rec-sec { font-size: 9px; font-weight: 700; opacity: 0.92; margin-top: 1px; }
 .sample-action-btn.delete-btn { flex: 0 0 auto; background: #e74c3c; color: #fff; }
 
 /* ============ SETTINGS PANEL ============ */

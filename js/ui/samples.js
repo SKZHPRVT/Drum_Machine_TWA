@@ -1,13 +1,13 @@
 // ============ СПИСОК СЭМПЛОВ / ЗАГРУЗКА / НАЗНАЧЕНИЕ ============
-import { state } from '../state.js?v=146';
-import { el } from '../dom.js?v=146';
-import { AUDIO_EXTENSIONS, PRESET_COUNT } from '../config.js?v=146';
-import { saveSampleToDB, deleteSampleFromDB, saveLayoutToDB, updateSampleNameInDB } from '../db.js?v=146';
-import { buildSampleList, updatePadsDisplay } from './pads.js?v=146';
-import { saveCurrentPreset } from './presets.js?v=146';
-import { setStatus } from './transport.js?v=146';
-import { openSampler } from '../audio/sampler.js?v=146';
-import { initAudio, stopAllSources } from '../audio/engine.js?v=146';
+import { state } from '../state.js?v=147';
+import { el } from '../dom.js?v=147';
+import { AUDIO_EXTENSIONS, PRESET_COUNT } from '../config.js?v=147';
+import { saveSampleToDB, deleteSampleFromDB, saveLayoutToDB, updateSampleNameInDB } from '../db.js?v=147';
+import { buildSampleList, updatePadsDisplay } from './pads.js?v=147';
+import { saveCurrentPreset } from './presets.js?v=147';
+import { setStatus } from './transport.js?v=147';
+import { openSampler } from '../audio/sampler.js?v=147';
+import { initAudio, stopAllSources } from '../audio/engine.js?v=147';
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 const MAX_SAMPLE_NAME = 32;
@@ -325,12 +325,13 @@ export function setupSamplesUI() {
                     micStartTs = Date.now();
                     micBtn.style.background = '#e74c3c';
                     micBtn.style.color = '#ffffff';
-                    micBtn.textContent = '⏹ СТОП 0.0с';
+                    micBtn.innerHTML = '<span class="mic-rec-top">⏹ СТОП</span><span class="mic-rec-sec" id="micRecSec">0.0с</span>';
 
                     micTimerInt = setInterval(() => {
                         if (!micRecording) return;
                         const sec = ((Date.now() - micStartTs) / 1000).toFixed(1);
-                        micBtn.textContent = '⏹ СТОП ' + sec + 'с';
+                        const secEl = document.getElementById('micRecSec');
+                        if (secEl) secEl.textContent = sec + 'с';
                         // Ограничиваем максимальную длину одного сэмпла до 15 секунд
                         if (parseFloat(sec) >= 15.0) {
                             micBtn.click();
@@ -366,11 +367,33 @@ export function setupSamplesUI() {
                     offset += chunk.length;
                 }
 
-                // Мягкая нормализация уровня (до 0.9), если запись с микрофона получилась тихой
-                if (peak > 0.002 && peak < 0.85) {
-                    const normGain = Math.min(6.0, 0.9 / peak);
+                // Студийная нормализация с мягким лимитером (подтягивает тихий сигнал по RMS и мягко ограничивает пики до 0.92)
+                if (peak > 0.0015) {
+                    let sumSq = 0;
                     for (let i = 0; i < totalSamples; i++) {
-                        channel[i] = Math.max(-1, Math.min(1, channel[i] * normGain));
+                        sumSq += channel[i] * channel[i];
+                    }
+                    const rms = Math.sqrt(sumSq / totalSamples);
+                    // Целевой плотный уровень с запасом по громкости, но без перегруза
+                    const targetRms = 0.22;
+                    const desiredGain = rms > 0.0005 ? Math.min(12.0, Math.max(1.0, targetRms / rms)) : Math.min(8.0, 0.9 / peak);
+                    const threshold = 0.72;
+                    const ceiling = 0.92;
+                    const kneeRange = ceiling - threshold;
+
+                    for (let i = 0; i < totalSamples; i++) {
+                        const x = channel[i] * desiredGain;
+                        const ax = Math.abs(x);
+                        let limited;
+                        if (ax <= threshold) {
+                            limited = x;
+                        } else {
+                            // Мягкое колено лимитера (brickwall soft-knee до 0.92)
+                            const over = (ax - threshold) / kneeRange;
+                            const compressed = threshold + kneeRange * Math.tanh(over);
+                            limited = (x < 0 ? -1 : 1) * compressed;
+                        }
+                        channel[i] = Math.max(-ceiling, Math.min(ceiling, limited));
                     }
                 }
 
