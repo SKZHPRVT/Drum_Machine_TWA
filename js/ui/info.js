@@ -1,8 +1,8 @@
 // ============ ПАНЕЛЬ "КАК ПОЛЬЗОВАТЬСЯ" ============
-import { state } from '../state.js?v=107';
-import { el } from '../dom.js?v=107';
-import { AUTHOR, APP_VERSION } from '../config.js?v=107';
-import { setStatus } from './transport.js?v=107';
+import { state } from '../state.js?v=108';
+import { el } from '../dom.js?v=108';
+import { AUTHOR, APP_VERSION } from '../config.js?v=108';
+import { setStatus } from './transport.js?v=108';
 
 const ROWS = [
     ['♫', 'Мелодия', 'Выбор сэмпла и питч пэда. Нажми ♫ → выбери пэд → выбери сэмпл → ✓ НАЗНАЧИТЬ.'],
