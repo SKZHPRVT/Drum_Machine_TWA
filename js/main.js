@@ -1,25 +1,26 @@
 // ============ ТОЧКА ВХОДА ============
-import { state } from './state.js?v=111';
-import { el } from './dom.js?v=111';
-import { DEFAULT_LAYOUT, DEFAULT_PITCHES, PRESET_COUNT } from './config.js?v=111';
-import { openDB, loadAllSamplesFromDB, loadAllLayoutsFromDB, clearLayoutsDB } from './db.js?v=111';
-import { initAudio, resumeAudio } from './audio/engine.js?v=111';
-import { buildSampleList, updatePadsDisplay, loadRetrigFromStorage } from './ui/pads.js?v=111';
-import { updatePresetButtons } from './ui/presets.js?v=111';
-import { setupSamplesUI, toggleSampleList } from './ui/samples.js?v=111';
-import { setupTransportUI, setStatus, loadBpmFromStorage, loadClipsFromStorage, renderClipsSandbox } from './ui/transport.js?v=111';
-import { loadSequencerFromStorage } from './ui/sequencer.js?v=111';
-import { loadMasterFromStorage, renderMasterChannel } from './ui/master.js?v=111';
-import { setupHeaderUI } from './ui/header.js?v=111';
-import { setupTouchHandlers } from './input/touch.js?v=111';
-import { loadGlobalPitchFromStorage } from './ui/persist.js?v=111';
-import { loadThemeFromStorage, applyCurrentTheme } from './ui/theme.js?v=111';
-import { setupSettingsUI, toggleSettings } from './ui/settings.js?v=111';
-import { setupInfoUI, toggleInfo } from './ui/info.js?v=111';
-import { setupSamplerUI, closeSampler } from './audio/sampler.js?v=111';
-import { setupPadModesUI, ensurePadModeArrays, updateModeBadges } from './ui/modes.js?v=111';
+import { state } from './state.js?v=112';
+import { el } from './dom.js?v=112';
+import { DEFAULT_LAYOUT, DEFAULT_PITCHES, PRESET_COUNT } from './config.js?v=112';
+import { openDB, loadAllSamplesFromDB, loadAllLayoutsFromDB, clearLayoutsDB } from './db.js?v=112';
+import { initAudio, resumeAudio } from './audio/engine.js?v=112';
+import { buildSampleList, updatePadsDisplay, loadRetrigFromStorage } from './ui/pads.js?v=112';
+import { updatePresetButtons } from './ui/presets.js?v=112';
+import { setupSamplesUI, toggleSampleList } from './ui/samples.js?v=112';
+import { setupTransportUI, setStatus, loadBpmFromStorage, loadClipsFromStorage, renderClipsSandbox } from './ui/transport.js?v=112';
+import { loadSequencerFromStorage } from './ui/sequencer.js?v=112';
+import { loadMasterFromStorage, renderMasterChannel } from './ui/master.js?v=112';
+import { setupHeaderUI } from './ui/header.js?v=112';
+import { setupTouchHandlers } from './input/touch.js?v=112';
+import { loadGlobalPitchFromStorage } from './ui/persist.js?v=112';
+import { loadThemeFromStorage, applyCurrentTheme } from './ui/theme.js?v=112';
+import { setupSettingsUI, toggleSettings } from './ui/settings.js?v=112';
+import { setupInfoUI, toggleInfo } from './ui/info.js?v=112';
+import { setupSamplerUI, closeSampler } from './audio/sampler.js?v=112';
+import { setupPadModesUI, ensurePadModeArrays, updateModeBadges } from './ui/modes.js?v=112';
 
 const LAYOUT_MIGRATION_FLAG = '_layout_v3_migrated';
+let twaInited = false;
 
 function tg() {
     return (window.Telegram && window.Telegram.WebApp) || null;
@@ -27,7 +28,8 @@ function tg() {
 
 function setupTWA() {
     const t = tg();
-    if (!t) return;
+    if (!t || twaInited) return;
+    twaInited = true;
     t.ready();
     t.expand();
     try { if (t.requestFullscreen) t.requestFullscreen(); } catch(e) {}
@@ -51,7 +53,9 @@ function setupTWA() {
         });
         t.BackButton.show();
     }
+    applyCurrentTheme();
 }
+window.__onTgReady = setupTWA;
 
 function applySafeArea(t) {
     const root = document.documentElement;
@@ -75,6 +79,24 @@ function applySafeArea(t) {
     } catch(e) {}
 }
 
+function applyPresetToActiveState(presetObj, bankIndex = 0) {
+    if (!presetObj) return;
+    state.currentLayout = [...(presetObj.layout || DEFAULT_LAYOUT)];
+    state.currentPitches = [...(presetObj.pitches || DEFAULT_PITCHES)];
+    state.currentGains = [...(presetObj.gains || Array(16).fill(100))];
+    state.reversePads = [...(presetObj.reverse || Array(16).fill(false))];
+    state.retrigPads = [...(presetObj.retrig || Array(16).fill('off'))];
+    state.holdPads = [...(presetObj.hold || Array(16).fill(false))];
+    state.bridgePads = [...(presetObj.bridge || Array(16).fill(false))];
+    state.fxPads = JSON.parse(JSON.stringify(presetObj.fx || []));
+    if (presetObj.seq && state._seqHooks) {
+        state._seqHooks.applyBankSeqSnapshot(presetObj.seq);
+    } else {
+        loadSequencerFromStorage(bankIndex);
+    }
+    ensurePadModeArrays();
+}
+
 async function runLayoutMigration() {
     if (localStorage.getItem(LAYOUT_MIGRATION_FLAG)) return;
     localStorage.removeItem('drummachine_presets');
@@ -85,6 +107,7 @@ async function runLayoutMigration() {
 async function init() {
     setupTWA();
 
+    // 1. Мгновенно применяем тему и геометрию пэдов из localStorage (0 мс)
     try {
         const th = localStorage.getItem('drummachine_theme');
         if (th === null) localStorage.setItem('drummachine_theme', 'outline');
@@ -127,12 +150,7 @@ async function init() {
         }
     } catch(e) {}
 
-    await openDB();
-    await runLayoutMigration();
-
-    initAudio();
-    resumeAudio();
-
+    // 2. Мгновенно подгружаем раскладку, настройки пэдов, клипы и мастер из localStorage без ожидания IndexedDB
     try {
         const saved = localStorage.getItem('drummachine_presets');
         if (saved) {
@@ -144,7 +162,59 @@ async function init() {
         }
     } catch(e) {}
 
+    state.currentPreset = 0;
+    applyPresetToActiveState(state.presets[0], 0);
+
+    loadGlobalPitchFromStorage();
+    loadBpmFromStorage();
+    if (state.presets[0] && state.presets[0].bpm != null) state.bpm = state.presets[0].bpm;
+    loadClipsFromStorage();
+    loadMasterFromStorage();
+
+    try {
+        const meta = JSON.parse(localStorage.getItem('drummachine_sample_meta') || '[]');
+        if (Array.isArray(meta)) {
+            state.customSamples = meta.map(m => ({ id: m.id, name: m.name, buffer: null }));
+        }
+    } catch(e) {}
+
+    buildSampleList();
+    updatePadsDisplay();
+    updateModeBadges();
+    el.bpmValue.textContent = state.bpm;
+    updatePresetButtons();
+    setStatus('ready');
+
+    if (state.globalPitchShift !== 0) {
+        el.globalPitchUpBtn.style.color = state.globalPitchShift > 0 ? 'var(--accent)' : '';
+        el.globalPitchDownBtn.style.color = state.globalPitchShift < 0 ? 'var(--accent)' : '';
+    }
+
+    setupSamplesUI();
+    setupTransportUI();
+    renderClipsSandbox();
+    renderMasterChannel();
+    setupHeaderUI();
+    setupSettingsUI();
+    setupInfoUI();
+    setupSamplerUI();
+    setupPadModesUI();
+    setupTouchHandlers();
+
+    // 3. Показываем готовый экран СРАЗУ без задержек!
+    document.documentElement.classList.add('theme-ready');
+
+    // 4. Аудио-движок, IndexedDB-раскладки и кастомные сэмплы подтягиваем в фоне
+    try {
+        initAudio();
+        resumeAudio();
+    } catch(e) {}
+
+    await openDB();
+    await runLayoutMigration();
+
     const dbLayouts = await loadAllLayoutsFromDB();
+    let hasDbUpdates = false;
     for (const key in dbLayouts) {
         const idx = parseInt(key, 10);
         if (dbLayouts[idx] && idx >= 0 && idx < PRESET_COUNT) {
@@ -160,79 +230,19 @@ async function init() {
                 seq: dbLayouts[idx].seq || (window.__parsedPresets && window.__parsedPresets[idx] && window.__parsedPresets[idx].seq) || null,
                 bpm: dbLayouts[idx].bpm != null ? dbLayouts[idx].bpm : (window.__parsedPresets && window.__parsedPresets[idx] && window.__parsedPresets[idx].bpm != null ? window.__parsedPresets[idx].bpm : null)
             };
+            if (idx === state.currentPreset) hasDbUpdates = true;
         }
     }
-
-    state.currentPreset = 0;
-    state.currentLayout = [...state.presets[0].layout];
-    state.currentPitches = [...state.presets[0].pitches];
-    state.currentGains = [...(state.presets[0].gains || Array(16).fill(100))];
-    state.reversePads = [...(state.presets[0].reverse || Array(16).fill(false))];
-    state.retrigPads = [...(state.presets[0].retrig || Array(16).fill('off'))];
-    state.holdPads = [...(state.presets[0].hold || Array(16).fill(false))];
-    state.bridgePads = [...(state.presets[0].bridge || Array(16).fill(false))];
-    state.fxPads = JSON.parse(JSON.stringify(state.presets[0].fx || []));
-    if (state.presets[0].seq && state._seqHooks) {
-        state._seqHooks.applyBankSeqSnapshot(state.presets[0].seq);
-    } else {
-        loadSequencerFromStorage(0);
-    }
-    ensurePadModeArrays();
-
-    loadGlobalPitchFromStorage();
-    loadBpmFromStorage();
-    if (state.presets[0].bpm != null) state.bpm = state.presets[0].bpm;
-    loadClipsFromStorage();
-    loadMasterFromStorage();
-
-    try {
-        const meta = JSON.parse(localStorage.getItem('drummachine_sample_meta') || '[]');
-        if (Array.isArray(meta)) {
-            state.customSamples = meta.map(m => ({ id: m.id, name: m.name, buffer: null }));
+    if (hasDbUpdates) {
+        applyPresetToActiveState(state.presets[state.currentPreset], state.currentPreset);
+        if (state.presets[state.currentPreset].bpm != null) {
+            state.bpm = state.presets[state.currentPreset].bpm;
+            el.bpmValue.textContent = state.bpm;
         }
-    } catch(e) {}
-
-    // Если meta пуст, но в раскладке есть custom-пэды (>=16) — загрузить сэмплы до показа,
-    // чтобы не мелькал CUSTOM (только для старых данных без meta).
-    const hasCustomInLayout = state.currentLayout.some(si => si >= 16);
-    if (hasCustomInLayout && state.customSamples.length === 0) {
-        try {
-            const list = await loadAllSamplesFromDB();
-            state.customSamples = list;
-            try {
-                localStorage.setItem('drummachine_sample_meta', JSON.stringify(state.customSamples.map(cs => ({ id: cs.id, name: cs.name }))));
-            } catch(e) {}
-        } catch(e) {}
+        updatePadsDisplay();
+        updateModeBadges();
     }
 
-    buildSampleList();
-    updatePadsDisplay();
-    updateModeBadges();
-    el.bpmValue.textContent = state.bpm;
-    updatePresetButtons();
-    setStatus('ready');
-
-    if (state.globalPitchShift !== 0) {
-        el.globalPitchUpBtn.style.color = state.globalPitchShift > 0 ? 'var(--accent)' : '';
-        el.globalPitchDownBtn.style.color = state.globalPitchShift < 0 ? 'var(--accent)' : '';
-    }
-
-    // Показываем экран уже с правильной темой/BPM/раскладкой (без 90/дефолтных пэдов)
-    document.documentElement.classList.add('theme-ready');
-    setTimeout(() => document.documentElement.classList.add('theme-ready'), 2000);
-
-    setupSamplesUI();
-    setupTransportUI();
-    renderClipsSandbox();
-    renderMasterChannel();
-    setupHeaderUI();
-    setupSettingsUI();
-    setupInfoUI();
-    setupSamplerUI();
-    setupPadModesUI();
-    setupTouchHandlers();
-
-    // Сэмплы — фоном (13 МБ MP3 не блокирует показ)
     loadAllSamplesFromDB().then(list => {
         const byId = new Map(list.map(x => [x.id, x]));
         state.customSamples.forEach(cs => {
