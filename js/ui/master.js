@@ -1,8 +1,8 @@
 // ============ МАСТЕР-КАНАЛ (ARRANGEMENT / SONG TIMELINE) ============
-import { state } from '../state.js?v=134';
-import { el } from '../dom.js?v=134';
-import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=134';
-import { exportMasterToMp3 } from '../audio/exporter.js?v=134';
+import { state } from '../state.js?v=135';
+import { el } from '../dom.js?v=135';
+import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=135';
+import { exportMasterToMp3 } from '../audio/exporter.js?v=135';
 
 const MASTER_STORAGE_KEY = 'drummachine_master_v1';
 
@@ -252,7 +252,7 @@ export function renderMasterChannel() {
     // 4 дорожки с блоками
     let tracksHtml = '';
     for (let tr = 0; tr < tracksCount; tr++) {
-        const blocksOnTrack = state.masterBlocks.filter(b => (b.track || 0) === tr);
+        const blocksOnTrack = state.masterBlocks.filter(b => (b.track || 0) === tr).sort((a, b) => (a.startBar || 0) - (b.startBar || 0));
         let blocksHtml = '';
         blocksOnTrack.forEach(b => {
             const clip = clips.find(c => c.id === b.clipId);

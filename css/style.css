@@ -1694,6 +1694,7 @@ html, body {
     border-bottom: none;
 }
 .master-block {
+    grid-row: 1;
     height: 22px;
     margin: 0 1px;
     padding: 0 5px;

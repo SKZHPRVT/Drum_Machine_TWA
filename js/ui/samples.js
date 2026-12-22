@@ -1,13 +1,13 @@
 // ============ СПИСОК СЭМПЛОВ / ЗАГРУЗКА / НАЗНАЧЕНИЕ ============
-import { state } from '../state.js?v=134';
-import { el } from '../dom.js?v=134';
-import { AUDIO_EXTENSIONS, PRESET_COUNT } from '../config.js?v=134';
-import { saveSampleToDB, deleteSampleFromDB, saveLayoutToDB, updateSampleNameInDB } from '../db.js?v=134';
-import { buildSampleList, updatePadsDisplay } from './pads.js?v=134';
-import { saveCurrentPreset } from './presets.js?v=134';
-import { setStatus } from './transport.js?v=134';
-import { openSampler } from '../audio/sampler.js?v=134';
-import { stopAllSources } from '../audio/engine.js?v=134';
+import { state } from '../state.js?v=135';
+import { el } from '../dom.js?v=135';
+import { AUDIO_EXTENSIONS, PRESET_COUNT } from '../config.js?v=135';
+import { saveSampleToDB, deleteSampleFromDB, saveLayoutToDB, updateSampleNameInDB } from '../db.js?v=135';
+import { buildSampleList, updatePadsDisplay } from './pads.js?v=135';
+import { saveCurrentPreset } from './presets.js?v=135';
+import { setStatus } from './transport.js?v=135';
+import { openSampler } from '../audio/sampler.js?v=135';
+import { stopAllSources } from '../audio/engine.js?v=135';
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 const MAX_SAMPLE_NAME = 32;
