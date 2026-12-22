@@ -1,12 +1,12 @@
-import { renderMasterChannel, scheduleMasterBar, hasActiveMasterArrangement, getMasterTotalBars, saveMasterToStorage } from './master.js?v=103';
-import { getPadLabel } from './pads.js?v=103';
+import { renderMasterChannel, scheduleMasterBar, hasActiveMasterArrangement, getMasterTotalBars, saveMasterToStorage } from './master.js?v=104';
+import { getPadLabel } from './pads.js?v=104';
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=103';
-import { el } from '../dom.js?v=103';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=103';
-import { initAudio, playPad, stopAllSources, playMetronomeClick, resumeAudio } from '../audio/engine.js?v=103';
-import { registerStopPlayback } from './presets.js?v=103';
-import { saveCurrentPreset } from './persist.js?v=103';
+import { state } from '../state.js?v=104';
+import { el } from '../dom.js?v=104';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=104';
+import { initAudio, playPad, stopAllSources, playMetronomeClick, resumeAudio } from '../audio/engine.js?v=104';
+import { registerStopPlayback } from './presets.js?v=104';
+import { saveCurrentPreset } from './persist.js?v=104';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
@@ -134,8 +134,8 @@ function prepareRawClipEvents(events, totalDuration) {
         delete copy._startAudioTime;
         let t = Math.max(0, copy.time || 0);
         // Подтягиваем только микро-опережение границы цикла (< 20 мс), сохраняя 1/32, триоли и живой грув нетронутыми
-        if (totalDuration > 0 && t >= totalDuration - 0.02) {
-            t = 0;
+        if (totalDuration > 0 && t >= totalDuration) {
+            t = Math.max(0, totalDuration - 0.005);
         }
         copy.time = t;
         return copy;
@@ -145,14 +145,12 @@ function prepareRawClipEvents(events, totalDuration) {
 function quantizeClipEvents(rawEvents, bpm, totalDuration) {
     const beatSec = 60 / (bpm || 90);
     const grid16 = beatSec / 4;
-    const minT = rawEvents.length > 0 ? Math.min(...rawEvents.map(e => Math.max(0, e.time || 0))) : 0;
-    const baseOffset = (minT < beatSec) ? minT : 0;
     return rawEvents.map(ev => {
         const copy = { ...ev };
-        const rawTime = Math.max(0, (copy.time || 0) - baseOffset);
+        const rawTime = Math.max(0, copy.time || 0);
         let qTime = Math.round(rawTime / grid16) * grid16;
-        if (totalDuration > 0 && qTime >= totalDuration - grid16 * 0.25) {
-            qTime = 0;
+        if (totalDuration > 0 && qTime >= totalDuration - grid16 * 0.15) {
+            qTime = Math.max(0, totalDuration - grid16);
         }
         copy.time = Math.max(0, qTime);
         return copy;
@@ -755,7 +753,7 @@ export function setupTransportUI() {
                 state.precountTimers = [];
                 state.isRecording = true;
                 state.recordingStartTime = recStartAudioTime;
-                state.waitingFirstHit = true;
+                state.waitingFirstHit = false;
                 el.recordBtn.textContent = '⏺ REC ●';
                 setStatus('recording');
 

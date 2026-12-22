@@ -1,12 +1,12 @@
 // ============ РЕЖИМЫ ПЭДОВ: HOLD / BRIDGE (CHOKE) / FX ============
-import { state } from '../state.js?v=103';
-import { el } from '../dom.js?v=103';
-import { saveCurrentPreset } from './persist.js?v=103';
-import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=103';
-import { setStatus } from './transport.js?v=103';
-import { playPad, stopHoldPad, resumeAudio } from '../audio/engine.js?v=103';
-import { hasSyncedHoldRetrig } from '../audio/clock.js?v=103';
-import { renderSequencerPanel } from './sequencer.js?v=103';
+import { state } from '../state.js?v=104';
+import { el } from '../dom.js?v=104';
+import { saveCurrentPreset } from './persist.js?v=104';
+import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=104';
+import { setStatus } from './transport.js?v=104';
+import { playPad, stopHoldPad, resumeAudio } from '../audio/engine.js?v=104';
+import { hasSyncedHoldRetrig } from '../audio/clock.js?v=104';
+import { renderSequencerPanel } from './sequencer.js?v=104';
 
 export function defaultPadFx() {
     return {
@@ -915,9 +915,11 @@ function renderLiveKeysPanel() {
     };
 
     const wrap = panel.querySelector('#liveKeysWrap');
+    let lastTouchTs = 0;
     wrap.addEventListener('touchstart', (e) => {
         e.preventDefault();
         e.stopPropagation();
+        lastTouchTs = Date.now();
         for (let i = 0; i < e.changedTouches.length; i++) {
             const t = e.changedTouches[i];
             const hitEl = document.elementFromPoint(t.clientX, t.clientY);
@@ -927,6 +929,7 @@ function renderLiveKeysPanel() {
     }, { passive: false });
 
     wrap.addEventListener('mousedown', (e) => {
+        if (Date.now() - lastTouchTs < 500) return;
         e.preventDefault();
         const keyEl = e.target.closest('[data-key-semi]');
         if (keyEl) triggerNoteKey(keyEl);
