@@ -1,8 +1,8 @@
 // ============ МАСТЕР-КАНАЛ (ARRANGEMENT / SONG TIMELINE) ============
-import { state } from '../state.js?v=117';
-import { el } from '../dom.js?v=117';
-import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=117';
-import { exportMasterToMp3 } from '../audio/exporter.js?v=117';
+import { state } from '../state.js?v=118';
+import { el } from '../dom.js?v=118';
+import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=118';
+import { exportMasterToMp3 } from '../audio/exporter.js?v=118';
 
 const MASTER_STORAGE_KEY = 'drummachine_master_v1';
 
@@ -286,9 +286,19 @@ export function renderMasterChannel() {
             const clip = clips.find(c => c.id === cid);
             if (!clip) return;
             state.masterCounter = (state.masterCounter || 0) + 1;
-            // Выбираем дорожку: если выбран блок — ставим после него на ту же дорожку, иначе на дорожку 0
-            const targetTrack = selectedBlock ? (selectedBlock.track || 0) : 0;
-            const startBar = findNextFreeStartBar(targetTrack, clip.bars || 1);
+            const existingSameClip = state.masterBlocks.filter(b => b.clipId === cid);
+            let targetTrack = 0;
+            let startBar = 0;
+            if (existingSameClip.length > 0) {
+                // Такой клип уже есть на мастере — продолжаем его на той же дорожке
+                targetTrack = existingSameClip[existingSameClip.length - 1].track || 0;
+                startBar = findNextFreeStartBar(targetTrack, clip.bars || 1);
+            } else if (state.masterBlocks.length > 0) {
+                // Новый уникальный клип — ставим на новую дорожку ниже в начало такта
+                const maxTr = state.masterBlocks.reduce((m, b) => Math.max(m, b.track || 0), 0);
+                targetTrack = maxTr + 1;
+                startBar = 0;
+            }
             const newId = state.masterCounter;
             state.masterBlocks.push({
                 id: newId,
