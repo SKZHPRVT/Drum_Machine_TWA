@@ -1,8 +1,8 @@
 // ============ МАСТЕР-КАНАЛ (ARRANGEMENT / SONG TIMELINE) ============
-import { state } from '../state.js?v=118';
-import { el } from '../dom.js?v=118';
-import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=118';
-import { exportMasterToMp3 } from '../audio/exporter.js?v=118';
+import { state } from '../state.js?v=119';
+import { el } from '../dom.js?v=119';
+import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=119';
+import { exportMasterToMp3 } from '../audio/exporter.js?v=119';
 
 const MASTER_STORAGE_KEY = 'drummachine_master_v1';
 
@@ -218,7 +218,7 @@ export function renderMasterChannel() {
             <button class="fx-reset-btn" id="mTrackUpBtn" type="button">▲ Дор.</button>
             <button class="fx-reset-btn" id="mTrackDownBtn" type="button">▼ Дор.</button>
             <button class="fx-reset-btn" id="mCopyBtn" type="button">⧉ Копия</button>
-            <button class="fx-close-btn" id="mDelBtn" type="button">✕</button>
+            <button class="fx-reset-btn" id="mDelBtn" type="button" style="background:#e74c3c;color:#fff;border-color:#e74c3c;" title="Удалить блок">🗑</button>
         </div>
     ` : `<div class="master-hint">Нажми + CLIP чтобы добавить на дорожку, или тапни по блоку чтобы двигать / копировать</div>`;
 

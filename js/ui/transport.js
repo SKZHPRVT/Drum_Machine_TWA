@@ -1,12 +1,12 @@
-import { renderMasterChannel, scheduleMasterBar, hasActiveMasterArrangement, getMasterTotalBars, saveMasterToStorage } from './master.js?v=118';
-import { getPadLabel } from './pads.js?v=118';
+import { renderMasterChannel, scheduleMasterBar, hasActiveMasterArrangement, getMasterTotalBars, saveMasterToStorage } from './master.js?v=119';
+import { getPadLabel } from './pads.js?v=119';
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=118';
-import { el } from '../dom.js?v=118';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=118';
-import { initAudio, playPad, stopAllSources, playMetronomeClick, resumeAudio } from '../audio/engine.js?v=118';
-import { registerStopPlayback } from './presets.js?v=118';
-import { saveCurrentPreset } from './persist.js?v=118';
+import { state } from '../state.js?v=119';
+import { el } from '../dom.js?v=119';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=119';
+import { initAudio, playPad, stopAllSources, playMetronomeClick, resumeAudio } from '../audio/engine.js?v=119';
+import { registerStopPlayback } from './presets.js?v=119';
+import { saveCurrentPreset } from './persist.js?v=119';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
