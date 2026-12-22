@@ -1,8 +1,8 @@
 // ============ МАСТЕР-КАНАЛ (ARRANGEMENT / SONG TIMELINE) ============
-import { state } from '../state.js?v=141';
-import { el } from '../dom.js?v=141';
-import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=141';
-import { exportMasterToMp3 } from '../audio/exporter.js?v=141';
+import { state } from '../state.js?v=142';
+import { el } from '../dom.js?v=142';
+import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=142';
+import { exportMasterToMp3 } from '../audio/exporter.js?v=142';
 
 const MASTER_STORAGE_KEY = 'drummachine_master_v1';
 
@@ -135,6 +135,8 @@ export function scheduleMasterBar(iterIndex, barStartTime, barDuration) {
                     reverse: liveRev,
                     holdDuration: e.holdDuration,
                     fx: liveFx,
+                    _voicePrefix: 'mb_' + block.id + '_b' + evBank + '_',
+                    _voiceKey: 'mb_' + block.id + '_b' + evBank + '_p' + e.padIndex,
                     isPlayback: true
                 });
 

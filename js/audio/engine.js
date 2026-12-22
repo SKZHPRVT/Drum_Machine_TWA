@@ -1,11 +1,11 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=141';
-import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=141';
+import { state } from '../state.js?v=142';
+import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=142';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=141';
+} from './generators.js?v=142';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -228,31 +228,34 @@ export function playPad(padIndex, time, opts) {
     } else if (isPb) {
         if (!state.playbackPadSources) state.playbackPadSources = {};
         if (!state.playbackPadGains) state.playbackPadGains = {};
+        const vKey = (opts && opts._voiceKey) ? opts._voiceKey : ('p_' + padIndex);
         const safeWhen = Math.max(state.audioCtx.currentTime, when);
-        if (state.playbackPadSources[padIndex]) {
+        if (state.playbackPadSources[vKey]) {
             try {
-                if (state.playbackPadGains[padIndex]) {
-                    state.playbackPadGains[padIndex].gain.setValueAtTime(0.0001, safeWhen);
+                if (state.playbackPadGains[vKey]) {
+                    state.playbackPadGains[vKey].gain.setValueAtTime(0.0001, safeWhen);
                 }
-                state.playbackPadSources[padIndex].stop(safeWhen);
+                state.playbackPadSources[vKey].stop(safeWhen);
             } catch(e) {}
         }
         if (isBridgePad) {
+            const bridgePrefix = (opts && opts._voicePrefix) ? opts._voicePrefix : 'p_';
             for (let b = 0; b < 16; b++) {
-                if (b !== padIndex && state.bridgePads[b] && state.playbackPadSources[b]) {
+                const bKey = bridgePrefix + b;
+                if (bKey !== vKey && state.bridgePads[b] && state.playbackPadSources[bKey]) {
                     try {
-                        if (state.playbackPadGains[b]) {
-                            state.playbackPadGains[b].gain.setValueAtTime(0.0001, safeWhen);
+                        if (state.playbackPadGains[bKey]) {
+                            state.playbackPadGains[bKey].gain.setValueAtTime(0.0001, safeWhen);
                         }
-                        state.playbackPadSources[b].stop(safeWhen);
+                        state.playbackPadSources[bKey].stop(safeWhen);
                     } catch(e) {}
-                    state.playbackPadSources[b] = null;
-                    state.playbackPadGains[b] = null;
+                    state.playbackPadSources[bKey] = null;
+                    state.playbackPadGains[bKey] = null;
                 }
             }
         }
-        state.playbackPadSources[padIndex] = source;
-        state.playbackPadGains[padIndex] = gainNode;
+        state.playbackPadSources[vKey] = source;
+        state.playbackPadGains[vKey] = gainNode;
         if (!state.playbackSources) state.playbackSources = [];
         state.playbackSources.push(source);
         if (opts && typeof opts.holdDuration === 'number' && opts.holdDuration > 0) {
@@ -276,8 +279,10 @@ export function playPad(padIndex, time, opts) {
                 if (i !== -1) state.activePadSeqSources[padIndex].splice(i, 1);
             }
         } else if (isPb) {
-            if (state.playbackPadSources && state.playbackPadSources[padIndex] === source) {
-                state.playbackPadSources[padIndex] = null;
+            const vKey = (opts && opts._voiceKey) ? opts._voiceKey : ('p_' + padIndex);
+            if (state.playbackPadSources && state.playbackPadSources[vKey] === source) {
+                state.playbackPadSources[vKey] = null;
+                if (state.playbackPadGains) state.playbackPadGains[vKey] = null;
             }
             if (state.playbackSources) {
                 const idx = state.playbackSources.indexOf(source);

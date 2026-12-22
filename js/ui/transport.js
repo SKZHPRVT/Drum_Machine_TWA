@@ -1,12 +1,12 @@
-import { renderMasterChannel, scheduleMasterBar, hasActiveMasterArrangement, getMasterTotalBars, saveMasterToStorage } from './master.js?v=141';
-import { getPadLabel } from './pads.js?v=141';
+import { renderMasterChannel, scheduleMasterBar, hasActiveMasterArrangement, getMasterTotalBars, saveMasterToStorage } from './master.js?v=142';
+import { getPadLabel } from './pads.js?v=142';
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=141';
-import { el } from '../dom.js?v=141';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=141';
-import { initAudio, playPad, stopAllSources, playMetronomeClick, resumeAudio } from '../audio/engine.js?v=141';
-import { registerStopPlayback } from './presets.js?v=141';
-import { saveCurrentPreset } from './persist.js?v=141';
+import { state } from '../state.js?v=142';
+import { el } from '../dom.js?v=142';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=142';
+import { initAudio, playPad, stopAllSources, playMetronomeClick, resumeAudio } from '../audio/engine.js?v=142';
+import { registerStopPlayback } from './presets.js?v=142';
+import { saveCurrentPreset } from './persist.js?v=142';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
@@ -571,6 +571,8 @@ function scheduleLoopTick(iterIndex, baseStepSec) {
                     reverse: liveRev,
                     holdDuration: e.holdDuration,
                     fx: liveFx,
+                    _voicePrefix: 'cl_' + clip.id + '_b' + evBank + '_',
+                    _voiceKey: 'cl_' + clip.id + '_b' + evBank + '_p' + e.padIndex,
                     isPlayback: true
                 });
 
