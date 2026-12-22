@@ -1,6 +1,6 @@
 // ============ ТЕМЫ / ПРИМЕНЕНИЕ ЦВЕТОВ ============
-import { state } from '../state.js?v=108';
-import { THEMES, DEFAULT_THEME_NAME, PAD_COLORS } from '../config.js?v=108';
+import { state } from '../state.js?v=109';
+import { THEMES, DEFAULT_THEME_NAME, PAD_COLORS } from '../config.js?v=109';
 
 const THEME_KEY = 'drummachine_theme';
 const CUSTOM_KEY = 'drummachine_custom_theme';
@@ -83,8 +83,8 @@ export function applyThemeObject(t) {
     } else if (isDark) {
         setVar('--pad-border-w', '2px');
         setVar('--plate-border-w', '2px');
-        setVar('--control-border', 'transparent');
-        setVar('--control-border-w', '1px');
+        setVar('--control-border', '#ffffff');
+        setVar('--control-border-w', '1.5px');
         setVar('--btn-bg', t.controlBg);
         setVar('--btn-text', t.controlText);
     } else {
