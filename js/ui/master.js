@@ -1,8 +1,8 @@
 // ============ МАСТЕР-КАНАЛ (ARRANGEMENT / SONG TIMELINE) ============
-import { state } from '../state.js?v=138';
-import { el } from '../dom.js?v=138';
-import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=138';
-import { exportMasterToMp3 } from '../audio/exporter.js?v=138';
+import { state } from '../state.js?v=139';
+import { el } from '../dom.js?v=139';
+import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=139';
+import { exportMasterToMp3 } from '../audio/exporter.js?v=139';
 
 const MASTER_STORAGE_KEY = 'drummachine_master_v1';
 
@@ -11,7 +11,6 @@ export function ensureMasterState() {
     if (typeof state.masterOpen !== 'boolean') state.masterOpen = false;
     if (typeof state.masterPlayMode !== 'boolean') state.masterPlayMode = false;
     if (typeof state.masterCounter !== 'number') state.masterCounter = 0;
-    if (state.masterInsertMode !== 'trim') state.masterInsertMode = 'push';
 }
 
 export function saveMasterToStorage() {
@@ -210,9 +209,6 @@ export function renderMasterChannel() {
                 🎛 MASTER (${state.masterBlocks.length}) ${state.masterOpen ? '▾' : '▸'}
             </button>
             <div class="fx-header-actions">
-                <button class="master-mode-pill" id="masterInsertModeBtn" type="button" title="Режим вставки в пустую клетку: Сдвиг соседей или Обрезка под окно">
-                    ${state.masterInsertMode === 'trim' ? '✂ ОБРЕЗ' : '⇥ СДВИГ'}
-                </button>
                 <button class="master-mode-pill" id="masterExportMp3Btn" type="button" ${!canPlayMaster ? 'disabled' : ''} title="Экспортировать трек в MP3">
                     ⬇ MP3
                 </button>
@@ -247,9 +243,25 @@ export function renderMasterChannel() {
     ` : `<div class="master-hint">Нажми + CLIP чтобы добавить на дорожку, или тапни по блоку чтобы двигать / копировать</div>`;
 
     const selSlot = state.selectedMasterSlot || null;
-    const hintOrSlotHtml = selectedBlock ? actionsHtml : (selSlot
-        ? `<div class="master-hint">Выбрано: Дор. ${selSlot.track + 1}, Такт ${selSlot.bar + 1} — нажми + CLIP сверху чтобы вставить сюда</div>`
-        : actionsHtml);
+    const conflict = state.pendingMasterConflict || null;
+    let hintOrSlotHtml = actionsHtml;
+    if (conflict) {
+        hintOrSlotHtml = `
+            <div class="master-conflict-box">
+                <div class="master-hint">Клип (${conflict.clipLen}B) не помещается в окно (${conflict.freeSpace}B) перед соседом:</div>
+                <div class="master-block-actions">
+                    <button class="fx-reset-btn" id="mConflictBelowBtn" type="button">1. Ниже</button>
+                    <button class="fx-reset-btn" id="mConflictTrimBtn" type="button">2. Обрезать (${conflict.freeSpace}B)</button>
+                    <button class="fx-reset-btn" id="mConflictPushBtn" type="button">3. Сдвинуть</button>
+                    <button class="fx-close-btn" id="mConflictCancelBtn" type="button">✕</button>
+                </div>
+            </div>
+        `;
+    } else if (selectedBlock) {
+        hintOrSlotHtml = actionsHtml;
+    } else if (selSlot) {
+        hintOrSlotHtml = `<div class="master-hint">Выбрано: Дор. ${selSlot.track + 1}, Такт ${selSlot.bar + 1} — нажми + CLIP сверху чтобы вставить сюда</div>`;
+    }
 
     // Линейка тактов
     let rulerHtml = `<div class="master-ruler" style="--m-cols:${totalBars}">`;
@@ -330,6 +342,7 @@ export function renderMasterChannel() {
             let clipLen = Math.max(1, clip.bars || 1);
             let targetTrack = 0;
             let startBar = 0;
+            state.pendingMasterConflict = null;
             if (state.selectedMasterSlot) {
                 targetTrack = Math.max(0, state.selectedMasterSlot.track || 0);
                 startBar = Math.max(0, state.selectedMasterSlot.bar || 0);
@@ -337,26 +350,20 @@ export function renderMasterChannel() {
                     .filter(b => (b.track || 0) === targetTrack)
                     .sort((a, b) => (a.startBar || 0) - (b.startBar || 0));
 
-                if (state.masterInsertMode === 'trim') {
-                    // Режим ОБРЕЗ: ищем ближайший блок справа и обрезаем новый клип ровно под свободное окно
-                    const nextBlock = sameTrackBlocks.find(b => (b.startBar || 0) > startBar);
-                    if (nextBlock) {
-                        const freeSpace = Math.max(1, (nextBlock.startBar || 0) - startBar);
-                        clipLen = Math.min(clipLen, freeSpace);
-                    }
-                } else {
-                    // Режим СДВИГ: раздвигаем всю правую цепочку соседей доминошкой
-                    let cursorEnd = startBar + clipLen;
-                    sameTrackBlocks.forEach(b => {
-                        const bLen = Math.max(1, b.bars || ((clips.find(x => x.id === b.clipId) || {}).bars) || 1);
-                        const bStart = b.startBar || 0;
-                        if ((bStart + bLen) > startBar && bStart < cursorEnd) {
-                            b.startBar = cursorEnd;
-                            cursorEnd = b.startBar + bLen;
-                        } else if (bStart >= cursorEnd) {
-                            cursorEnd = Math.max(cursorEnd, bStart + bLen);
-                        }
-                    });
+                const nextBlock = sameTrackBlocks.find(b => (b.startBar || 0) > startBar);
+                const freeSpace = nextBlock ? Math.max(1, (nextBlock.startBar || 0) - startBar) : clipLen;
+
+                if (nextBlock && clipLen > freeSpace) {
+                    // Клип длиннее свободного окна — спрашиваем пользователя: 1. Ниже, 2. Обрезать, 3. Сдвинуть
+                    state.pendingMasterConflict = {
+                        clipId: clip.id,
+                        track: targetTrack,
+                        startBar,
+                        clipLen,
+                        freeSpace
+                    };
+                    renderMasterChannel();
+                    return;
                 }
                 state.selectedMasterSlot = null;
             } else {
@@ -385,10 +392,78 @@ export function renderMasterChannel() {
         });
     });
 
+    // Обработка выбора при нехватке места (1. Ниже / 2. Обрезать / 3. Сдвинуть)
+    if (conflict) {
+        const belowBtn = wrap.querySelector('#mConflictBelowBtn');
+        const trimBtn = wrap.querySelector('#mConflictTrimBtn');
+        const pushBtn = wrap.querySelector('#mConflictPushBtn');
+        const cancelBtn = wrap.querySelector('#mConflictCancelBtn');
+
+        const finishConflictInsert = (tr, bar, finalLen) => {
+            state.masterCounter = (state.masterCounter || 0) + 1;
+            const newId = state.masterCounter;
+            state.masterBlocks.push({
+                id: newId,
+                clipId: conflict.clipId,
+                track: tr,
+                startBar: bar,
+                bars: finalLen
+            });
+            state.pendingMasterConflict = null;
+            state.selectedMasterSlot = null;
+            state.selectedMasterBlockId = newId;
+            state._masterScrollToBlockId = newId;
+            saveMasterToStorage();
+            renderMasterChannel();
+        };
+
+        if (belowBtn) belowBtn.addEventListener('click', () => {
+            // Ищем ближайшую дорожку ниже, где отрезок [startBar, startBar + clipLen) полностью свободен
+            let tr = conflict.track + 1;
+            while (state.masterBlocks.some(b => {
+                if ((b.track || 0) !== tr) return false;
+                const bLen = Math.max(1, b.bars || ((clips.find(x => x.id === b.clipId) || {}).bars) || 1);
+                const bStart = b.startBar || 0;
+                return bStart < (conflict.startBar + conflict.clipLen) && (bStart + bLen) > conflict.startBar;
+            })) {
+                tr += 1;
+            }
+            finishConflictInsert(tr, conflict.startBar, conflict.clipLen);
+        });
+
+        if (trimBtn) trimBtn.addEventListener('click', () => {
+            finishConflictInsert(conflict.track, conflict.startBar, conflict.freeSpace);
+        });
+
+        if (pushBtn) pushBtn.addEventListener('click', () => {
+            let cursorEnd = conflict.startBar + conflict.clipLen;
+            state.masterBlocks
+                .filter(b => (b.track || 0) === conflict.track)
+                .sort((a, b) => (a.startBar || 0) - (b.startBar || 0))
+                .forEach(b => {
+                    const bLen = Math.max(1, b.bars || ((clips.find(x => x.id === b.clipId) || {}).bars) || 1);
+                    const bStart = b.startBar || 0;
+                    if ((bStart + bLen) > conflict.startBar && bStart < cursorEnd) {
+                        b.startBar = cursorEnd;
+                        cursorEnd = b.startBar + bLen;
+                    } else if (bStart >= cursorEnd) {
+                        cursorEnd = Math.max(cursorEnd, bStart + bLen);
+                    }
+                });
+            finishConflictInsert(conflict.track, conflict.startBar, conflict.clipLen);
+        });
+
+        if (cancelBtn) cancelBtn.addEventListener('click', () => {
+            state.pendingMasterConflict = null;
+            renderMasterChannel();
+        });
+    }
+
     // Выбор пустой ячейки для точечной вставки клипа
     wrap.querySelectorAll('[data-mslot-track]').forEach(slotEl => {
         slotEl.addEventListener('click', (e) => {
             e.stopPropagation();
+            state.pendingMasterConflict = null;
             const tr = parseInt(slotEl.dataset.mslotTrack, 10);
             const bar = parseInt(slotEl.dataset.mslotBar, 10);
             const cur = state.selectedMasterSlot;
@@ -406,6 +481,7 @@ export function renderMasterChannel() {
     wrap.querySelectorAll('[data-mblock-id]').forEach(bEl => {
         bEl.addEventListener('click', (e) => {
             e.stopPropagation();
+            state.pendingMasterConflict = null;
             const bid = parseInt(bEl.dataset.mblockId, 10);
             state.selectedMasterSlot = null;
             state.selectedMasterBlockId = (state.selectedMasterBlockId === bid) ? null : bid;
@@ -581,14 +657,7 @@ export function renderMasterChannel() {
 
 function bindMasterTopEvents(wrap) {
     const openBtn = wrap.querySelector('#masterOpenBtn');
-    const insertModeBtn = wrap.querySelector('#masterInsertModeBtn');
     const mPlayBtn = wrap.querySelector('#masterPlayBtn');
-    if (insertModeBtn) {
-        insertModeBtn.addEventListener('click', () => {
-            state.masterInsertMode = (state.masterInsertMode === 'trim') ? 'push' : 'trim';
-            renderMasterChannel();
-        });
-    }
     const mp3Btn = wrap.querySelector('#masterExportMp3Btn');
     if (openBtn) {
         openBtn.addEventListener('click', () => {
