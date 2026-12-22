@@ -1,6 +1,6 @@
 // ============ ТЕМЫ / ПРИМЕНЕНИЕ ЦВЕТОВ ============
-import { state } from '../state.js?v=116';
-import { THEMES, DEFAULT_THEME_NAME, PAD_COLORS } from '../config.js?v=116';
+import { state } from '../state.js?v=117';
+import { THEMES, DEFAULT_THEME_NAME, PAD_COLORS } from '../config.js?v=117';
 
 const THEME_KEY = 'drummachine_theme';
 const CUSTOM_KEY = 'drummachine_custom_theme';

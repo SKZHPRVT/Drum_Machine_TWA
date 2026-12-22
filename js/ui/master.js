@@ -1,8 +1,8 @@
 // ============ МАСТЕР-КАНАЛ (ARRANGEMENT / SONG TIMELINE) ============
-import { state } from '../state.js?v=116';
-import { el } from '../dom.js?v=116';
-import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=116';
-import { exportMasterToMp3 } from '../audio/exporter.js?v=116';
+import { state } from '../state.js?v=117';
+import { el } from '../dom.js?v=117';
+import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=117';
+import { exportMasterToMp3 } from '../audio/exporter.js?v=117';
 
 const MASTER_STORAGE_KEY = 'drummachine_master_v1';
 
@@ -267,6 +267,14 @@ export function renderMasterChannel() {
     if (newScrollEl) {
         newScrollEl.scrollLeft = savedScrollLeft;
         newScrollEl.scrollTop = savedScrollTop;
+        if (state._masterScrollToBlockId) {
+            const targetId = state._masterScrollToBlockId;
+            state._masterScrollToBlockId = null;
+            const targetBlockEl = newScrollEl.querySelector('[data-mblock-id="' + targetId + '"]');
+            if (targetBlockEl) {
+                targetBlockEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+            }
+        }
     }
 
     bindMasterTopEvents(wrap);
@@ -290,6 +298,7 @@ export function renderMasterChannel() {
                 bars: clip.bars || 1
             });
             state.selectedMasterBlockId = newId;
+            state._masterScrollToBlockId = newId;
             saveMasterToStorage();
             renderMasterChannel();
         });
@@ -321,6 +330,7 @@ export function renderMasterChannel() {
         });
         if (moveRight) moveRight.addEventListener('click', () => {
             selectedBlock.startBar = (selectedBlock.startBar || 0) + 1;
+            state._masterScrollToBlockId = selectedBlock.id;
             saveMasterToStorage();
             renderMasterChannel();
         });
@@ -347,6 +357,7 @@ export function renderMasterChannel() {
                 bars: len
             });
             state.selectedMasterBlockId = copyId;
+            state._masterScrollToBlockId = copyId;
             saveMasterToStorage();
             renderMasterChannel();
         });
