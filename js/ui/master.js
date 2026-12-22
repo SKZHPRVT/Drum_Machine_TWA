@@ -1,8 +1,8 @@
 // ============ МАСТЕР-КАНАЛ (ARRANGEMENT / SONG TIMELINE) ============
-import { state } from '../state.js?v=126';
-import { el } from '../dom.js?v=126';
-import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=126';
-import { exportMasterToMp3 } from '../audio/exporter.js?v=126';
+import { state } from '../state.js?v=127';
+import { el } from '../dom.js?v=127';
+import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=127';
+import { exportMasterToMp3 } from '../audio/exporter.js?v=127';
 
 const MASTER_STORAGE_KEY = 'drummachine_master_v1';
 
@@ -109,19 +109,26 @@ export function scheduleMasterBar(iterIndex, barStartTime, barDuration) {
                 const playAt = barStartTime + (evPos - windowStart);
                 if (playAt < state.audioCtx.currentTime - 0.01) return;
 
-                const isCurrentBank = ((e.bankIndex !== undefined ? e.bankIndex : 0) === state.currentPreset);
-                const liveGain = (isCurrentBank && state.currentGains && state.currentGains[e.padIndex] !== undefined)
-                    ? (state.currentGains[e.padIndex] / 100)
+                const evBank = (e.bankIndex !== undefined ? e.bankIndex : 0);
+                const isCurrentBank = (evBank === state.currentPreset);
+                const bankPreset = (!isCurrentBank && state.presets && state.presets[evBank]) ? state.presets[evBank] : null;
+                const bankGainArr = isCurrentBank ? state.currentGains : (bankPreset && bankPreset.gains);
+                const bankRevArr = isCurrentBank ? state.reversePads : (bankPreset && bankPreset.reverse);
+                const bankFxArr = isCurrentBank ? state.fxPads : (bankPreset && bankPreset.fx);
+                const bankLayoutArr = isCurrentBank ? state.currentLayout : (bankPreset && bankPreset.layout);
+
+                const liveGain = (bankGainArr && bankGainArr[e.padIndex] !== undefined)
+                    ? (bankGainArr[e.padIndex] / 100)
                     : (e.gain !== undefined ? e.gain : undefined);
-                const liveRev = isCurrentBank
-                    ? !!(state.reversePads && state.reversePads[e.padIndex])
+                const liveRev = bankRevArr
+                    ? !!bankRevArr[e.padIndex]
                     : (e.reverse !== undefined ? e.reverse : undefined);
-                const liveFx = isCurrentBank
-                    ? (state.fxPads && state.fxPads[e.padIndex] ? state.fxPads[e.padIndex] : null)
+                const liveFx = (bankFxArr && bankFxArr[e.padIndex])
+                    ? bankFxArr[e.padIndex]
                     : e.fx;
 
                 playPad(e.padIndex, playAt, {
-                    sampleIndex: isCurrentBank ? state.currentLayout[e.padIndex] : e.sampleIndex,
+                    sampleIndex: (bankLayoutArr && bankLayoutArr[e.padIndex] !== undefined) ? bankLayoutArr[e.padIndex] : e.sampleIndex,
                     padPitch: e.padPitch || 0,
                     globalPitch: state.globalPitchShift || 0,
                     gain: liveGain,

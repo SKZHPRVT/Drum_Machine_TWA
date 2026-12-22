@@ -1,11 +1,11 @@
 // ============ ПРЕСЕТЫ / БАНКИ ============
-import { state } from '../state.js?v=126';
-import { el } from '../dom.js?v=126';
-import { BANK_NAMES, DEFAULT_PITCHES } from '../config.js?v=126';
-import { loadLayoutFromDB } from '../db.js?v=126';
-import { updatePadsDisplay } from './pads.js?v=126';
-import { ensurePadModeArrays, updateModeBadges } from './modes.js?v=126';
-import { saveCurrentPreset } from './persist.js?v=126';
+import { state } from '../state.js?v=127';
+import { el } from '../dom.js?v=127';
+import { BANK_NAMES, DEFAULT_PITCHES } from '../config.js?v=127';
+import { loadLayoutFromDB } from '../db.js?v=127';
+import { updatePadsDisplay } from './pads.js?v=127';
+import { ensurePadModeArrays, updateModeBadges } from './modes.js?v=127';
+import { saveCurrentPreset } from './persist.js?v=127';
 export { saveCurrentPreset };
 
 export function updatePresetButtons() {
@@ -56,7 +56,8 @@ export async function loadPreset(index) {
             bpm: state.bpm
         };
         state.currentPreset = index;
-        const dbData = await loadLayoutFromDB(index);
+        const hasMemPreset = !!(state.presets[index] && Array.isArray(state.presets[index].layout));
+        const dbData = hasMemPreset ? null : await loadLayoutFromDB(index);
         if (dbData && dbData.layout) {
             state.currentLayout = [...dbData.layout];
             state.currentPitches = dbData.pitches ? [...dbData.pitches] : [...DEFAULT_PITCHES];
