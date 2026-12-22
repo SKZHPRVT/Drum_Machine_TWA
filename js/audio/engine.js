@@ -1,11 +1,11 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=139';
-import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=139';
+import { state } from '../state.js?v=140';
+import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=140';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=139';
+} from './generators.js?v=140';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -16,7 +16,19 @@ export function initAudio() {
     state.masterGain = state.audioCtx.createGain();
     state.masterGain.gain.value = state.volume;
 
-    state.masterGain.connect(state.audioCtx.destination);
+    if (state.audioCtx.createDynamicsCompressor) {
+        const limiter = state.audioCtx.createDynamicsCompressor();
+        limiter.threshold.setValueAtTime(-6, state.audioCtx.currentTime);
+        limiter.knee.setValueAtTime(12, state.audioCtx.currentTime);
+        limiter.ratio.setValueAtTime(6, state.audioCtx.currentTime);
+        limiter.attack.setValueAtTime(0.003, state.audioCtx.currentTime);
+        limiter.release.setValueAtTime(0.12, state.audioCtx.currentTime);
+        state.masterLimiter = limiter;
+        state.masterGain.connect(limiter);
+        limiter.connect(state.audioCtx.destination);
+    } else {
+        state.masterGain.connect(state.audioCtx.destination);
+    }
 
     state.sampleBuffers = [];
     state.sampleBuffers[0] = generateKick(0.4, 150, 30, 15);

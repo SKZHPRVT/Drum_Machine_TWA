@@ -1,6 +1,6 @@
 // ============ ЭКСПОРТ МАСТЕР-КАНАЛА В MP3 ============
-import { state } from '../state.js?v=139';
-import { getMasterTotalBars } from '../ui/master.js?v=139';
+import { state } from '../state.js?v=140';
+import { getMasterTotalBars } from '../ui/master.js?v=140';
 
 let lameLoadPromise = null;
 
@@ -102,7 +102,18 @@ export async function exportMasterToMp3(onProgress) {
     const offCtx = new OfflineCtx(2, totalLength, sampleRate);
     const masterGain = offCtx.createGain();
     masterGain.gain.setValueAtTime(state.volume !== undefined ? state.volume : 0.85, 0);
-    masterGain.connect(offCtx.destination);
+    if (offCtx.createDynamicsCompressor) {
+        const limiter = offCtx.createDynamicsCompressor();
+        limiter.threshold.setValueAtTime(-6, 0);
+        limiter.knee.setValueAtTime(12, 0);
+        limiter.ratio.setValueAtTime(6, 0);
+        limiter.attack.setValueAtTime(0.003, 0);
+        limiter.release.setValueAtTime(0.12, 0);
+        masterGain.connect(limiter);
+        limiter.connect(offCtx.destination);
+    } else {
+        masterGain.connect(offCtx.destination);
+    }
 
     // Собираем все события со всех блоков Мастер-канала в единый хронологический список
     const scheduledEvents = [];
