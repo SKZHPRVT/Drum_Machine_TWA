@@ -1744,3 +1744,4 @@ html, body {
 }
 
 .live-key-white.root-c { background: #e8e8ee; border-left: 2px solid var(--accent); }
+.live-key-white.root-c.pressed { background: var(--accent); color: var(--accent-text); }
