@@ -1,11 +1,11 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=142';
-import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=142';
+import { state } from '../state.js?v=143';
+import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=143';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=142';
+} from './generators.js?v=143';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -16,22 +16,7 @@ export function initAudio() {
     state.masterGain = state.audioCtx.createGain();
     state.masterGain.gain.value = state.volume;
 
-    if (state.audioCtx.createWaveShaper) {
-        const shaper = state.audioCtx.createWaveShaper();
-        const n = 4096;
-        const curve = new Float32Array(n);
-        for (let i = 0; i < n; i++) {
-            const x = (i * 2) / n - 1;
-            curve[i] = Math.tanh(x * 1.15) / Math.tanh(1.15);
-        }
-        shaper.curve = curve;
-        shaper.oversample = '2x';
-        state.masterLimiter = shaper;
-        state.masterGain.connect(shaper);
-        shaper.connect(state.audioCtx.destination);
-    } else {
-        state.masterGain.connect(state.audioCtx.destination);
-    }
+    state.masterGain.connect(state.audioCtx.destination);
 
     state.sampleBuffers = [];
     state.sampleBuffers[0] = generateKick(0.4, 150, 30, 15);
