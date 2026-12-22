@@ -1,26 +1,26 @@
-/* ============ ТЕМА (дефолт — Outline) ============ */
+/* ============ ТЕМА (базовые переменные до загрузки темы) ============ */
 :root {
-    --app-bg: #ffffff;
-    --plate-bg: #ffffff;
-    --panel-bg: #ffffff;
-    --control-bg: #ffffff;
-    --control-text: #000000;
-    --hint: #666666;
-    --accent: #000000;
+    --app-bg: #0d0d0d;
+    --plate-bg: #151515;
+    --panel-bg: #1a1a1a;
+    --control-bg: #1a1a1a;
+    --control-text: #ffffff;
+    --hint: #888888;
+    --accent: #ff4757;
     --accent-text: #ffffff;
-    --pad-border: #000000;
-    --pad-border-w: 4px;
-    --plate-border: #000000;
-    --plate-border-w: 3px;
-    --control-border: #000000;
-    --control-border-w: 2px;
-    --btn-bg: #ffffff;
-    --btn-text: #000000;
-    --pad-text: #000000;
-    --pad-number: #000000;
+    --pad-border: transparent;
+    --pad-border-w: 2px;
+    --plate-border: transparent;
+    --plate-border-w: 2px;
+    --control-border: #ffffff;
+    --control-border-w: 1.5px;
+    --btn-bg: #1a1a1a;
+    --btn-text: #ffffff;
+    --pad-text: #ffffff;
+    --pad-number: rgba(255,255,255,0.7);
     --btn-radius: 50%;
     --btn-radius-pill: 14px;
-    --pad-radius: 0px;
+    --pad-radius: 12px;
     --pads-ratio: 1 / 1;
 
     --pad-0-a: #ffffff; --pad-0-b: #ffffff;
@@ -53,7 +53,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 /* ============ FOUC ============ */
 
 /* ============ FULLSCREEN ============ */
-html { visibility: hidden; background: #ffffff; }
+html { visibility: hidden; background: #0d0d0d; }
 html.theme-ready { visibility: visible; }
 
 html, body {

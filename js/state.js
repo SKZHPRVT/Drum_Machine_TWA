@@ -1,5 +1,5 @@
 // ============ ОБЩЕЕ СОСТОЯНИЕ ============
-import { DEFAULT_LAYOUT, DEFAULT_PITCHES, BPM_DEFAULT, VOLUME_DEFAULT } from './config.js?v=110';
+import { DEFAULT_LAYOUT, DEFAULT_PITCHES, BPM_DEFAULT, VOLUME_DEFAULT } from './config.js?v=111';
 
 export const state = {
     audioCtx: null,

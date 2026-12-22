@@ -1,18 +1,19 @@
 <!DOCTYPE html>
-<html lang="ru" style="background:#ffffff;">
+<html lang="ru" style="background:#0d0d0d;">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover, maximum-scale=1.0, minimum-scale=1.0">
-    <meta name="theme-color" content="#ffffff">
+    <meta name="theme-color" content="#0d0d0d">
     <title>Drum Machine</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>html:not(.theme-ready) body { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }</style>
     <script>
         (function() {
             try {
                 var t = localStorage.getItem('drummachine_theme') || 'outline';
                 var bg = '#ffffff';
-                if (t === 'dark') bg = '#0a0a0f';
-                else if (t === 'mpc') bg = '#d4d0c8';
+                if (t === 'dark') bg = '#0d0d0d';
+                else if (t === 'mpc') bg = '#a8ada9';
                 else if (t === 'custom') {
                     var c = JSON.parse(localStorage.getItem('drummachine_custom_theme') || 'null');
                     if (c && c.bg) bg = c.bg;
@@ -28,7 +29,7 @@
             });
         })();
     </script>
-    <link rel="stylesheet" href="css/style.css?v=110">
+    <link rel="stylesheet" href="css/style.css?v=111">
 </head>
 <body>
     <div id="header-bg"></div>
@@ -162,6 +163,6 @@
         </div>
     </div>
 
-    <script type="module" src="js/main.js?v=110"></script>
+    <script type="module" src="js/main.js?v=111"></script>
 </body>
 </html>
