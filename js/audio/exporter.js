@@ -1,6 +1,6 @@
 // ============ ЭКСПОРТ МАСТЕР-КАНАЛА В MP3 ============
-import { state } from '../state.js?v=136';
-import { getMasterTotalBars } from '../ui/master.js?v=136';
+import { state } from '../state.js?v=138';
+import { getMasterTotalBars } from '../ui/master.js?v=138';
 
 let lameLoadPromise = null;
 
@@ -110,7 +110,7 @@ export async function exportMasterToMp3(onProgress) {
         const clip = clips.find(c => c.id === block.clipId);
         if (!clip || !Array.isArray(clip.events) || clip.events.length === 0) return;
 
-        const playBars = Math.max(1, clip.bars || block.bars || 1);
+        const playBars = Math.max(1, block.bars || clip.bars || 1);
         const bStart = Math.max(0, block.startBar || 0);
         const blockStartSec = bStart * barDuration;
         const playDur = playBars * barDuration;

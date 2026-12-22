@@ -1,8 +1,8 @@
 // ============ МАСТЕР-КАНАЛ (ARRANGEMENT / SONG TIMELINE) ============
-import { state } from '../state.js?v=136';
-import { el } from '../dom.js?v=136';
-import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=136';
-import { exportMasterToMp3 } from '../audio/exporter.js?v=136';
+import { state } from '../state.js?v=138';
+import { el } from '../dom.js?v=138';
+import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=138';
+import { exportMasterToMp3 } from '../audio/exporter.js?v=138';
 
 const MASTER_STORAGE_KEY = 'drummachine_master_v1';
 
@@ -11,6 +11,7 @@ export function ensureMasterState() {
     if (typeof state.masterOpen !== 'boolean') state.masterOpen = false;
     if (typeof state.masterPlayMode !== 'boolean') state.masterPlayMode = false;
     if (typeof state.masterCounter !== 'number') state.masterCounter = 0;
+    if (state.masterInsertMode !== 'trim') state.masterInsertMode = 'push';
 }
 
 export function saveMasterToStorage() {
@@ -50,7 +51,7 @@ export function getMasterTotalBars() {
     let maxEnd = 1;
     state.masterBlocks.forEach(b => {
         const clip = (state.clips || []).find(c => c.id === b.clipId);
-        const len = clip ? (clip.bars || 1) : (b.bars || 1);
+        const len = Math.max(1, b.bars || (clip ? (clip.bars || 1) : 1));
         const end = (b.startBar || 0) + len;
         if (end > maxEnd) maxEnd = end;
     });
@@ -89,7 +90,7 @@ export function scheduleMasterBar(iterIndex, barStartTime, barDuration) {
         const clip = (state.clips || []).find(c => c.id === block.clipId);
         if (!clip || !Array.isArray(clip.events) || clip.events.length === 0) return;
 
-        const playBars = Math.max(1, clip.bars || block.bars || 1);
+        const playBars = Math.max(1, block.bars || clip.bars || 1);
         const bStart = Math.max(0, block.startBar || 0);
         const bEnd = bStart + playBars;
 
@@ -209,6 +210,9 @@ export function renderMasterChannel() {
                 🎛 MASTER (${state.masterBlocks.length}) ${state.masterOpen ? '▾' : '▸'}
             </button>
             <div class="fx-header-actions">
+                <button class="master-mode-pill" id="masterInsertModeBtn" type="button" title="Режим вставки в пустую клетку: Сдвиг соседей или Обрезка под окно">
+                    ${state.masterInsertMode === 'trim' ? '✂ ОБРЕЗ' : '⇥ СДВИГ'}
+                </button>
                 <button class="master-mode-pill" id="masterExportMp3Btn" type="button" ${!canPlayMaster ? 'disabled' : ''} title="Экспортировать трек в MP3">
                     ⬇ MP3
                 </button>
@@ -266,7 +270,7 @@ export function renderMasterChannel() {
         blocksOnTrack.forEach(b => {
             const clip = clips.find(c => c.id === b.clipId);
             if (!clip) return;
-            const spanBars = Math.max(1, clip.bars || b.bars || 1);
+            const spanBars = Math.max(1, b.bars || clip.bars || 1);
             const start = Math.max(0, b.startBar || 0);
             for (let k = start; k < start + spanBars; k++) occupiedBars.add(k);
             const isSel = (state.selectedMasterBlockId === b.id);
@@ -323,21 +327,37 @@ export function renderMasterChannel() {
             const clip = clips.find(c => c.id === cid);
             if (!clip) return;
             state.masterCounter = (state.masterCounter || 0) + 1;
-            const clipLen = Math.max(1, clip.bars || 1);
+            let clipLen = Math.max(1, clip.bars || 1);
             let targetTrack = 0;
             let startBar = 0;
             if (state.selectedMasterSlot) {
                 targetTrack = Math.max(0, state.selectedMasterSlot.track || 0);
                 startBar = Math.max(0, state.selectedMasterSlot.bar || 0);
-                state.masterBlocks
+                const sameTrackBlocks = state.masterBlocks
                     .filter(b => (b.track || 0) === targetTrack)
-                    .sort((a, b) => (a.startBar || 0) - (b.startBar || 0))
-                    .forEach(b => {
-                        const bLen = Math.max(1, ((clips.find(x => x.id === b.clipId) || {}).bars) || b.bars || 1);
-                        if ((b.startBar || 0) < startBar + clipLen && ((b.startBar || 0) + bLen) > startBar) {
-                            b.startBar = startBar + clipLen;
+                    .sort((a, b) => (a.startBar || 0) - (b.startBar || 0));
+
+                if (state.masterInsertMode === 'trim') {
+                    // Режим ОБРЕЗ: ищем ближайший блок справа и обрезаем новый клип ровно под свободное окно
+                    const nextBlock = sameTrackBlocks.find(b => (b.startBar || 0) > startBar);
+                    if (nextBlock) {
+                        const freeSpace = Math.max(1, (nextBlock.startBar || 0) - startBar);
+                        clipLen = Math.min(clipLen, freeSpace);
+                    }
+                } else {
+                    // Режим СДВИГ: раздвигаем всю правую цепочку соседей доминошкой
+                    let cursorEnd = startBar + clipLen;
+                    sameTrackBlocks.forEach(b => {
+                        const bLen = Math.max(1, b.bars || ((clips.find(x => x.id === b.clipId) || {}).bars) || 1);
+                        const bStart = b.startBar || 0;
+                        if ((bStart + bLen) > startBar && bStart < cursorEnd) {
+                            b.startBar = cursorEnd;
+                            cursorEnd = b.startBar + bLen;
+                        } else if (bStart >= cursorEnd) {
+                            cursorEnd = Math.max(cursorEnd, bStart + bLen);
                         }
                     });
+                }
                 state.selectedMasterSlot = null;
             } else {
                 const existingSameClip = state.masterBlocks.filter(b => b.clipId === cid);
@@ -561,7 +581,14 @@ export function renderMasterChannel() {
 
 function bindMasterTopEvents(wrap) {
     const openBtn = wrap.querySelector('#masterOpenBtn');
+    const insertModeBtn = wrap.querySelector('#masterInsertModeBtn');
     const mPlayBtn = wrap.querySelector('#masterPlayBtn');
+    if (insertModeBtn) {
+        insertModeBtn.addEventListener('click', () => {
+            state.masterInsertMode = (state.masterInsertMode === 'trim') ? 'push' : 'trim';
+            renderMasterChannel();
+        });
+    }
     const mp3Btn = wrap.querySelector('#masterExportMp3Btn');
     if (openBtn) {
         openBtn.addEventListener('click', () => {
