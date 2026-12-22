@@ -1132,21 +1132,25 @@ html, body {
 /* ============ ПЕСОЧНИЦА ЗАПИСАННЫХ КЛИПОВ (CLIP SANDBOX) ============ */
 .clips-sandbox {
     display: none;
-    flex-wrap: wrap;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
     width: var(--pads-size);
     margin: 0 auto 8px auto;
     box-sizing: border-box;
 }
 .clips-sandbox.has-clips {
-    display: flex;
+    display: grid;
 }
 .clip-chip {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 6px;
+    justify-content: space-between;
+    gap: 3px;
+    width: 100%;
+    min-width: 0;
     height: 30px;
-    padding: 0 8px;
+    padding: 0 6px;
+    box-sizing: border-box;
     border-radius: 6px;
     border: var(--control-border-w) solid var(--control-border);
     background: var(--btn-bg);
@@ -1704,4 +1708,16 @@ html, body {
 .master-block.selected {
     opacity: 1;
     box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--accent);
+}
+
+.clip-chip > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+.clip-chip .clip-pause,
+.clip-chip .clip-del {
+    flex: 0 0 auto;
 }

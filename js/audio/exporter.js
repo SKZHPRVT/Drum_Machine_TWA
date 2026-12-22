@@ -1,6 +1,6 @@
 // ============ ЭКСПОРТ МАСТЕР-КАНАЛА В MP3 ============
-import { state } from '../state.js?v=121';
-import { getMasterTotalBars } from '../ui/master.js?v=121';
+import { state } from '../state.js?v=122';
+import { getMasterTotalBars } from '../ui/master.js?v=122';
 
 let lameLoadPromise = null;
 

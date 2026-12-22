@@ -1,9 +1,9 @@
 // ============ РЕНДЕР ПЭДОВ ============
-import { state } from '../state.js?v=121';
-import { el } from '../dom.js?v=121';
-import { BUILTIN_NAMES, PITCH_MIN, PITCH_MAX, PAD_COUNT } from '../config.js?v=121';
-import { saveCurrentPreset } from './persist.js?v=121';
-import { updateModeBadges } from './modes.js?v=121';
+import { state } from '../state.js?v=122';
+import { el } from '../dom.js?v=122';
+import { BUILTIN_NAMES, PITCH_MIN, PITCH_MAX, PAD_COUNT } from '../config.js?v=122';
+import { saveCurrentPreset } from './persist.js?v=122';
+import { updateModeBadges } from './modes.js?v=122';
 
 const RETRIG_KEY = 'drummachine_retrig_pads';
 const REVERSE_KEY = 'drummachine_reverse_pads';
