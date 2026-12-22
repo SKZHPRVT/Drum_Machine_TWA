@@ -6,7 +6,23 @@
     <meta name="theme-color" content="#ffffff">
     <title>Drum Machine</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <link rel="stylesheet" href="css/style.css?v=106">
+    <script>
+        (function() {
+            try {
+                var t = localStorage.getItem('drummachine_theme') || 'outline';
+                document.documentElement.setAttribute('data-theme', t);
+            } catch (e) {}
+            setTimeout(function() {
+                document.documentElement.classList.add('theme-ready');
+            }, 150);
+            window.addEventListener('error', function(ev) {
+                document.documentElement.classList.add('theme-ready');
+                var lbl = document.getElementById('statusLabel');
+                if (lbl && ev && ev.message) lbl.textContent = 'ERR: ' + ev.message;
+            });
+        })();
+    </script>
+    <link rel="stylesheet" href="css/style.css?v=107">
 </head>
 <body>
     <div id="header-bg"></div>
@@ -140,6 +156,6 @@
         </div>
     </div>
 
-    <script type="module" src="js/main.js?v=106"></script>
+    <script type="module" src="js/main.js?v=107"></script>
 </body>
 </html>
