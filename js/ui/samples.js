@@ -1,13 +1,13 @@
 // ============ СПИСОК СЭМПЛОВ / ЗАГРУЗКА / НАЗНАЧЕНИЕ ============
-import { state } from '../state.js?v=145';
-import { el } from '../dom.js?v=145';
-import { AUDIO_EXTENSIONS, PRESET_COUNT } from '../config.js?v=145';
-import { saveSampleToDB, deleteSampleFromDB, saveLayoutToDB, updateSampleNameInDB } from '../db.js?v=145';
-import { buildSampleList, updatePadsDisplay } from './pads.js?v=145';
-import { saveCurrentPreset } from './presets.js?v=145';
-import { setStatus } from './transport.js?v=145';
-import { openSampler } from '../audio/sampler.js?v=145';
-import { stopAllSources } from '../audio/engine.js?v=145';
+import { state } from '../state.js?v=146';
+import { el } from '../dom.js?v=146';
+import { AUDIO_EXTENSIONS, PRESET_COUNT } from '../config.js?v=146';
+import { saveSampleToDB, deleteSampleFromDB, saveLayoutToDB, updateSampleNameInDB } from '../db.js?v=146';
+import { buildSampleList, updatePadsDisplay } from './pads.js?v=146';
+import { saveCurrentPreset } from './presets.js?v=146';
+import { setStatus } from './transport.js?v=146';
+import { openSampler } from '../audio/sampler.js?v=146';
+import { initAudio, stopAllSources } from '../audio/engine.js?v=146';
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 const MAX_SAMPLE_NAME = 32;
@@ -244,5 +244,151 @@ export function setupSamplesUI() {
         renderSampleList(el.sampleSearch.value);
     });
 
+
+
+    // ============ ЗАПИСЬ С МИКРОФОНА В БИБЛИОТЕКУ СЭМПЛОВ ============
+    const micBtn = document.getElementById('micRecordSampleBtn');
+    let micStream = null;
+    let micSourceNode = null;
+    let micProcNode = null;
+    let micMuteGain = null;
+    let micChunks = [];
+    let micRecording = false;
+    let micStartTs = 0;
+    let micTimerInt = null;
+
+    const cleanupMicNodes = () => {
+        if (micTimerInt) { clearInterval(micTimerInt); micTimerInt = null; }
+        if (micProcNode) {
+            try { micProcNode.disconnect(); } catch (e) {}
+            micProcNode.onaudioprocess = null;
+            micProcNode = null;
+        }
+        if (micMuteGain) {
+            try { micMuteGain.disconnect(); } catch (e) {}
+            micMuteGain = null;
+        }
+        if (micSourceNode) {
+            try { micSourceNode.disconnect(); } catch (e) {}
+            micSourceNode = null;
+        }
+        if (micStream) {
+            try { micStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+            micStream = null;
+        }
+        try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+        micRecording = false;
+        if (micBtn) {
+            micBtn.textContent = '🎙 ЗАПИСЬ';
+            micBtn.style.background = '';
+            micBtn.style.color = '';
+        }
+    };
+
+    if (micBtn) {
+        micBtn.addEventListener('click', async () => {
+            if (!micRecording) {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    alert('Микрофон не поддерживается на этом устройстве');
+                    return;
+                }
+                if (!state.audioCtx) initAudio();
+                if (state.audioCtx && state.audioCtx.state === 'suspended') {
+                    await state.audioCtx.resume();
+                }
+                try {
+                    try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) {}
+                    micStream = await navigator.mediaDevices.getUserMedia({
+                        audio: {
+                            echoCancellation: false,
+                            noiseSuppression: false,
+                            autoGainControl: false
+                        }
+                    });
+                    micChunks = [];
+                    micSourceNode = state.audioCtx.createMediaStreamSource(micStream);
+                    micProcNode = state.audioCtx.createScriptProcessor(4096, 1, 1);
+                    micMuteGain = state.audioCtx.createGain();
+                    micMuteGain.gain.value = 0; // не пускаем микрофон в динамик во время записи (без свиста фидбэка)
+
+                    micProcNode.onaudioprocess = (ev) => {
+                        if (!micRecording) return;
+                        const input = ev.inputBuffer.getChannelData(0);
+                        micChunks.push(new Float32Array(input));
+                    };
+
+                    micSourceNode.connect(micProcNode);
+                    micProcNode.connect(micMuteGain);
+                    micMuteGain.connect(state.audioCtx.destination);
+
+                    micRecording = true;
+                    micStartTs = Date.now();
+                    micBtn.style.background = '#e74c3c';
+                    micBtn.style.color = '#ffffff';
+                    micBtn.textContent = '⏹ СТОП 0.0с';
+
+                    micTimerInt = setInterval(() => {
+                        if (!micRecording) return;
+                        const sec = ((Date.now() - micStartTs) / 1000).toFixed(1);
+                        micBtn.textContent = '⏹ СТОП ' + sec + 'с';
+                        // Ограничиваем максимальную длину одного сэмпла до 15 секунд
+                        if (parseFloat(sec) >= 15.0) {
+                            micBtn.click();
+                        }
+                    }, 100);
+                } catch (err) {
+                    cleanupMicNodes();
+                    alert('Нет доступа к микрофону: ' + (err && err.message ? err.message : 'разреши микрофон в настройках Telegram'));
+                }
+            } else {
+                // Останавливаем запись и собираем AudioBuffer
+                const capturedChunks = micChunks.slice();
+                cleanupMicNodes();
+
+                const totalSamples = capturedChunks.reduce((acc, c) => acc + c.length, 0);
+                if (totalSamples < 400) {
+                    alert('Запись слишком короткая — попробуй ещё раз');
+                    return;
+                }
+
+                const sr = state.audioCtx.sampleRate || 44100;
+                const audioBuffer = state.audioCtx.createBuffer(1, totalSamples, sr);
+                const channel = audioBuffer.getChannelData(0);
+                let offset = 0;
+                let peak = 0;
+                for (let i = 0; i < capturedChunks.length; i++) {
+                    const chunk = capturedChunks[i];
+                    channel.set(chunk, offset);
+                    for (let j = 0; j < chunk.length; j++) {
+                        const a = Math.abs(chunk[j]);
+                        if (a > peak) peak = a;
+                    }
+                    offset += chunk.length;
+                }
+
+                // Мягкая нормализация уровня (до 0.9), если запись с микрофона получилась тихой
+                if (peak > 0.002 && peak < 0.85) {
+                    const normGain = Math.min(6.0, 0.9 / peak);
+                    for (let i = 0; i < totalSamples; i++) {
+                        channel[i] = Math.max(-1, Math.min(1, channel[i] * normGain));
+                    }
+                }
+
+                const micCount = state.customSamples.filter(cs => cs.name && cs.name.startsWith('MIC ')).length + 1;
+                const sampleName = ('MIC ' + micCount).substring(0, MAX_SAMPLE_NAME);
+                const dbId = await saveSampleToDB(sampleName, audioBuffer);
+                state.customSamples.push({ id: dbId, name: sampleName, buffer: audioBuffer });
+                syncSampleMeta();
+
+                buildSampleList();
+                state.selectedSampleIndex = 16 + state.customSamples.length - 1;
+                renderSampleList(el.sampleSearch ? el.sampleSearch.value : '');
+                saveCurrentPreset();
+
+                // Сразу открываем записанный сэмпл в редакторе волны, чтобы можно было обрезать начало/конец!
+                openSampler(audioBuffer, sampleName);
+            }
+        });
+    }
 
 }
