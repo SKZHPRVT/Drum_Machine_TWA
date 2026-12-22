@@ -1,6 +1,6 @@
 // ============ ЭКСПОРТ МАСТЕР-КАНАЛА В MP3 ============
-import { state } from '../state.js?v=144';
-import { getMasterTotalBars } from '../ui/master.js?v=144';
+import { state } from '../state.js?v=145';
+import { getMasterTotalBars } from '../ui/master.js?v=145';
 
 let lameLoadPromise = null;
 
@@ -126,9 +126,11 @@ export async function exportMasterToMp3(onProgress) {
                 const evPos = scaledTime % playDur;
                 if (evPos >= windowStart - 0.0001 && evPos < windowEnd - 0.0001) {
                     const playAt = blockStartSec + barInClip * barDuration + (evPos - windowStart);
-                    if (playAt >= 0 && playAt < songDuration) {
+                    const blockEndSec = Math.min(songDuration, (bStart + playBars) * barDuration);
+                    if (playAt >= 0 && playAt < blockEndSec) {
                         scheduledEvents.push({
                             time: playAt,
+                            blockEndSec: blockEndSec,
                             padIndex: e.padIndex,
                             sampleIndex: e.sampleIndex !== undefined ? e.sampleIndex : state.currentLayout[e.padIndex],
                             padPitch: e.padPitch !== undefined ? e.padPitch : (state.currentPitches[e.padIndex] || 0),
@@ -205,12 +207,17 @@ export async function exportMasterToMp3(onProgress) {
             gainNode.connect(masterGain);
         }
 
+        const maxBound = (typeof ev.blockEndSec === 'number' && ev.blockEndSec > safeWhen) ? ev.blockEndSec : songDuration;
         if (typeof ev.holdDuration === 'number' && ev.holdDuration > 0) {
             source.loop = true;
-            const stopAt = Math.min(songDuration, safeWhen + ev.holdDuration);
-            gainNode.gain.setValueAtTime(clampedGain, Math.max(safeWhen, stopAt - 0.015));
+            const stopAt = Math.min(maxBound, safeWhen + ev.holdDuration);
+            gainNode.gain.setValueAtTime(clampedGain, Math.max(safeWhen, stopAt - 0.012));
             gainNode.gain.linearRampToValueAtTime(0.0001, stopAt);
             try { source.stop(stopAt + 0.005); } catch (err) {}
+        } else if (maxBound > safeWhen) {
+            gainNode.gain.setValueAtTime(clampedGain, Math.max(safeWhen, maxBound - 0.01));
+            gainNode.gain.linearRampToValueAtTime(0.0001, maxBound);
+            try { source.stop(maxBound + 0.004); } catch (err) {}
         }
 
         activePadNodes[padIndex] = { source, gain: gainNode };

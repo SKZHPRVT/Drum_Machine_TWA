@@ -1,8 +1,8 @@
 // ============ МАСТЕР-КАНАЛ (ARRANGEMENT / SONG TIMELINE) ============
-import { state } from '../state.js?v=144';
-import { el } from '../dom.js?v=144';
-import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=144';
-import { exportMasterToMp3 } from '../audio/exporter.js?v=144';
+import { state } from '../state.js?v=145';
+import { el } from '../dom.js?v=145';
+import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=145';
+import { exportMasterToMp3 } from '../audio/exporter.js?v=145';
 
 const MASTER_STORAGE_KEY = 'drummachine_master_v1';
 
@@ -110,7 +110,8 @@ export function scheduleMasterBar(iterIndex, barStartTime, barDuration) {
             if (evPos >= windowStart && evPos < windowEnd) {
                 const playAt = barStartTime + (evPos - windowStart);
                 if (playAt < state.audioCtx.currentTime - 0.01) return;
-                barEvents.push({ e, playAt });
+                const blockEndTime = barStartTime + (bEnd - songBar) * barDuration;
+                barEvents.push({ e, playAt, blockEndTime });
             }
         });
     });
@@ -118,7 +119,7 @@ export function scheduleMasterBar(iterIndex, barStartTime, barDuration) {
     // Сортируем строго по времени, чтобы отсечка пэдов и BRIDGE срабатывали последовательно без наложений!
     barEvents.sort((a, b) => a.playAt - b.playAt);
 
-    barEvents.forEach(({ e, playAt }) => {
+    barEvents.forEach(({ e, playAt, blockEndTime }) => {
         const evBank = (e.bankIndex !== undefined ? e.bankIndex : 0);
         const isCurrentBank = (evBank === state.currentPreset);
         const bankPreset = (!isCurrentBank && state.presets && state.presets[evBank]) ? state.presets[evBank] : null;
@@ -145,6 +146,7 @@ export function scheduleMasterBar(iterIndex, barStartTime, barDuration) {
             gain: liveGain,
             reverse: liveRev,
             holdDuration: e.holdDuration,
+            maxStopAt: blockEndTime,
             fx: liveFx,
             bridgeArr: bankBridgeArr,
             _voicePrefix: 'b' + evBank + '_',

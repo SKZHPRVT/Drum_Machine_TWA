@@ -1,12 +1,12 @@
-import { renderMasterChannel, scheduleMasterBar, hasActiveMasterArrangement, getMasterTotalBars, saveMasterToStorage } from './master.js?v=144';
-import { getPadLabel } from './pads.js?v=144';
+import { renderMasterChannel, scheduleMasterBar, hasActiveMasterArrangement, getMasterTotalBars, saveMasterToStorage } from './master.js?v=145';
+import { getPadLabel } from './pads.js?v=145';
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=144';
-import { el } from '../dom.js?v=144';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=144';
-import { initAudio, playPad, stopAllSources, playMetronomeClick, resumeAudio } from '../audio/engine.js?v=144';
-import { registerStopPlayback } from './presets.js?v=144';
-import { saveCurrentPreset } from './persist.js?v=144';
+import { state } from '../state.js?v=145';
+import { el } from '../dom.js?v=145';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=145';
+import { initAudio, playPad, stopAllSources, playMetronomeClick, resumeAudio } from '../audio/engine.js?v=145';
+import { registerStopPlayback } from './presets.js?v=145';
+import { saveCurrentPreset } from './persist.js?v=145';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
@@ -545,14 +545,15 @@ function scheduleLoopTick(iterIndex, baseStepSec) {
             if (evPos >= windowStart && evPos < windowEnd) {
                 const playAt = barStartTime + (evPos - windowStart);
                 if (playAt < state.audioCtx.currentTime - 0.01) return;
-                trEvents.push({ e, playAt });
+                const clipEndTime = barStartTime + (playBars - barInCycle) * barDuration;
+                trEvents.push({ e, playAt, clipEndTime });
             }
         });
     });
 
     trEvents.sort((a, b) => a.playAt - b.playAt);
 
-    trEvents.forEach(({ e, playAt }) => {
+    trEvents.forEach(({ e, playAt, clipEndTime }) => {
         const evBank = (e.bankIndex !== undefined ? e.bankIndex : 0);
         const isCurrentBank = (evBank === state.currentPreset);
         const bankPreset = (!isCurrentBank && state.presets && state.presets[evBank]) ? state.presets[evBank] : null;
@@ -579,6 +580,7 @@ function scheduleLoopTick(iterIndex, baseStepSec) {
             gain: liveGain,
             reverse: liveRev,
             holdDuration: e.holdDuration,
+            maxStopAt: clipEndTime,
             fx: liveFx,
             bridgeArr: bankBridgeArr,
             _voicePrefix: 'b' + evBank + '_',

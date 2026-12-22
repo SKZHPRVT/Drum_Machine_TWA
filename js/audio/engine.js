@@ -1,11 +1,11 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=144';
-import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=144';
+import { state } from '../state.js?v=145';
+import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=145';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=144';
+} from './generators.js?v=145';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -244,11 +244,17 @@ export function playPad(padIndex, time, opts) {
         state.playbackPadGains[vKey] = gainNode;
         if (!state.playbackSources) state.playbackSources = [];
         state.playbackSources.push(source);
-        if (opts && typeof opts.holdDuration === 'number' && opts.holdDuration > 0) {
-            const stopAt = when + opts.holdDuration;
-            gainNode.gain.setValueAtTime(clampedGain, Math.max(when, stopAt - 0.015));
-            gainNode.gain.linearRampToValueAtTime(0.0001, stopAt);
-            try { source.stop(stopAt + 0.005); } catch(e) {}
+        const explicitHoldStop = (opts && typeof opts.holdDuration === 'number' && opts.holdDuration > 0) ? (when + opts.holdDuration) : 0;
+        const clipEndStop = (opts && typeof opts.maxStopAt === 'number' && opts.maxStopAt > when) ? opts.maxStopAt : 0;
+        let finalStopAt = 0;
+        if (explicitHoldStop > 0 && clipEndStop > 0) finalStopAt = Math.min(explicitHoldStop, clipEndStop);
+        else finalStopAt = explicitHoldStop || clipEndStop;
+
+        if (finalStopAt > when) {
+            const fadeStart = Math.max(when, finalStopAt - 0.01);
+            gainNode.gain.setValueAtTime(clampedGain, fadeStart);
+            gainNode.gain.linearRampToValueAtTime(0.0001, finalStopAt);
+            try { source.stop(finalStopAt + 0.004); } catch(e) {}
         }
     } else {
         state.activeSources[padIndex] = source;
