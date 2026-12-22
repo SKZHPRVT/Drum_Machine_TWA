@@ -1,8 +1,8 @@
 // ============ МАСТЕР-КАНАЛ (ARRANGEMENT / SONG TIMELINE) ============
-import { state } from '../state.js?v=143';
-import { el } from '../dom.js?v=143';
-import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=143';
-import { exportMasterToMp3 } from '../audio/exporter.js?v=143';
+import { state } from '../state.js?v=144';
+import { el } from '../dom.js?v=144';
+import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=144';
+import { exportMasterToMp3 } from '../audio/exporter.js?v=144';
 
 const MASTER_STORAGE_KEY = 'drummachine_master_v1';
 
@@ -85,6 +85,8 @@ export function scheduleMasterBar(iterIndex, barStartTime, barDuration) {
     }, delayVisMs);
     if (state.playbackVisualTimers) state.playbackVisualTimers.push(tBar);
 
+    const barEvents = [];
+
     state.masterBlocks.forEach(block => {
         const clip = (state.clips || []).find(c => c.id === block.clipId);
         if (!clip || !Array.isArray(clip.events) || clip.events.length === 0) return;
@@ -108,53 +110,60 @@ export function scheduleMasterBar(iterIndex, barStartTime, barDuration) {
             if (evPos >= windowStart && evPos < windowEnd) {
                 const playAt = barStartTime + (evPos - windowStart);
                 if (playAt < state.audioCtx.currentTime - 0.01) return;
-
-                const evBank = (e.bankIndex !== undefined ? e.bankIndex : 0);
-                const isCurrentBank = (evBank === state.currentPreset);
-                const bankPreset = (!isCurrentBank && state.presets && state.presets[evBank]) ? state.presets[evBank] : null;
-                const bankGainArr = isCurrentBank ? state.currentGains : (bankPreset && bankPreset.gains);
-                const bankRevArr = isCurrentBank ? state.reversePads : (bankPreset && bankPreset.reverse);
-                const bankFxArr = isCurrentBank ? state.fxPads : (bankPreset && bankPreset.fx);
-                const bankLayoutArr = isCurrentBank ? state.currentLayout : (bankPreset && bankPreset.layout);
-
-                const liveGain = (bankGainArr && bankGainArr[e.padIndex] !== undefined)
-                    ? (bankGainArr[e.padIndex] / 100)
-                    : (e.gain !== undefined ? e.gain : undefined);
-                const liveRev = bankRevArr
-                    ? !!bankRevArr[e.padIndex]
-                    : (e.reverse !== undefined ? e.reverse : undefined);
-                const liveFx = (bankFxArr && bankFxArr[e.padIndex])
-                    ? bankFxArr[e.padIndex]
-                    : e.fx;
-
-                playPad(e.padIndex, playAt, {
-                    sampleIndex: (bankLayoutArr && bankLayoutArr[e.padIndex] !== undefined) ? bankLayoutArr[e.padIndex] : e.sampleIndex,
-                    padPitch: e.padPitch || 0,
-                    globalPitch: state.globalPitchShift || 0,
-                    gain: liveGain,
-                    reverse: liveRev,
-                    holdDuration: e.holdDuration,
-                    fx: liveFx,
-                    _voicePrefix: 'b' + evBank + '_',
-                    _voiceKey: 'b' + evBank + '_p' + e.padIndex,
-                    isPlayback: true
-                });
-
-                const delayMs = Math.max(0, (playAt - state.audioCtx.currentTime) * 1000);
-                const tOn = setTimeout(() => {
-                    if (!state.isPlaying) return;
-                    const evBank = (e.bankIndex !== undefined) ? e.bankIndex : 0;
-                    if (evBank !== state.currentPreset) return;
-                    const pad = document.querySelector('.pad[data-pad="' + e.padIndex + '"]');
-                    if (pad) {
-                        pad.classList.add('active');
-                        const tOff = setTimeout(() => pad.classList.remove('active'), 85);
-                        if (state.playbackVisualTimers) state.playbackVisualTimers.push(tOff);
-                    }
-                }, delayMs);
-                if (state.playbackVisualTimers) state.playbackVisualTimers.push(tOn);
+                barEvents.push({ e, playAt });
             }
         });
+    });
+
+    // Сортируем строго по времени, чтобы отсечка пэдов и BRIDGE срабатывали последовательно без наложений!
+    barEvents.sort((a, b) => a.playAt - b.playAt);
+
+    barEvents.forEach(({ e, playAt }) => {
+        const evBank = (e.bankIndex !== undefined ? e.bankIndex : 0);
+        const isCurrentBank = (evBank === state.currentPreset);
+        const bankPreset = (!isCurrentBank && state.presets && state.presets[evBank]) ? state.presets[evBank] : null;
+        const bankGainArr = isCurrentBank ? state.currentGains : (bankPreset && bankPreset.gains);
+        const bankRevArr = isCurrentBank ? state.reversePads : (bankPreset && bankPreset.reverse);
+        const bankFxArr = isCurrentBank ? state.fxPads : (bankPreset && bankPreset.fx);
+        const bankLayoutArr = isCurrentBank ? state.currentLayout : (bankPreset && bankPreset.layout);
+        const bankBridgeArr = isCurrentBank ? state.bridgePads : (bankPreset && bankPreset.bridge);
+
+        const liveGain = (bankGainArr && bankGainArr[e.padIndex] !== undefined)
+            ? (bankGainArr[e.padIndex] / 100)
+            : (e.gain !== undefined ? e.gain : undefined);
+        const liveRev = bankRevArr
+            ? !!bankRevArr[e.padIndex]
+            : (e.reverse !== undefined ? e.reverse : undefined);
+        const liveFx = (bankFxArr && bankFxArr[e.padIndex])
+            ? bankFxArr[e.padIndex]
+            : e.fx;
+
+        playPad(e.padIndex, playAt, {
+            sampleIndex: (bankLayoutArr && bankLayoutArr[e.padIndex] !== undefined) ? bankLayoutArr[e.padIndex] : e.sampleIndex,
+            padPitch: e.padPitch || 0,
+            globalPitch: state.globalPitchShift || 0,
+            gain: liveGain,
+            reverse: liveRev,
+            holdDuration: e.holdDuration,
+            fx: liveFx,
+            bridgeArr: bankBridgeArr,
+            _voicePrefix: 'b' + evBank + '_',
+            _voiceKey: 'b' + evBank + '_p' + e.padIndex,
+            isPlayback: true
+        });
+
+        const delayMs = Math.max(0, (playAt - state.audioCtx.currentTime) * 1000);
+        const tOn = setTimeout(() => {
+            if (!state.isPlaying) return;
+            if (evBank !== state.currentPreset) return;
+            const pad = document.querySelector('.pad[data-pad="' + e.padIndex + '"]');
+            if (pad) {
+                pad.classList.add('active');
+                const tOff = setTimeout(() => pad.classList.remove('active'), 85);
+                if (state.playbackVisualTimers) state.playbackVisualTimers.push(tOff);
+            }
+        }, delayMs);
+        if (state.playbackVisualTimers) state.playbackVisualTimers.push(tOn);
     });
 }
 

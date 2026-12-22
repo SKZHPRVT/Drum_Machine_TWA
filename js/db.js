@@ -1,7 +1,7 @@
-import { initAudio } from './audio/engine.js?v=143';
+import { initAudio } from './audio/engine.js?v=144';
 // ============ INDEXEDDB ============
-import { DB_NAME, DB_VERSION } from './config.js?v=143';
-import { state } from './state.js?v=143';
+import { DB_NAME, DB_VERSION } from './config.js?v=144';
+import { state } from './state.js?v=144';
 
 let db = null;
 

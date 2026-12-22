@@ -1,11 +1,11 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=143';
-import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=143';
+import { state } from '../state.js?v=144';
+import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=144';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=143';
+} from './generators.js?v=144';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -78,7 +78,8 @@ export function playPad(padIndex, time, opts) {
     }
 
     const isPb = !!(opts && opts.isPlayback);
-    const isBridgePad = !!(state.bridgePads && state.bridgePads[padIndex]);
+    const activeBridgeArr = (opts && opts.bridgeArr) ? opts.bridgeArr : state.bridgePads;
+    const isBridgePad = !!(activeBridgeArr && activeBridgeArr[padIndex]);
     const isHoldTogglePad = !!(state.holdPads && state.holdPads[padIndex]);
     const stopAtTime = (typeof time === 'number' && time > 0) ? time : 0;
 
@@ -227,7 +228,7 @@ export function playPad(padIndex, time, opts) {
             const bridgePrefix = (opts && opts._voicePrefix) ? opts._voicePrefix : 'p_';
             for (let b = 0; b < 16; b++) {
                 const bKey = bridgePrefix + b;
-                if (bKey !== vKey && state.bridgePads[b] && state.playbackPadSources[bKey]) {
+                if (bKey !== vKey && activeBridgeArr[b] && state.playbackPadSources[bKey]) {
                     try {
                         if (state.playbackPadGains[bKey]) {
                             state.playbackPadGains[bKey].gain.setValueAtTime(0.0001, safeWhen);
