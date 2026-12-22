@@ -1,9 +1,9 @@
 // ============ РЕНДЕР ПЭДОВ ============
-import { state } from '../state.js?v=125';
-import { el } from '../dom.js?v=125';
-import { BUILTIN_NAMES, PITCH_MIN, PITCH_MAX, PAD_COUNT } from '../config.js?v=125';
-import { saveCurrentPreset } from './persist.js?v=125';
-import { updateModeBadges } from './modes.js?v=125';
+import { state } from '../state.js?v=126';
+import { el } from '../dom.js?v=126';
+import { BUILTIN_NAMES, PITCH_MIN, PITCH_MAX, PAD_COUNT } from '../config.js?v=126';
+import { saveCurrentPreset } from './persist.js?v=126';
+import { updateModeBadges } from './modes.js?v=126';
 
 const RETRIG_KEY = 'drummachine_retrig_pads';
 const REVERSE_KEY = 'drummachine_reverse_pads';
@@ -201,7 +201,6 @@ export function togglePadReverse(padIndex) {
     if (padIndex == null) return;
     if (!state.reversePads) state.reversePads = Array(16).fill(false);
     state.reversePads[padIndex] = !state.reversePads[padIndex];
-    try { localStorage.setItem(REVERSE_KEY, JSON.stringify(state.reversePads)); } catch(e) {}
     const pad = document.querySelector('.pad[data-pad="' + padIndex + '"]');
     if (pad) updateSinglePad(pad);
     updatePadVolumeUI();
@@ -212,7 +211,6 @@ export function setRetrig(padIndex, mode) {
     if (padIndex == null) return;
     if (!state.retrigPads) state.retrigPads = Array(16).fill('off');
     state.retrigPads[padIndex] = mode || 'off';
-    try { localStorage.setItem(RETRIG_KEY, JSON.stringify(state.retrigPads)); } catch(e) {}
     const pad = document.querySelector('.pad[data-pad="' + padIndex + '"]');
     if (pad) updateSinglePad(pad);
     updatePadRetrigUI();
@@ -224,30 +222,7 @@ export function setRetrig(padIndex, mode) {
 }
 
 export function loadRetrigFromStorage() {
-    try {
-        const v = localStorage.getItem(RETRIG_KEY);
-        if (v) {
-            try {
-                const parsed = JSON.parse(v);
-                if (Array.isArray(parsed) && parsed.length === 16) {
-                    const allSame = parsed.every(x => x === parsed[0]);
-                    if (allSame && parsed[0] !== 'off') {
-                        state.retrigPads = Array(16).fill('off');
-                    } else {
-                        state.retrigPads = parsed;
-                    }
-                }
-            } catch(e) {}
-        }
-        const rev = localStorage.getItem(REVERSE_KEY);
-        if (rev) {
-            const arr = JSON.parse(rev);
-            if (Array.isArray(arr) && arr.length === 16) {
-                const allTrue = arr.every(x => x === true);
-                state.reversePads = allTrue ? Array(16).fill(false) : arr;
-            }
-        }
-    } catch(e) {}
+    // Retrig и Reverse теперь хранятся строго внутри каждого банка (A/B/C/D)
 }
 
 export function buildSampleList() {

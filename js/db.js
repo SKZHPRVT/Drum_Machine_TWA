@@ -1,7 +1,7 @@
-import { initAudio } from './audio/engine.js?v=125';
+import { initAudio } from './audio/engine.js?v=126';
 // ============ INDEXEDDB ============
-import { DB_NAME, DB_VERSION } from './config.js?v=125';
-import { state } from './state.js?v=125';
+import { DB_NAME, DB_VERSION } from './config.js?v=126';
+import { state } from './state.js?v=126';
 
 let db = null;
 
@@ -97,7 +97,7 @@ export function deleteSampleFromDB(id) {
     });
 }
 
-export function saveLayoutToDB(idx, layout, pitches, gains, reverse, retrig, bpm, hold, bridge, fx) {
+export function saveLayoutToDB(idx, layout, pitches, gains, reverse, retrig, bpm, hold, bridge, fx, seq) {
     return new Promise((resolve, reject) => {
         if (!db) return reject(new Error('DB not opened'));
         const tx = db.transaction('layouts', 'readwrite');
@@ -111,7 +111,8 @@ export function saveLayoutToDB(idx, layout, pitches, gains, reverse, retrig, bpm
             bpm: bpm,
             hold: hold,
             bridge: bridge,
-            fx: fx
+            fx: fx,
+            seq: seq || null
         });
         tx.oncomplete = () => resolve();
         tx.onerror = (e) => reject(e.target.error);
