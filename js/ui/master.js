@@ -1,8 +1,8 @@
 // ============ МАСТЕР-КАНАЛ (ARRANGEMENT / SONG TIMELINE) ============
-import { state } from '../state.js?v=132';
-import { el } from '../dom.js?v=132';
-import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=132';
-import { exportMasterToMp3 } from '../audio/exporter.js?v=132';
+import { state } from '../state.js?v=133';
+import { el } from '../dom.js?v=133';
+import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=133';
+import { exportMasterToMp3 } from '../audio/exporter.js?v=133';
 
 const MASTER_STORAGE_KEY = 'drummachine_master_v1';
 
@@ -344,8 +344,16 @@ export function renderMasterChannel() {
         });
     });
 
-    // Кнопки управления выбранным блоком: двигать влево/вправо, вверх/вниз по дорожкам, копировать, удалить
+    // Умное перемещение и обмен (swap) блоков на одной дорожке и между дорожками без визуальных наложений
     if (selectedBlock) {
+        const getBlockLen = (b) => {
+            const c = clips.find(x => x.id === b.clipId);
+            return Math.max(1, c ? (c.bars || 1) : (b.bars || 1));
+        };
+        const overlaps = (aStart, aLen, bStart, bLen) => {
+            return aStart < (bStart + bLen) && (aStart + aLen) > bStart;
+        };
+
         const moveLeft = wrap.querySelector('#mMoveLeftBtn');
         const moveRight = wrap.querySelector('#mMoveRightBtn');
         const trackUp = wrap.querySelector('#mTrackUpBtn');
@@ -354,36 +362,120 @@ export function renderMasterChannel() {
         const delBtn = wrap.querySelector('#mDelBtn');
 
         if (moveLeft) moveLeft.addEventListener('click', () => {
-            selectedBlock.startBar = Math.max(0, (selectedBlock.startBar || 0) - 1);
-            saveMasterToStorage();
-            renderMasterChannel();
-        });
-        if (moveRight) moveRight.addEventListener('click', () => {
-            selectedBlock.startBar = (selectedBlock.startBar || 0) + 1;
+            const curTrack = selectedBlock.track || 0;
+            const curStart = selectedBlock.startBar || 0;
+            const curLen = getBlockLen(selectedBlock);
+            if (curStart <= 0) return;
+
+            // Ищем блок слева на этой же дорожке, который мешает сдвигу влево
+            const blockers = state.masterBlocks.filter(b =>
+                b.id !== selectedBlock.id &&
+                (b.track || 0) === curTrack &&
+                overlaps(curStart - 1, curLen, b.startBar || 0, getBlockLen(b))
+            );
+
+            if (blockers.length === 1) {
+                // Меняем блоки местами на этой дорожке (сосед встаёт сразу после нашего блока!)
+                const neighbor = blockers[0];
+                const newStart = Math.max(0, neighbor.startBar || 0);
+                selectedBlock.startBar = newStart;
+                neighbor.startBar = newStart + curLen;
+            } else if (blockers.length === 0) {
+                selectedBlock.startBar = curStart - 1;
+            }
             state._masterScrollToBlockId = selectedBlock.id;
             saveMasterToStorage();
             renderMasterChannel();
         });
-        if (trackUp) trackUp.addEventListener('click', () => {
-            selectedBlock.track = Math.max(0, (selectedBlock.track || 0) - 1);
+
+        if (moveRight) moveRight.addEventListener('click', () => {
+            const curTrack = selectedBlock.track || 0;
+            const curStart = selectedBlock.startBar || 0;
+            const curLen = getBlockLen(selectedBlock);
+
+            // Ищем блок справа на этой же дорожке
+            const blockers = state.masterBlocks.filter(b =>
+                b.id !== selectedBlock.id &&
+                (b.track || 0) === curTrack &&
+                overlaps(curStart + 1, curLen, b.startBar || 0, getBlockLen(b))
+            );
+
+            if (blockers.length === 1) {
+                // Меняем блоки местами на этой дорожке (сосед встаёт на наше старое место слева!)
+                const neighbor = blockers[0];
+                const neighborLen = getBlockLen(neighbor);
+                neighbor.startBar = curStart;
+                selectedBlock.startBar = curStart + neighborLen;
+            } else if (blockers.length === 0) {
+                selectedBlock.startBar = curStart + 1;
+            }
+            state._masterScrollToBlockId = selectedBlock.id;
             saveMasterToStorage();
             renderMasterChannel();
         });
-        if (trackDown) trackDown.addEventListener('click', () => {
-            selectedBlock.track = (selectedBlock.track || 0) + 1;
+
+        const moveToTrack = (targetTrack) => {
+            const curTrack = selectedBlock.track || 0;
+            if (targetTrack < 0 || targetTrack === curTrack) return;
+            const curStart = selectedBlock.startBar || 0;
+            const curLen = getBlockLen(selectedBlock);
+
+            // Находим все блоки на целевой дорожке, которые пересекаются по тактам с нашим блоком
+            const colliding = state.masterBlocks.filter(b =>
+                b.id !== selectedBlock.id &&
+                (b.track || 0) === targetTrack &&
+                overlaps(curStart, curLen, b.startBar || 0, getBlockLen(b))
+            );
+
+            // Проверяем, свободна ли наша исходная дорожка для обратного обмена (swap)
+            const canSwap = colliding.length > 0 && colliding.every(cb => {
+                const cbStart = cb.startBar || 0;
+                const cbLen = getBlockLen(cb);
+                return !state.masterBlocks.some(other =>
+                    other.id !== selectedBlock.id &&
+                    other.id !== cb.id &&
+                    (other.track || 0) === curTrack &&
+                    overlaps(cbStart, cbLen, other.startBar || 0, getBlockLen(other))
+                );
+            });
+
+            if (colliding.length === 0) {
+                selectedBlock.track = targetTrack;
+            } else if (canSwap) {
+                colliding.forEach(cb => { cb.track = curTrack; });
+                selectedBlock.track = targetTrack;
+            } else {
+                // Если обмен невозможен из-за разной длины соседей — ставим наш блок сразу после занятого места на целевой дорожке
+                const maxEnd = colliding.reduce((m, cb) => Math.max(m, (cb.startBar || 0) + getBlockLen(cb)), curStart);
+                selectedBlock.track = targetTrack;
+                selectedBlock.startBar = maxEnd;
+            }
+            state._masterScrollToBlockId = selectedBlock.id;
             saveMasterToStorage();
             renderMasterChannel();
-        });
+        };
+
+        if (trackUp) trackUp.addEventListener('click', () => moveToTrack((selectedBlock.track || 0) - 1));
+        if (trackDown) trackDown.addEventListener('click', () => moveToTrack((selectedBlock.track || 0) + 1));
+
         if (copyBtn) copyBtn.addEventListener('click', () => {
-            const clip = clips.find(c => c.id === selectedBlock.clipId);
-            const len = clip ? (clip.bars || 1) : (selectedBlock.bars || 1);
+            const len = getBlockLen(selectedBlock);
+            const curTrack = selectedBlock.track || 0;
+            // Ставим копию сразу после последнего блока на этой дорожке, чтобы никогда не накладывалась поверх существующих
+            let insertBar = (selectedBlock.startBar || 0) + len;
+            while (state.masterBlocks.some(b =>
+                (b.track || 0) === curTrack &&
+                overlaps(insertBar, len, b.startBar || 0, getBlockLen(b))
+            )) {
+                insertBar += 1;
+            }
             state.masterCounter = (state.masterCounter || 0) + 1;
             const copyId = state.masterCounter;
             state.masterBlocks.push({
                 id: copyId,
                 clipId: selectedBlock.clipId,
-                track: selectedBlock.track || 0,
-                startBar: (selectedBlock.startBar || 0) + len,
+                track: curTrack,
+                startBar: insertBar,
                 bars: len
             });
             state.selectedMasterBlockId = copyId;
@@ -391,10 +483,13 @@ export function renderMasterChannel() {
             saveMasterToStorage();
             renderMasterChannel();
         });
+
         if (delBtn) delBtn.addEventListener('click', () => {
             state.masterBlocks = state.masterBlocks.filter(b => b.id !== selectedBlock.id);
             state.selectedMasterBlockId = null;
-            if (state.masterBlocks.length === 0 && state.isPlaying && state.playbackSource === 'master' && state._transportHooks) { state._transportHooks.stopPlayback(false); }
+            if (state.masterBlocks.length === 0 && state.isPlaying && state.playbackSource === 'master' && state._transportHooks) {
+                state._transportHooks.stopPlayback(false);
+            }
             saveMasterToStorage();
             renderMasterChannel();
         });
