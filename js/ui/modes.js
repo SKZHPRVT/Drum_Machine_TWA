@@ -1,12 +1,12 @@
 // ============ РЕЖИМЫ ПЭДОВ: HOLD / BRIDGE (CHOKE) / FX ============
-import { state } from '../state.js?v=128';
-import { el } from '../dom.js?v=128';
-import { saveCurrentPreset } from './persist.js?v=128';
-import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=128';
-import { setStatus } from './transport.js?v=128';
-import { playPad, stopHoldPad, resumeAudio } from '../audio/engine.js?v=128';
-import { hasSyncedHoldRetrig } from '../audio/clock.js?v=128';
-import { renderSequencerPanel } from './sequencer.js?v=128';
+import { state } from '../state.js?v=129';
+import { el } from '../dom.js?v=129';
+import { saveCurrentPreset } from './persist.js?v=129';
+import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=129';
+import { setStatus } from './transport.js?v=129';
+import { playPad, stopHoldPad, resumeAudio } from '../audio/engine.js?v=129';
+import { hasSyncedHoldRetrig } from '../audio/clock.js?v=129';
+import { renderSequencerPanel } from './sequencer.js?v=129';
 
 export function defaultPadFx() {
     return {
@@ -874,27 +874,48 @@ function renderLiveKeysPanel() {
     const si = state.currentLayout ? state.currentLayout[idx] : idx;
     const padName = getPadLabel(si);
     const oct = state.keysOctaveShift;
-    const octNum = 4 + oct; // C4 при oct = 0
     const octLabel = (oct > 0 ? '+' + oct : String(oct)) + ' OCT';
 
-    const whiteNotes = [
-        { semi: 0,  label: 'C' + octNum },
-        { semi: 2,  label: 'D' + octNum },
-        { semi: 4,  label: 'E' + octNum },
-        { semi: 5,  label: 'F' + octNum },
-        { semi: 7,  label: 'G' + octNum },
-        { semi: 9,  label: 'A' + octNum },
-        { semi: 11, label: 'B' + octNum },
-        { semi: 12, label: 'C' + (octNum + 1) }
+    // Строим 5 полных октав: C2..B6 (-24 .. +35 полутонов относительно C4 = 0)
+    const octaves = [
+        { shift: -2, num: 2 },
+        { shift: -1, num: 3 },
+        { shift:  0, num: 4 },
+        { shift:  1, num: 5 },
+        { shift:  2, num: 6 }
     ];
-    // Позиции чёрных клавиш (в % от ширины 8 белых клавиш, каждая по 12.5%)
-    const blackNotes = [
-        { semi: 1,  label: 'C#', leftPct: 8.2 },
-        { semi: 3,  label: 'D#', leftPct: 20.7 },
-        { semi: 6,  label: 'F#', leftPct: 45.7 },
-        { semi: 8,  label: 'G#', leftPct: 58.2 },
-        { semi: 10, label: 'A#', leftPct: 70.7 }
+    const whitePattern = [
+        { offset: 0,  name: 'C', hasSharp: true,  sharpOffset: 1,  sharpName: 'C#' },
+        { offset: 2,  name: 'D', hasSharp: true,  sharpOffset: 3,  sharpName: 'D#' },
+        { offset: 4,  name: 'E', hasSharp: false },
+        { offset: 5,  name: 'F', hasSharp: true,  sharpOffset: 6,  sharpName: 'F#' },
+        { offset: 7,  name: 'G', hasSharp: true,  sharpOffset: 8,  sharpName: 'G#' },
+        { offset: 9,  name: 'A', hasSharp: true,  sharpOffset: 10, sharpName: 'A#' },
+        { offset: 11, name: 'B', hasSharp: false }
     ];
+
+    const whiteKeyW = 38; // ширина одной белой клавиши в px
+    const blackKeyW = 24;
+    let whiteHtml = '';
+    let blackHtml = '';
+    let whiteIndex = 0;
+
+    octaves.forEach(o => {
+        const baseSemi = o.shift * 12;
+        whitePattern.forEach(w => {
+            const semi = baseSemi + w.offset;
+            const isRootC = (w.offset === 0);
+            whiteHtml += `<div class="live-key-white ${isRootC ? 'root-c' : ''}" data-key-semi="${semi}" style="width:${whiteKeyW}px;min-width:${whiteKeyW}px;">${w.name}${o.num}</div>`;
+            if (w.hasSharp) {
+                const bSemi = baseSemi + w.sharpOffset;
+                const leftPx = (whiteIndex + 1) * whiteKeyW - Math.round(blackKeyW / 2);
+                blackHtml += `<div class="live-key-black" data-key-semi="${bSemi}" style="left:${leftPx}px;width:${blackKeyW}px;">${w.sharpName}</div>`;
+            }
+            whiteIndex += 1;
+        });
+    });
+
+    const totalStripWidth = whiteIndex * whiteKeyW;
 
     panel.innerHTML = `
         <div class="fx-header">
@@ -906,23 +927,38 @@ function renderLiveKeysPanel() {
                 <button class="fx-close-btn" id="keysCloseBtn" type="button">✕</button>
             </div>
         </div>
-        <div class="live-keys-swipe-bar" id="liveKeysSwipeBar">⇄ Свайпни по клавишам или полосе для смены октавы (${octLabel})</div>
-        <div class="live-keys-wrap" id="liveKeysWrap">
-            <div class="live-white-keys">
-                ${whiteNotes.map(n => `<div class="live-key-white" data-key-semi="${n.semi}">${n.label}</div>`).join('')}
+        <div class="live-keys-scroll" id="liveKeysScroll">
+            <div class="live-keys-wrap" id="liveKeysWrap" style="width:${totalStripWidth}px;min-width:${totalStripWidth}px;">
+                <div class="live-white-keys">${whiteHtml}</div>
+                ${blackHtml}
             </div>
-            ${blackNotes.map(n => `<div class="live-key-black" data-key-semi="${n.semi}" style="left:${n.leftPct}%">${n.label}</div>`).join('')}
         </div>
     `;
     panel.classList.add('visible');
 
+    const scrollEl = panel.querySelector('#liveKeysScroll');
+    const octWidthPx = 7 * whiteKeyW; // ширина 1 октавы (7 белых клавиш)
+
+    // Позиционируем ленту на выбранную октаву (по умолчанию 0 OCT -> C4 слева)
+    const targetScrollX = Math.max(0, (oct + 2) * octWidthPx);
+    scrollEl.scrollLeft = targetScrollX;
+
+    // При ручном скролле пальцем синхронизируем индикатор OCT (-2..+2)
+    scrollEl.addEventListener('scroll', () => {
+        const approxOct = Math.max(-2, Math.min(2, Math.round(scrollEl.scrollLeft / octWidthPx) - 2));
+        if (approxOct !== state.keysOctaveShift) {
+            state.keysOctaveShift = approxOct;
+            const valEl = panel.querySelector('#keysOctVal');
+            if (valEl) valEl.textContent = (approxOct > 0 ? '+' + approxOct : String(approxOct)) + ' OCT';
+        }
+    }, { passive: true });
+
     const shiftOctave = (delta) => {
         const next = Math.max(-2, Math.min(2, (state.keysOctaveShift || 0) + delta));
-        if (next !== state.keysOctaveShift) {
-            state.keysOctaveShift = next;
-            if (navigator.vibrate) try { navigator.vibrate(12); } catch(e) {}
-            renderLiveKeysPanel();
-        }
+        state.keysOctaveShift = next;
+        const valEl = panel.querySelector('#keysOctVal');
+        if (valEl) valEl.textContent = (next > 0 ? '+' + next : String(next)) + ' OCT';
+        scrollEl.scrollTo({ left: (next + 2) * octWidthPx, behavior: 'smooth' });
     };
 
     panel.querySelector('#keysCloseBtn').addEventListener('click', () => setPadMode(null));
@@ -935,82 +971,29 @@ function renderLiveKeysPanel() {
         const semi = parseInt(keyEl.dataset.keySemi, 10);
         if (isNaN(semi)) return;
         const basePitch = (state.currentPitches && state.currentPitches[idx]) || 0;
-        const totalSemi = basePitch + (state.keysOctaveShift || 0) * 12 + semi;
+        const totalSemi = basePitch + semi;
         keyEl.classList.add('pressed');
         setTimeout(() => keyEl.classList.remove('pressed'), 130);
         playPad(idx, undefined, { padPitch: totalSemi, _fromKeys: true });
     };
 
-    // Свайп по верхней полосе октав
-    const swipeBar = panel.querySelector('#liveKeysSwipeBar');
-    let barStartX = null;
-    swipeBar.addEventListener('touchstart', (e) => {
-        if (e.touches.length > 0) barStartX = e.touches[0].clientX;
-    }, { passive: true });
-    swipeBar.addEventListener('touchmove', (e) => {
-        if (barStartX == null || e.touches.length === 0) return;
-        const dx = e.touches[0].clientX - barStartX;
-        if (Math.abs(dx) >= 36) {
-            barStartX = e.touches[0].clientX;
-            shiftOctave(dx < 0 ? 1 : -1);
-        }
-    }, { passive: true });
-    swipeBar.addEventListener('touchend', () => { barStartX = null; });
-
-    // Игра по клавишам + быстрый горизонтальный свайп по клавиатуре для переключения октав
+    // Мгновенный отклик при тапе по клавише + свободный нативный скролл при движении пальца
     const wrap = panel.querySelector('#liveKeysWrap');
     let lastTouchTs = 0;
-    let swipeTouchId = null;
-    let swipeStartX = 0;
-    let swipeTriggered = false;
 
     wrap.addEventListener('touchstart', (e) => {
-        e.preventDefault();
         e.stopPropagation();
         lastTouchTs = Date.now();
-        if (e.touches.length === 1 && swipeTouchId === null) {
-            swipeTouchId = e.touches[0].identifier;
-            swipeStartX = e.touches[0].clientX;
-            swipeTriggered = false;
-        }
         for (let i = 0; i < e.changedTouches.length; i++) {
             const t = e.changedTouches[i];
             const hitEl = document.elementFromPoint(t.clientX, t.clientY);
             const keyEl = hitEl && hitEl.closest('[data-key-semi]');
             if (keyEl) triggerNoteKey(keyEl);
         }
-    }, { passive: false });
-
-    wrap.addEventListener('touchmove', (e) => {
-        e.preventDefault();
-        if (swipeTouchId === null || swipeTriggered) return;
-        for (let i = 0; i < e.changedTouches.length; i++) {
-            const t = e.changedTouches[i];
-            if (t.identifier === swipeTouchId) {
-                const dx = t.clientX - swipeStartX;
-                if (Math.abs(dx) >= 48) {
-                    swipeTriggered = true;
-                    // Свайп влево -> октава выше (+1), свайп вправо -> октава ниже (-1)
-                    shiftOctave(dx < 0 ? 1 : -1);
-                }
-            }
-        }
-    }, { passive: false });
-
-    const resetSwipe = (e) => {
-        for (let i = 0; i < e.changedTouches.length; i++) {
-            if (e.changedTouches[i].identifier === swipeTouchId) {
-                swipeTouchId = null;
-                swipeTriggered = false;
-            }
-        }
-    };
-    wrap.addEventListener('touchend', resetSwipe);
-    wrap.addEventListener('touchcancel', resetSwipe);
+    }, { passive: true });
 
     wrap.addEventListener('mousedown', (e) => {
         if (Date.now() - lastTouchTs < 500) return;
-        e.preventDefault();
         const keyEl = e.target.closest('[data-key-semi]');
         if (keyEl) triggerNoteKey(keyEl);
     });
