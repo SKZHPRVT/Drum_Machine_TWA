@@ -1,11 +1,11 @@
 // ============ ПРЕСЕТЫ / БАНКИ ============
-import { state } from '../state.js?v=102';
-import { el } from '../dom.js?v=102';
-import { BANK_NAMES, DEFAULT_PITCHES } from '../config.js?v=102';
-import { loadLayoutFromDB } from '../db.js?v=102';
-import { updatePadsDisplay } from './pads.js?v=102';
-import { ensurePadModeArrays, updateModeBadges } from './modes.js?v=102';
-import { saveCurrentPreset } from './persist.js?v=102';
+import { state } from '../state.js?v=103';
+import { el } from '../dom.js?v=103';
+import { BANK_NAMES, DEFAULT_PITCHES } from '../config.js?v=103';
+import { loadLayoutFromDB } from '../db.js?v=103';
+import { updatePadsDisplay } from './pads.js?v=103';
+import { ensurePadModeArrays, updateModeBadges } from './modes.js?v=103';
+import { saveCurrentPreset } from './persist.js?v=103';
 export { saveCurrentPreset };
 
 export function updatePresetButtons() {
@@ -27,7 +27,7 @@ export async function loadPreset(index) {
         state.holdPads = [...(state.presets[index].hold || Array(16).fill(false))];
         state.bridgePads = [...(state.presets[index].bridge || Array(16).fill(false))];
         state.fxPads = JSON.parse(JSON.stringify(state.presets[index].fx || []));
-        if (state._seqHooks && state.presets[index].seq) state._seqHooks.applyBankSeqSnapshot(state.presets[index].seq);
+        if (state._seqHooks) state._seqHooks.applyBankSeqSnapshot(state.presets[index].seq || null);
         ensurePadModeArrays();
         updateModeBadges();
         const bpmVal = (state.presets[index].bpm != null) ? state.presets[index].bpm : (state.presets[0].bpm != null ? state.presets[0].bpm : state.bpm);
@@ -64,7 +64,14 @@ export async function loadPreset(index) {
             state.holdPads = dbData.hold ? [...dbData.hold] : Array(16).fill(false);
             state.bridgePads = dbData.bridge ? [...dbData.bridge] : Array(16).fill(false);
             state.fxPads = dbData.fx ? JSON.parse(JSON.stringify(dbData.fx)) : [];
-            if (state._seqHooks && dbData.seq) state._seqHooks.applyBankSeqSnapshot(dbData.seq);
+            let bankSeq = dbData.seq || null;
+            if (!bankSeq) {
+                try {
+                    const rawB = localStorage.getItem('drummachine_seq_bank_' + index);
+                    if (rawB) bankSeq = JSON.parse(rawB);
+                } catch (e) {}
+            }
+            if (state._seqHooks) state._seqHooks.applyBankSeqSnapshot(bankSeq);
             ensurePadModeArrays();
             const bpmVal = (dbData.bpm != null) ? dbData.bpm : (state.presets[0].bpm != null ? state.presets[0].bpm : state.bpm);
             state.bpm = bpmVal;
@@ -78,6 +85,7 @@ export async function loadPreset(index) {
                 hold: [...state.holdPads],
                 bridge: [...state.bridgePads],
                 fx: JSON.parse(JSON.stringify(state.fxPads || [])),
+                seq: state._seqHooks ? state._seqHooks.getBankSeqSnapshot() : null,
                 bpm: state.bpm
             };
         } else {
@@ -89,7 +97,14 @@ export async function loadPreset(index) {
             state.holdPads = [...(state.presets[index].hold || Array(16).fill(false))];
             state.bridgePads = [...(state.presets[index].bridge || Array(16).fill(false))];
             state.fxPads = JSON.parse(JSON.stringify(state.presets[index].fx || []));
-            if (state._seqHooks && state.presets[index].seq) state._seqHooks.applyBankSeqSnapshot(state.presets[index].seq);
+            let bankSeqFallback = state.presets[index].seq || null;
+            if (!bankSeqFallback) {
+                try {
+                    const rawB = localStorage.getItem('drummachine_seq_bank_' + index);
+                    if (rawB) bankSeqFallback = JSON.parse(rawB);
+                } catch (e) {}
+            }
+            if (state._seqHooks) state._seqHooks.applyBankSeqSnapshot(bankSeqFallback);
             ensurePadModeArrays();
         const bpmVal = (state.presets[index].bpm != null) ? state.presets[index].bpm : (state.presets[0].bpm != null ? state.presets[0].bpm : state.bpm);
         state.bpm = bpmVal;

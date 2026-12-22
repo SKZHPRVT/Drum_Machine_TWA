@@ -1,8 +1,8 @@
 // ============ ВНУТРЕННИЙ PIANO ROLL (🎹) И STEP SEQUENCER (SEQ) ДЛЯ КАЖДОГО ПЭДА ============
-import { state } from '../state.js?v=102';
-import { playPad, initAudio } from '../audio/engine.js?v=102';
-import { getPadLabel } from './pads.js?v=102';
-import { saveCurrentPreset } from './persist.js?v=102';
+import { state } from '../state.js?v=103';
+import { playPad, initAudio } from '../audio/engine.js?v=103';
+import { getPadLabel } from './pads.js?v=103';
+import { saveCurrentPreset } from './persist.js?v=103';
 
 const SEQ_STORAGE_KEY = 'drummachine_seq_v2';
 
@@ -71,25 +71,36 @@ export function applyBankSeqSnapshot(snap) {
     if (window.__updateModeBadgesFn) window.__updateModeBadgesFn();
 }
 
+function getBankSeqStorageKey(bankIdx) {
+    const idx = Number.isInteger(bankIdx) ? bankIdx : (state.currentPreset || 0);
+    return 'drummachine_seq_bank_' + idx;
+}
+
 export function saveSequencerToStorage() {
     try {
         ensureSequencerState();
-        localStorage.setItem(SEQ_STORAGE_KEY, JSON.stringify(state.seqData));
+        const snap = JSON.stringify(state.seqData);
+        localStorage.setItem(getBankSeqStorageKey(state.currentPreset), snap);
+        if (state.presets && state.presets[state.currentPreset]) {
+            state.presets[state.currentPreset].seq = JSON.parse(snap);
+        }
         saveCurrentPreset();
     } catch (e) {}
 }
 
-export function loadSequencerFromStorage() {
+export function loadSequencerFromStorage(bankIdx) {
+    const idx = Number.isInteger(bankIdx) ? bankIdx : (state.currentPreset || 0);
+    let loaded = null;
     try {
-        const raw = localStorage.getItem(SEQ_STORAGE_KEY) || localStorage.getItem('drummachine_seq_v1');
+        const raw = localStorage.getItem(getBankSeqStorageKey(idx)) || (idx === 0 ? localStorage.getItem(SEQ_STORAGE_KEY) : null);
         if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && typeof parsed === 'object') {
-                state.seqData = parsed;
+                loaded = parsed;
             }
         }
     } catch (e) {}
-    ensureSequencerState();
+    applyBankSeqSnapshot(loaded);
 }
 
 export function getPadStepsCount(padIndex) {
