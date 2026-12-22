@@ -1,8 +1,8 @@
 // ============ МАСТЕР-КАНАЛ (ARRANGEMENT / SONG TIMELINE) ============
-import { state } from '../state.js?v=115';
-import { el } from '../dom.js?v=115';
-import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=115';
-import { exportMasterToMp3 } from '../audio/exporter.js?v=115';
+import { state } from '../state.js?v=116';
+import { el } from '../dom.js?v=116';
+import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=116';
+import { exportMasterToMp3 } from '../audio/exporter.js?v=116';
 
 const MASTER_STORAGE_KEY = 'drummachine_master_v1';
 
@@ -154,6 +154,10 @@ export function renderMasterChannel() {
     if (!wrap) return;
     ensureMasterState();
 
+    const prevScrollEl = wrap.querySelector('.master-timeline-scroll');
+    const savedScrollLeft = prevScrollEl ? prevScrollEl.scrollLeft : 0;
+    const savedScrollTop = prevScrollEl ? prevScrollEl.scrollTop : 0;
+
     const clips = Array.isArray(state.clips) ? state.clips : [];
     // Показываем полосу Мастер-канала, когда есть хотя бы 1 записанный клип или уже есть блоки на мастере
     if (clips.length === 0 && state.masterBlocks.length === 0) {
@@ -174,7 +178,8 @@ export function renderMasterChannel() {
     if (!selectedBlock) state.selectedMasterBlockId = null;
 
     const totalBars = Math.max(8, getMasterTotalBars() + 2);
-    const tracksCount = 4; // 4 параллельные дорожки аранжировки
+    const maxUsedTrack = state.masterBlocks.reduce((m, b) => Math.max(m, b.track || 0), 0);
+    const tracksCount = Math.max(4, maxUsedTrack + 2); // всегда есть свободная дорожка снизу без лимита
 
     const isMasterPlaying = !!(state.isPlaying && state.playbackSource === 'master');
     const canPlayMaster = hasMasterBlocks();
@@ -258,6 +263,12 @@ export function renderMasterChannel() {
         </div>
     `;
 
+    const newScrollEl = wrap.querySelector('.master-timeline-scroll');
+    if (newScrollEl) {
+        newScrollEl.scrollLeft = savedScrollLeft;
+        newScrollEl.scrollTop = savedScrollTop;
+    }
+
     bindMasterTopEvents(wrap);
 
     // Добавление клипа на первую подходящую дорожку
@@ -319,7 +330,7 @@ export function renderMasterChannel() {
             renderMasterChannel();
         });
         if (trackDown) trackDown.addEventListener('click', () => {
-            selectedBlock.track = Math.min(tracksCount - 1, (selectedBlock.track || 0) + 1);
+            selectedBlock.track = (selectedBlock.track || 0) + 1;
             saveMasterToStorage();
             renderMasterChannel();
         });

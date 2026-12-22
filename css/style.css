@@ -1629,10 +1629,16 @@ html, body {
     opacity: 0.65;
 }
 .master-timeline-scroll {
-    overflow-x: auto;
+    overflow: auto;
+    max-height: 185px;
     border: 1px solid rgba(128, 128, 128, 0.28);
     border-radius: 6px;
     -webkit-overflow-scrolling: touch;
+}
+.master-ruler {
+    position: sticky;
+    top: 0;
+    z-index: 3;
 }
 .master-timeline-inner {
     min-width: max-content;
