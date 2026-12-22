@@ -1,8 +1,8 @@
 // ============ МАСТЕР-КАНАЛ (ARRANGEMENT / SONG TIMELINE) ============
-import { state } from '../state.js?v=123';
-import { el } from '../dom.js?v=123';
-import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=123';
-import { exportMasterToMp3 } from '../audio/exporter.js?v=123';
+import { state } from '../state.js?v=124';
+import { el } from '../dom.js?v=124';
+import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=124';
+import { exportMasterToMp3 } from '../audio/exporter.js?v=124';
 
 const MASTER_STORAGE_KEY = 'drummachine_master_v1';
 
@@ -123,7 +123,8 @@ export function scheduleMasterBar(iterIndex, barStartTime, barDuration) {
                 const delayMs = Math.max(0, (playAt - state.audioCtx.currentTime) * 1000);
                 const tOn = setTimeout(() => {
                     if (!state.isPlaying) return;
-                    if (e.bankIndex !== undefined && e.bankIndex !== state.currentPreset) return;
+                    const evBank = (e.bankIndex !== undefined) ? e.bankIndex : 0;
+                    if (evBank !== state.currentPreset) return;
                     const pad = document.querySelector('.pad[data-pad="' + e.padIndex + '"]');
                     if (pad) {
                         pad.classList.add('active');

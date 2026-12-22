@@ -1,12 +1,12 @@
-import { renderMasterChannel, scheduleMasterBar, hasActiveMasterArrangement, getMasterTotalBars, saveMasterToStorage } from './master.js?v=123';
-import { getPadLabel } from './pads.js?v=123';
+import { renderMasterChannel, scheduleMasterBar, hasActiveMasterArrangement, getMasterTotalBars, saveMasterToStorage } from './master.js?v=124';
+import { getPadLabel } from './pads.js?v=124';
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=123';
-import { el } from '../dom.js?v=123';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=123';
-import { initAudio, playPad, stopAllSources, playMetronomeClick, resumeAudio } from '../audio/engine.js?v=123';
-import { registerStopPlayback } from './presets.js?v=123';
-import { saveCurrentPreset } from './persist.js?v=123';
+import { state } from '../state.js?v=124';
+import { el } from '../dom.js?v=124';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=124';
+import { initAudio, playPad, stopAllSources, playMetronomeClick, resumeAudio } from '../audio/engine.js?v=124';
+import { registerStopPlayback } from './presets.js?v=124';
+import { saveCurrentPreset } from './persist.js?v=124';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
@@ -559,7 +559,8 @@ function scheduleLoopTick(iterIndex, baseStepSec) {
                 const delayMs = Math.max(0, (playAt - state.audioCtx.currentTime) * 1000);
                 const tOn = setTimeout(() => {
                     if (!state.isPlaying) return;
-                    if (e.bankIndex !== undefined && e.bankIndex !== state.currentPreset) return;
+                    const evBank = (e.bankIndex !== undefined) ? e.bankIndex : 0;
+                    if (evBank !== state.currentPreset) return;
                     const pad = document.querySelector('.pad[data-pad="' + e.padIndex + '"]');
                     if (pad) {
                         pad.classList.add('active');
