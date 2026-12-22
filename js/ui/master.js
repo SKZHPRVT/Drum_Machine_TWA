@@ -1,8 +1,8 @@
 // ============ МАСТЕР-КАНАЛ (ARRANGEMENT / SONG TIMELINE) ============
-import { state } from '../state.js?v=133';
-import { el } from '../dom.js?v=133';
-import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=133';
-import { exportMasterToMp3 } from '../audio/exporter.js?v=133';
+import { state } from '../state.js?v=134';
+import { el } from '../dom.js?v=134';
+import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=134';
+import { exportMasterToMp3 } from '../audio/exporter.js?v=134';
 
 const MASTER_STORAGE_KEY = 'drummachine_master_v1';
 
@@ -365,24 +365,30 @@ export function renderMasterChannel() {
             const curTrack = selectedBlock.track || 0;
             const curStart = selectedBlock.startBar || 0;
             const curLen = getBlockLen(selectedBlock);
-            if (curStart <= 0) return;
 
-            // Ищем блок слева на этой же дорожке, который мешает сдвигу влево
-            const blockers = state.masterBlocks.filter(b =>
-                b.id !== selectedBlock.id &&
-                (b.track || 0) === curTrack &&
-                overlaps(curStart - 1, curLen, b.startBar || 0, getBlockLen(b))
-            );
+            // Сортируем все блоки этой дорожки слева направо
+            const trackBlocks = state.masterBlocks
+                .filter(b => (b.track || 0) === curTrack)
+                .sort((a, b) => (a.startBar || 0) - (b.startBar || 0));
 
-            if (blockers.length === 1) {
-                // Меняем блоки местами на этой дорожке (сосед встаёт сразу после нашего блока!)
-                const neighbor = blockers[0];
-                const newStart = Math.max(0, neighbor.startBar || 0);
-                selectedBlock.startBar = newStart;
-                neighbor.startBar = newStart + curLen;
-            } else if (blockers.length === 0) {
+            const myIdx = trackBlocks.findIndex(b => b.id === selectedBlock.id);
+            const prevBlock = myIdx > 0 ? trackBlocks[myIdx - 1] : null;
+
+            if (prevBlock) {
+                const prevStart = prevBlock.startBar || 0;
+                const prevEnd = prevStart + getBlockLen(prevBlock);
+                if (curStart > prevEnd) {
+                    // Слева есть свободный такт — просто шагаем на 1 такт влево
+                    selectedBlock.startBar = curStart - 1;
+                } else {
+                    // Упёрлись в левого соседа — меняемся с ним местами на этой же дорожке!
+                    selectedBlock.startBar = prevStart;
+                    prevBlock.startBar = prevStart + curLen;
+                }
+            } else if (curStart > 0) {
                 selectedBlock.startBar = curStart - 1;
             }
+
             state._masterScrollToBlockId = selectedBlock.id;
             saveMasterToStorage();
             renderMasterChannel();
@@ -392,23 +398,31 @@ export function renderMasterChannel() {
             const curTrack = selectedBlock.track || 0;
             const curStart = selectedBlock.startBar || 0;
             const curLen = getBlockLen(selectedBlock);
+            const curEnd = curStart + curLen;
 
-            // Ищем блок справа на этой же дорожке
-            const blockers = state.masterBlocks.filter(b =>
-                b.id !== selectedBlock.id &&
-                (b.track || 0) === curTrack &&
-                overlaps(curStart + 1, curLen, b.startBar || 0, getBlockLen(b))
-            );
+            // Сортируем все блоки этой дорожки слева направо
+            const trackBlocks = state.masterBlocks
+                .filter(b => (b.track || 0) === curTrack)
+                .sort((a, b) => (a.startBar || 0) - (b.startBar || 0));
 
-            if (blockers.length === 1) {
-                // Меняем блоки местами на этой дорожке (сосед встаёт на наше старое место слева!)
-                const neighbor = blockers[0];
-                const neighborLen = getBlockLen(neighbor);
-                neighbor.startBar = curStart;
-                selectedBlock.startBar = curStart + neighborLen;
-            } else if (blockers.length === 0) {
+            const myIdx = trackBlocks.findIndex(b => b.id === selectedBlock.id);
+            const nextBlock = (myIdx >= 0 && myIdx < trackBlocks.length - 1) ? trackBlocks[myIdx + 1] : null;
+
+            if (nextBlock) {
+                const nextStart = nextBlock.startBar || 0;
+                const nextLen = getBlockLen(nextBlock);
+                if (curEnd < nextStart) {
+                    // Справа есть свободный такт — просто шагаем на 1 такт вправо
+                    selectedBlock.startBar = curStart + 1;
+                } else {
+                    // Упёрлись в правого соседа — меняемся с ним местами на этой же дорожке!
+                    nextBlock.startBar = curStart;
+                    selectedBlock.startBar = curStart + nextLen;
+                }
+            } else {
                 selectedBlock.startBar = curStart + 1;
             }
+
             state._masterScrollToBlockId = selectedBlock.id;
             saveMasterToStorage();
             renderMasterChannel();
