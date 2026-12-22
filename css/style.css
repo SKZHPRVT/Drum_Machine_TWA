@@ -1639,27 +1639,30 @@ html, body {
     opacity: 0.65;
 }
 .master-timeline-scroll {
-    overflow: auto;
-    max-height: 185px;
+    overflow-x: auto;
+    overflow-y: auto;
+    max-height: 152px;
     border: 1px solid rgba(128, 128, 128, 0.28);
     border-radius: 6px;
     -webkit-overflow-scrolling: touch;
-}
-.master-ruler {
-    position: sticky;
-    top: 0;
-    z-index: 3;
+    position: relative;
 }
 .master-timeline-inner {
-    min-width: max-content;
+    width: calc(var(--m-cols, 8) * 38px);
+    min-width: calc(var(--m-cols, 8) * 38px);
     display: flex;
     flex-direction: column;
 }
 .master-ruler {
+    position: sticky;
+    top: 0;
+    z-index: 6;
     display: grid;
     grid-template-columns: repeat(var(--m-cols, 8), 38px);
-    background: rgba(128, 128, 128, 0.15);
-    border-bottom: 1px solid rgba(128, 128, 128, 0.25);
+    height: 20px;
+    flex: 0 0 20px;
+    background: var(--panel-bg, var(--btn-bg));
+    border-bottom: 1px solid rgba(128, 128, 128, 0.35);
 }
 .master-bar-num {
     height: 18px;
@@ -1679,7 +1682,10 @@ html, body {
 .master-track-row {
     display: grid;
     grid-template-columns: repeat(var(--m-cols, 8), 38px);
+    grid-template-rows: 26px;
     height: 26px;
+    min-height: 26px;
+    flex: 0 0 26px;
     border-bottom: 1px solid rgba(128, 128, 128, 0.18);
     background-image: repeating-linear-gradient(
         to right,
@@ -1746,3 +1752,15 @@ html, body {
 
 .live-key-white.root-c { background: #e8e8ee; border-left: 2px solid var(--accent); }
 .live-key-white.root-c.pressed { background: var(--accent); color: var(--accent-text); }
+
+.master-empty-cell {
+    grid-row: 1;
+    height: 24px;
+    margin: 1px;
+    border-radius: 3px;
+    cursor: pointer;
+}
+.master-empty-cell.selected-slot {
+    border: 1.5px dashed var(--accent);
+    background: rgba(128, 128, 128, 0.16);
+}

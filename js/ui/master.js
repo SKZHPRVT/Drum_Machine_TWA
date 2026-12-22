@@ -1,8 +1,8 @@
 // ============ МАСТЕР-КАНАЛ (ARRANGEMENT / SONG TIMELINE) ============
-import { state } from '../state.js?v=135';
-import { el } from '../dom.js?v=135';
-import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=135';
-import { exportMasterToMp3 } from '../audio/exporter.js?v=135';
+import { state } from '../state.js?v=136';
+import { el } from '../dom.js?v=136';
+import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=136';
+import { exportMasterToMp3 } from '../audio/exporter.js?v=136';
 
 const MASTER_STORAGE_KEY = 'drummachine_master_v1';
 
@@ -242,6 +242,11 @@ export function renderMasterChannel() {
         </div>
     ` : `<div class="master-hint">Нажми + CLIP чтобы добавить на дорожку, или тапни по блоку чтобы двигать / копировать</div>`;
 
+    const selSlot = state.selectedMasterSlot || null;
+    const hintOrSlotHtml = selectedBlock ? actionsHtml : (selSlot
+        ? `<div class="master-hint">Выбрано: Дор. ${selSlot.track + 1}, Такт ${selSlot.bar + 1} — нажми + CLIP сверху чтобы вставить сюда</div>`
+        : actionsHtml);
+
     // Линейка тактов
     let rulerHtml = `<div class="master-ruler" style="--m-cols:${totalBars}">`;
     for (let b = 0; b < totalBars; b++) {
@@ -249,23 +254,35 @@ export function renderMasterChannel() {
     }
     rulerHtml += `</div>`;
 
-    // 4 дорожки с блоками
+    // Дорожки с блоками и пустыми кликабельными ячейками
     let tracksHtml = '';
     for (let tr = 0; tr < tracksCount; tr++) {
-        const blocksOnTrack = state.masterBlocks.filter(b => (b.track || 0) === tr).sort((a, b) => (a.startBar || 0) - (b.startBar || 0));
-        let blocksHtml = '';
+        const blocksOnTrack = state.masterBlocks
+            .filter(b => (b.track || 0) === tr)
+            .sort((a, b) => (a.startBar || 0) - (b.startBar || 0));
+        const occupiedBars = new Set();
+        let cellsHtml = '';
+
         blocksOnTrack.forEach(b => {
             const clip = clips.find(c => c.id === b.clipId);
             if (!clip) return;
             const spanBars = Math.max(1, clip.bars || b.bars || 1);
             const start = Math.max(0, b.startBar || 0);
+            for (let k = start; k < start + spanBars; k++) occupiedBars.add(k);
             const isSel = (state.selectedMasterBlockId === b.id);
-            blocksHtml += `<div class="master-block ${isSel ? 'selected' : ''}" data-mblock-id="${b.id}" style="grid-column: ${start + 1} / span ${spanBars};">
+            cellsHtml += `<div class="master-block ${isSel ? 'selected' : ''}" data-mblock-id="${b.id}" style="grid-column: ${start + 1} / span ${spanBars};">
                 <span>${clip.name}</span>
             </div>`;
         });
+
+        for (let bar = 0; bar < totalBars; bar++) {
+            if (occupiedBars.has(bar)) continue;
+            const isSlotSel = !!(selSlot && selSlot.track === tr && selSlot.bar === bar);
+            cellsHtml += `<div class="master-empty-cell ${isSlotSel ? 'selected-slot' : ''}" data-mslot-track="${tr}" data-mslot-bar="${bar}" style="grid-column: ${bar + 1} / span 1;"></div>`;
+        }
+
         tracksHtml += `<div class="master-track-row" data-mtrack="${tr}" style="--m-cols:${totalBars}">
-            ${blocksHtml}
+            ${cellsHtml}
         </div>`;
     }
 
@@ -273,9 +290,9 @@ export function renderMasterChannel() {
         ${headerHtml}
         <div class="master-body">
             <div class="master-add-row">${addClipsHtml}</div>
-            ${actionsHtml}
+            ${hintOrSlotHtml}
             <div class="master-timeline-scroll">
-                <div class="master-timeline-inner">
+                <div class="master-timeline-inner" style="--m-cols:${totalBars}">
                     ${rulerHtml}
                     ${tracksHtml}
                 </div>
@@ -306,18 +323,32 @@ export function renderMasterChannel() {
             const clip = clips.find(c => c.id === cid);
             if (!clip) return;
             state.masterCounter = (state.masterCounter || 0) + 1;
-            const existingSameClip = state.masterBlocks.filter(b => b.clipId === cid);
+            const clipLen = Math.max(1, clip.bars || 1);
             let targetTrack = 0;
             let startBar = 0;
-            if (existingSameClip.length > 0) {
-                // Такой клип уже есть на мастере — продолжаем его на той же дорожке
-                targetTrack = existingSameClip[existingSameClip.length - 1].track || 0;
-                startBar = findNextFreeStartBar(targetTrack, clip.bars || 1);
-            } else if (state.masterBlocks.length > 0) {
-                // Новый уникальный клип — ставим на новую дорожку ниже в начало такта
-                const maxTr = state.masterBlocks.reduce((m, b) => Math.max(m, b.track || 0), 0);
-                targetTrack = maxTr + 1;
-                startBar = 0;
+            if (state.selectedMasterSlot) {
+                targetTrack = Math.max(0, state.selectedMasterSlot.track || 0);
+                startBar = Math.max(0, state.selectedMasterSlot.bar || 0);
+                state.masterBlocks
+                    .filter(b => (b.track || 0) === targetTrack)
+                    .sort((a, b) => (a.startBar || 0) - (b.startBar || 0))
+                    .forEach(b => {
+                        const bLen = Math.max(1, ((clips.find(x => x.id === b.clipId) || {}).bars) || b.bars || 1);
+                        if ((b.startBar || 0) < startBar + clipLen && ((b.startBar || 0) + bLen) > startBar) {
+                            b.startBar = startBar + clipLen;
+                        }
+                    });
+                state.selectedMasterSlot = null;
+            } else {
+                const existingSameClip = state.masterBlocks.filter(b => b.clipId === cid);
+                if (existingSameClip.length > 0) {
+                    targetTrack = existingSameClip[existingSameClip.length - 1].track || 0;
+                    startBar = findNextFreeStartBar(targetTrack, clipLen);
+                } else if (state.masterBlocks.length > 0) {
+                    const maxTr = state.masterBlocks.reduce((m, b) => Math.max(m, b.track || 0), 0);
+                    targetTrack = maxTr + 1;
+                    startBar = 0;
+                }
             }
             const newId = state.masterCounter;
             state.masterBlocks.push({
@@ -325,11 +356,28 @@ export function renderMasterChannel() {
                 clipId: clip.id,
                 track: targetTrack,
                 startBar,
-                bars: clip.bars || 1
+                bars: clipLen
             });
             state.selectedMasterBlockId = newId;
             state._masterScrollToBlockId = newId;
             saveMasterToStorage();
+            renderMasterChannel();
+        });
+    });
+
+    // Выбор пустой ячейки для точечной вставки клипа
+    wrap.querySelectorAll('[data-mslot-track]').forEach(slotEl => {
+        slotEl.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const tr = parseInt(slotEl.dataset.mslotTrack, 10);
+            const bar = parseInt(slotEl.dataset.mslotBar, 10);
+            const cur = state.selectedMasterSlot;
+            if (cur && cur.track === tr && cur.bar === bar) {
+                state.selectedMasterSlot = null;
+            } else {
+                state.selectedMasterSlot = { track: tr, bar };
+                state.selectedMasterBlockId = null;
+            }
             renderMasterChannel();
         });
     });
@@ -339,6 +387,7 @@ export function renderMasterChannel() {
         bEl.addEventListener('click', (e) => {
             e.stopPropagation();
             const bid = parseInt(bEl.dataset.mblockId, 10);
+            state.selectedMasterSlot = null;
             state.selectedMasterBlockId = (state.selectedMasterBlockId === bid) ? null : bid;
             renderMasterChannel();
         });
