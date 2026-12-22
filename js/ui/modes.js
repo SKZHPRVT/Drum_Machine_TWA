@@ -1,12 +1,12 @@
 // ============ РЕЖИМЫ ПЭДОВ: HOLD / BRIDGE (CHOKE) / FX ============
-import { state } from '../state.js?v=124';
-import { el } from '../dom.js?v=124';
-import { saveCurrentPreset } from './persist.js?v=124';
-import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=124';
-import { setStatus } from './transport.js?v=124';
-import { playPad, stopHoldPad, resumeAudio } from '../audio/engine.js?v=124';
-import { hasSyncedHoldRetrig } from '../audio/clock.js?v=124';
-import { renderSequencerPanel } from './sequencer.js?v=124';
+import { state } from '../state.js?v=125';
+import { el } from '../dom.js?v=125';
+import { saveCurrentPreset } from './persist.js?v=125';
+import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=125';
+import { setStatus } from './transport.js?v=125';
+import { playPad, stopHoldPad, resumeAudio } from '../audio/engine.js?v=125';
+import { hasSyncedHoldRetrig } from '../audio/clock.js?v=125';
+import { renderSequencerPanel } from './sequencer.js?v=125';
 
 export function defaultPadFx() {
     return {
@@ -800,15 +800,38 @@ function renderPadParamsPanel() {
         setRetrig(idx, 'off');
         renderPadParamsPanel();
     });
-    panel.querySelector('#ppVolDown').addEventListener('click', () => {
+    const bindHoldRepeat = (btnEl, actionFn) => {
+        if (!btnEl) return;
+        let holdT = null;
+        let repeatI = null;
+        const stop = () => {
+            if (holdT) { clearTimeout(holdT); holdT = null; }
+            if (repeatI) { clearInterval(repeatI); repeatI = null; }
+        };
+        btnEl.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            stop();
+            actionFn();
+            holdT = setTimeout(() => {
+                repeatI = setInterval(actionFn, 75);
+            }, 300);
+        });
+        btnEl.addEventListener('pointerup', stop);
+        btnEl.addEventListener('pointerleave', stop);
+        btnEl.addEventListener('pointercancel', stop);
+    };
+
+    bindHoldRepeat(panel.querySelector('#ppVolDown'), () => {
         const cur = (state.currentGains && state.currentGains[idx] !== undefined) ? state.currentGains[idx] : 100;
         setPadGain(idx, cur - 5);
-        renderPadParamsPanel();
+        const valEl = panel.querySelector('#ppVolVal');
+        if (valEl) valEl.textContent = String(state.currentGains[idx]);
     });
-    panel.querySelector('#ppVolUp').addEventListener('click', () => {
+    bindHoldRepeat(panel.querySelector('#ppVolUp'), () => {
         const cur = (state.currentGains && state.currentGains[idx] !== undefined) ? state.currentGains[idx] : 100;
         setPadGain(idx, cur + 5);
-        renderPadParamsPanel();
+        const valEl = panel.querySelector('#ppVolVal');
+        if (valEl) valEl.textContent = String(state.currentGains[idx]);
     });
     panel.querySelector('#ppPitchDown').addEventListener('click', () => {
         const cur = (state.currentPitches && state.currentPitches[idx] !== undefined) ? state.currentPitches[idx] : 0;

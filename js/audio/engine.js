@@ -1,11 +1,11 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=124';
-import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=124';
+import { state } from '../state.js?v=125';
+import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=125';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=124';
+} from './generators.js?v=125';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -187,8 +187,9 @@ export function playPad(padIndex, time, opts) {
         if (qStart > 0) time = qStart;
     }
 
-    const builtinScale = (sampleIndex < 16) ? 0.65 : 1.0;
-    const clampedGain = Math.max(0, Math.min(1, padGain * builtinScale));
+    const builtinScale = (sampleIndex < 16) ? 0.85 : 1.0;
+    const curvedGain = Math.pow(Math.max(0, Math.min(1, padGain)), 1.6);
+    const clampedGain = Math.max(0, Math.min(1, curvedGain * builtinScale));
     const gainNode = state.audioCtx.createGain();
     gainNode.gain.setValueAtTime(clampedGain, state.audioCtx.currentTime);
     source.connect(gainNode);

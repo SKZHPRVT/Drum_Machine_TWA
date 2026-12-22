@@ -1,8 +1,8 @@
 // ============ МАСТЕР-КАНАЛ (ARRANGEMENT / SONG TIMELINE) ============
-import { state } from '../state.js?v=124';
-import { el } from '../dom.js?v=124';
-import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=124';
-import { exportMasterToMp3 } from '../audio/exporter.js?v=124';
+import { state } from '../state.js?v=125';
+import { el } from '../dom.js?v=125';
+import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=125';
+import { exportMasterToMp3 } from '../audio/exporter.js?v=125';
 
 const MASTER_STORAGE_KEY = 'drummachine_master_v1';
 
@@ -109,14 +109,25 @@ export function scheduleMasterBar(iterIndex, barStartTime, barDuration) {
                 const playAt = barStartTime + (evPos - windowStart);
                 if (playAt < state.audioCtx.currentTime - 0.01) return;
 
+                const isCurrentBank = ((e.bankIndex !== undefined ? e.bankIndex : 0) === state.currentPreset);
+                const liveGain = (isCurrentBank && state.currentGains && state.currentGains[e.padIndex] !== undefined)
+                    ? (state.currentGains[e.padIndex] / 100)
+                    : (e.gain !== undefined ? e.gain : undefined);
+                const liveRev = isCurrentBank
+                    ? !!(state.reversePads && state.reversePads[e.padIndex])
+                    : (e.reverse !== undefined ? e.reverse : undefined);
+                const liveFx = isCurrentBank
+                    ? (state.fxPads && state.fxPads[e.padIndex] ? state.fxPads[e.padIndex] : null)
+                    : e.fx;
+
                 playPad(e.padIndex, playAt, {
-                    sampleIndex: e.sampleIndex,
+                    sampleIndex: isCurrentBank ? state.currentLayout[e.padIndex] : e.sampleIndex,
                     padPitch: e.padPitch || 0,
-                    globalPitch: e.globalPitchShift || 0,
-                    gain: e.gain !== undefined ? e.gain : undefined,
-                    reverse: e.reverse !== undefined ? e.reverse : undefined,
+                    globalPitch: state.globalPitchShift || 0,
+                    gain: liveGain,
+                    reverse: liveRev,
                     holdDuration: e.holdDuration,
-                    fx: e.fx,
+                    fx: liveFx,
                     isPlayback: true
                 });
 

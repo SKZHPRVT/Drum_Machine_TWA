@@ -1,12 +1,12 @@
-import { renderMasterChannel, scheduleMasterBar, hasActiveMasterArrangement, getMasterTotalBars, saveMasterToStorage } from './master.js?v=124';
-import { getPadLabel } from './pads.js?v=124';
+import { renderMasterChannel, scheduleMasterBar, hasActiveMasterArrangement, getMasterTotalBars, saveMasterToStorage } from './master.js?v=125';
+import { getPadLabel } from './pads.js?v=125';
 // ============ ТРАНСПОРТ ============
-import { state } from '../state.js?v=124';
-import { el } from '../dom.js?v=124';
-import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=124';
-import { initAudio, playPad, stopAllSources, playMetronomeClick, resumeAudio } from '../audio/engine.js?v=124';
-import { registerStopPlayback } from './presets.js?v=124';
-import { saveCurrentPreset } from './persist.js?v=124';
+import { state } from '../state.js?v=125';
+import { el } from '../dom.js?v=125';
+import { BPM_MIN, BPM_MAX, BPM_HOLD_INTERVAL } from '../config.js?v=125';
+import { initAudio, playPad, stopAllSources, playMetronomeClick, resumeAudio } from '../audio/engine.js?v=125';
+import { registerStopPlayback } from './presets.js?v=125';
+import { saveCurrentPreset } from './persist.js?v=125';
 
 export function setStatus(mode, label) {
     if (state.statusTimeout) {
@@ -545,14 +545,25 @@ function scheduleLoopTick(iterIndex, baseStepSec) {
                 const playAt = barStartTime + (evPos - windowStart);
                 if (playAt < state.audioCtx.currentTime - 0.01) return;
 
+                const isCurrentBank = ((e.bankIndex !== undefined ? e.bankIndex : 0) === state.currentPreset);
+                const liveGain = (isCurrentBank && state.currentGains && state.currentGains[e.padIndex] !== undefined)
+                    ? (state.currentGains[e.padIndex] / 100)
+                    : (e.gain !== undefined ? e.gain : undefined);
+                const liveRev = isCurrentBank
+                    ? !!(state.reversePads && state.reversePads[e.padIndex])
+                    : (e.reverse !== undefined ? e.reverse : undefined);
+                const liveFx = isCurrentBank
+                    ? (state.fxPads && state.fxPads[e.padIndex] ? state.fxPads[e.padIndex] : null)
+                    : e.fx;
+
                 playPad(e.padIndex, playAt, {
-                    sampleIndex: e.sampleIndex,
+                    sampleIndex: isCurrentBank ? state.currentLayout[e.padIndex] : e.sampleIndex,
                     padPitch: e.padPitch || 0,
-                    globalPitch: e.globalPitchShift || 0,
-                    gain: e.gain !== undefined ? e.gain : undefined,
-                    reverse: e.reverse !== undefined ? e.reverse : undefined,
+                    globalPitch: state.globalPitchShift || 0,
+                    gain: liveGain,
+                    reverse: liveRev,
                     holdDuration: e.holdDuration,
-                    fx: e.fx,
+                    fx: liveFx,
                     isPlayback: true
                 });
 
