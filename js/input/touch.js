@@ -1,11 +1,11 @@
 // ============ ОБРАБОТКА КАСАНИЙ / DRAG&DROP ============
-import { state } from '../state.js?v=140';
-import { el } from '../dom.js?v=140';
-import { LONG_PRESS_MS } from '../config.js?v=140';
-import { playPad, releasePad, resumeAudio } from '../audio/engine.js?v=140';
-import { handlePadModeTap } from '../ui/modes.js?v=140';
-import { registerSyncedRetrig, unregisterSyncedRetrig, hasSyncedHoldRetrig } from '../audio/clock.js?v=140';
-import { updatePadsDisplay, swapPads } from '../ui/pads.js?v=140';
+import { state } from '../state.js?v=141';
+import { el } from '../dom.js?v=141';
+import { LONG_PRESS_MS } from '../config.js?v=141';
+import { playPad, releasePad, resumeAudio } from '../audio/engine.js?v=141';
+import { handlePadModeTap } from '../ui/modes.js?v=141';
+import { registerSyncedRetrig, unregisterSyncedRetrig, hasSyncedHoldRetrig } from '../audio/clock.js?v=141';
+import { updatePadsDisplay, swapPads } from '../ui/pads.js?v=141';
 
 function getPadAtPoint(x, y) {
     const elt = document.elementFromPoint(x, y);

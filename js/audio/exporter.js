@@ -1,6 +1,6 @@
 // ============ ЭКСПОРТ МАСТЕР-КАНАЛА В MP3 ============
-import { state } from '../state.js?v=140';
-import { getMasterTotalBars } from '../ui/master.js?v=140';
+import { state } from '../state.js?v=141';
+import { getMasterTotalBars } from '../ui/master.js?v=141';
 
 let lameLoadPromise = null;
 
@@ -102,15 +102,18 @@ export async function exportMasterToMp3(onProgress) {
     const offCtx = new OfflineCtx(2, totalLength, sampleRate);
     const masterGain = offCtx.createGain();
     masterGain.gain.setValueAtTime(state.volume !== undefined ? state.volume : 0.85, 0);
-    if (offCtx.createDynamicsCompressor) {
-        const limiter = offCtx.createDynamicsCompressor();
-        limiter.threshold.setValueAtTime(-6, 0);
-        limiter.knee.setValueAtTime(12, 0);
-        limiter.ratio.setValueAtTime(6, 0);
-        limiter.attack.setValueAtTime(0.003, 0);
-        limiter.release.setValueAtTime(0.12, 0);
-        masterGain.connect(limiter);
-        limiter.connect(offCtx.destination);
+    if (offCtx.createWaveShaper) {
+        const shaper = offCtx.createWaveShaper();
+        const n = 4096;
+        const curve = new Float32Array(n);
+        for (let i = 0; i < n; i++) {
+            const x = (i * 2) / n - 1;
+            curve[i] = Math.tanh(x * 1.15) / Math.tanh(1.15);
+        }
+        shaper.curve = curve;
+        shaper.oversample = '2x';
+        masterGain.connect(shaper);
+        shaper.connect(offCtx.destination);
     } else {
         masterGain.connect(offCtx.destination);
     }

@@ -1,11 +1,11 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=140';
-import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=140';
+import { state } from '../state.js?v=141';
+import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=141';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=140';
+} from './generators.js?v=141';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -16,16 +16,19 @@ export function initAudio() {
     state.masterGain = state.audioCtx.createGain();
     state.masterGain.gain.value = state.volume;
 
-    if (state.audioCtx.createDynamicsCompressor) {
-        const limiter = state.audioCtx.createDynamicsCompressor();
-        limiter.threshold.setValueAtTime(-6, state.audioCtx.currentTime);
-        limiter.knee.setValueAtTime(12, state.audioCtx.currentTime);
-        limiter.ratio.setValueAtTime(6, state.audioCtx.currentTime);
-        limiter.attack.setValueAtTime(0.003, state.audioCtx.currentTime);
-        limiter.release.setValueAtTime(0.12, state.audioCtx.currentTime);
-        state.masterLimiter = limiter;
-        state.masterGain.connect(limiter);
-        limiter.connect(state.audioCtx.destination);
+    if (state.audioCtx.createWaveShaper) {
+        const shaper = state.audioCtx.createWaveShaper();
+        const n = 4096;
+        const curve = new Float32Array(n);
+        for (let i = 0; i < n; i++) {
+            const x = (i * 2) / n - 1;
+            curve[i] = Math.tanh(x * 1.15) / Math.tanh(1.15);
+        }
+        shaper.curve = curve;
+        shaper.oversample = '2x';
+        state.masterLimiter = shaper;
+        state.masterGain.connect(shaper);
+        shaper.connect(state.audioCtx.destination);
     } else {
         state.masterGain.connect(state.audioCtx.destination);
     }
