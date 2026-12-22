@@ -1,12 +1,12 @@
 // ============ РЕЖИМЫ ПЭДОВ: HOLD / BRIDGE (CHOKE) / FX ============
-import { state } from '../state.js?v=129';
-import { el } from '../dom.js?v=129';
-import { saveCurrentPreset } from './persist.js?v=129';
-import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=129';
-import { setStatus } from './transport.js?v=129';
-import { playPad, stopHoldPad, resumeAudio } from '../audio/engine.js?v=129';
-import { hasSyncedHoldRetrig } from '../audio/clock.js?v=129';
-import { renderSequencerPanel } from './sequencer.js?v=129';
+import { state } from '../state.js?v=130';
+import { el } from '../dom.js?v=130';
+import { saveCurrentPreset } from './persist.js?v=130';
+import { setPadPitch, setPadGain, togglePadReverse, setRetrig, getPadLabel } from './pads.js?v=130';
+import { setStatus } from './transport.js?v=130';
+import { playPad, stopHoldPad, resumeAudio } from '../audio/engine.js?v=130';
+import { hasSyncedHoldRetrig } from '../audio/clock.js?v=130';
+import { renderSequencerPanel } from './sequencer.js?v=130';
 
 export function defaultPadFx() {
     return {
@@ -867,8 +867,9 @@ function renderLiveKeysPanel() {
         state.fxSelectedPad = (state.lastTouchedPad != null) ? state.lastTouchedPad : 0;
     }
     if (typeof state.keysOctaveShift !== 'number') {
-        state.keysOctaveShift = 0; // -2 .. +2 октавы
+        state.keysOctaveShift = 0; // -3 .. +3 октавы (7 полных октав)
     }
+    state.keysOctaveShift = Math.max(-3, Math.min(3, state.keysOctaveShift));
 
     const idx = state.fxSelectedPad;
     const si = state.currentLayout ? state.currentLayout[idx] : idx;
@@ -876,13 +877,15 @@ function renderLiveKeysPanel() {
     const oct = state.keysOctaveShift;
     const octLabel = (oct > 0 ? '+' + oct : String(oct)) + ' OCT';
 
-    // Строим 5 полных октав: C2..B6 (-24 .. +35 полутонов относительно C4 = 0)
+    // 7 полных октав: C1..B7 (-36 .. +47 полутонов относительно C4 = 0)
     const octaves = [
+        { shift: -3, num: 1 },
         { shift: -2, num: 2 },
         { shift: -1, num: 3 },
         { shift:  0, num: 4 },
         { shift:  1, num: 5 },
-        { shift:  2, num: 6 }
+        { shift:  2, num: 6 },
+        { shift:  3, num: 7 }
     ];
     const whitePattern = [
         { offset: 0,  name: 'C', hasSharp: true,  sharpOffset: 1,  sharpName: 'C#' },
@@ -894,7 +897,7 @@ function renderLiveKeysPanel() {
         { offset: 11, name: 'B', hasSharp: false }
     ];
 
-    const whiteKeyW = 38; // ширина одной белой клавиши в px
+    const whiteKeyW = 38;
     const blackKeyW = 24;
     let whiteHtml = '';
     let blackHtml = '';
@@ -937,15 +940,26 @@ function renderLiveKeysPanel() {
     panel.classList.add('visible');
 
     const scrollEl = panel.querySelector('#liveKeysScroll');
-    const octWidthPx = 7 * whiteKeyW; // ширина 1 октавы (7 белых клавиш)
+    const octWidthPx = 7 * whiteKeyW;
+    let programmaticScrollUntil = 0;
 
-    // Позиционируем ленту на выбранную октаву (по умолчанию 0 OCT -> C4 слева)
-    const targetScrollX = Math.max(0, (oct + 2) * octWidthPx);
-    scrollEl.scrollLeft = targetScrollX;
+    const getScrollForOct = (targetOct) => {
+        const maxScroll = Math.max(0, scrollEl.scrollWidth - scrollEl.clientWidth);
+        return Math.max(0, Math.min(maxScroll, (targetOct + 3) * octWidthPx));
+    };
 
-    // При ручном скролле пальцем синхронизируем индикатор OCT (-2..+2)
+    // Начальное центрирование на выбранную октаву (0 OCT -> C4)
+    requestAnimationFrame(() => {
+        programmaticScrollUntil = Date.now() + 120;
+        scrollEl.scrollLeft = getScrollForOct(oct);
+    });
+
+    // Обновляем индикатор OCT при ручном скролле пальцем (не перебивая клики OCT -/+)
     scrollEl.addEventListener('scroll', () => {
-        const approxOct = Math.max(-2, Math.min(2, Math.round(scrollEl.scrollLeft / octWidthPx) - 2));
+        if (Date.now() < programmaticScrollUntil) return;
+        const maxScroll = Math.max(1, scrollEl.scrollWidth - scrollEl.clientWidth);
+        const ratio = scrollEl.scrollLeft / maxScroll;
+        const approxOct = Math.max(-3, Math.min(3, Math.round(ratio * 6) - 3));
         if (approxOct !== state.keysOctaveShift) {
             state.keysOctaveShift = approxOct;
             const valEl = panel.querySelector('#keysOctVal');
@@ -954,17 +968,19 @@ function renderLiveKeysPanel() {
     }, { passive: true });
 
     const shiftOctave = (delta) => {
-        const next = Math.max(-2, Math.min(2, (state.keysOctaveShift || 0) + delta));
+        const next = Math.max(-3, Math.min(3, (state.keysOctaveShift || 0) + delta));
         state.keysOctaveShift = next;
         const valEl = panel.querySelector('#keysOctVal');
         if (valEl) valEl.textContent = (next > 0 ? '+' + next : String(next)) + ' OCT';
-        scrollEl.scrollTo({ left: (next + 2) * octWidthPx, behavior: 'smooth' });
+        programmaticScrollUntil = Date.now() + 450;
+        scrollEl.scrollTo({ left: getScrollForOct(next), behavior: 'smooth' });
     };
 
     panel.querySelector('#keysCloseBtn').addEventListener('click', () => setPadMode(null));
     panel.querySelector('#keysOctDown').addEventListener('click', () => shiftOctave(-1));
     panel.querySelector('#keysOctUp').addEventListener('click', () => shiftOctave(1));
 
+    const keyTimers = new WeakMap();
     const triggerNoteKey = (keyEl) => {
         if (!keyEl) return;
         resumeAudio();
@@ -972,14 +988,23 @@ function renderLiveKeysPanel() {
         if (isNaN(semi)) return;
         const basePitch = (state.currentPitches && state.currentPitches[idx]) || 0;
         const totalSemi = basePitch + semi;
+
+        const prevT = keyTimers.get(keyEl);
+        if (prevT) clearTimeout(prevT);
         keyEl.classList.add('pressed');
-        setTimeout(() => keyEl.classList.remove('pressed'), 130);
+        const t = setTimeout(() => {
+            keyEl.classList.remove('pressed');
+            keyTimers.delete(keyEl);
+        }, 120);
+        keyTimers.set(keyEl, t);
+
         playPad(idx, undefined, { padPitch: totalSemi, _fromKeys: true });
     };
 
-    // Мгновенный отклик при тапе по клавише + свободный нативный скролл при движении пальца
+    // Разделяем быстрый тап (нота без задержки) и свайп/скролл пальцем (без ложного срабатывания нот при перелистывании)
     const wrap = panel.querySelector('#liveKeysWrap');
     let lastTouchTs = 0;
+    const activeTouchMap = new Map();
 
     wrap.addEventListener('touchstart', (e) => {
         e.stopPropagation();
@@ -988,9 +1013,38 @@ function renderLiveKeysPanel() {
             const t = e.changedTouches[i];
             const hitEl = document.elementFromPoint(t.clientX, t.clientY);
             const keyEl = hitEl && hitEl.closest('[data-key-semi]');
-            if (keyEl) triggerNoteKey(keyEl);
+            activeTouchMap.set(t.identifier, {
+                startX: t.clientX,
+                startY: t.clientY,
+                keyEl,
+                moved: false
+            });
+            // Играем ноту сразу при касании, если палец ещё не начал скроллить
+            if (keyEl && e.touches.length <= 2) {
+                triggerNoteKey(keyEl);
+            }
         }
     }, { passive: true });
+
+    wrap.addEventListener('touchmove', (e) => {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+            const t = e.changedTouches[i];
+            const info = activeTouchMap.get(t.identifier);
+            if (!info) continue;
+            if (Math.abs(t.clientX - info.startX) > 10 || Math.abs(t.clientY - info.startY) > 10) {
+                info.moved = true;
+                if (info.keyEl) info.keyEl.classList.remove('pressed');
+            }
+        }
+    }, { passive: true });
+
+    const clearTouches = (e) => {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+            activeTouchMap.delete(e.changedTouches[i].identifier);
+        }
+    };
+    wrap.addEventListener('touchend', clearTouches, { passive: true });
+    wrap.addEventListener('touchcancel', clearTouches, { passive: true });
 
     wrap.addEventListener('mousedown', (e) => {
         if (Date.now() - lastTouchTs < 500) return;
