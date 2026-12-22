@@ -1,11 +1,11 @@
 // ============ ПРЕСЕТЫ / БАНКИ ============
-import { state } from '../state.js?v=122';
-import { el } from '../dom.js?v=122';
-import { BANK_NAMES, DEFAULT_PITCHES } from '../config.js?v=122';
-import { loadLayoutFromDB } from '../db.js?v=122';
-import { updatePadsDisplay } from './pads.js?v=122';
-import { ensurePadModeArrays, updateModeBadges } from './modes.js?v=122';
-import { saveCurrentPreset } from './persist.js?v=122';
+import { state } from '../state.js?v=123';
+import { el } from '../dom.js?v=123';
+import { BANK_NAMES, DEFAULT_PITCHES } from '../config.js?v=123';
+import { loadLayoutFromDB } from '../db.js?v=123';
+import { updatePadsDisplay } from './pads.js?v=123';
+import { ensurePadModeArrays, updateModeBadges } from './modes.js?v=123';
+import { saveCurrentPreset } from './persist.js?v=123';
 export { saveCurrentPreset };
 
 export function updatePresetButtons() {
@@ -30,9 +30,11 @@ export async function loadPreset(index) {
         if (state._seqHooks) state._seqHooks.applyBankSeqSnapshot(state.presets[index].seq || null);
         ensurePadModeArrays();
         updateModeBadges();
-        const bpmVal = (state.presets[index].bpm != null) ? state.presets[index].bpm : (state.presets[0].bpm != null ? state.presets[0].bpm : state.bpm);
-        state.bpm = bpmVal;
-        if (el.bpmValue) el.bpmValue.textContent = state.bpm;
+        if (!state.isPlaying && !state.isRecording) {
+            const bpmVal = (state.presets[index].bpm != null) ? state.presets[index].bpm : (state.presets[0].bpm != null ? state.presets[0].bpm : state.bpm);
+            state.bpm = bpmVal;
+            if (el.bpmValue) el.bpmValue.textContent = state.bpm;
+        }
         updatePadsDisplay();
         updateModeBadges();
         updatePresetButtons();
@@ -73,9 +75,11 @@ export async function loadPreset(index) {
             }
             if (state._seqHooks) state._seqHooks.applyBankSeqSnapshot(bankSeq);
             ensurePadModeArrays();
-            const bpmVal = (dbData.bpm != null) ? dbData.bpm : (state.presets[0].bpm != null ? state.presets[0].bpm : state.bpm);
-            state.bpm = bpmVal;
-            if (el.bpmValue) el.bpmValue.textContent = state.bpm;
+            if (!state.isPlaying && !state.isRecording) {
+                const bpmVal = (dbData.bpm != null) ? dbData.bpm : (state.presets[0].bpm != null ? state.presets[0].bpm : state.bpm);
+                state.bpm = bpmVal;
+                if (el.bpmValue) el.bpmValue.textContent = state.bpm;
+            }
             state.presets[index] = {
                 layout: [...state.currentLayout],
                 pitches: [...state.currentPitches],
@@ -106,9 +110,11 @@ export async function loadPreset(index) {
             }
             if (state._seqHooks) state._seqHooks.applyBankSeqSnapshot(bankSeqFallback);
             ensurePadModeArrays();
-        const bpmVal = (state.presets[index].bpm != null) ? state.presets[index].bpm : (state.presets[0].bpm != null ? state.presets[0].bpm : state.bpm);
-        state.bpm = bpmVal;
-        if (el.bpmValue) el.bpmValue.textContent = state.bpm;
+        if (!state.isPlaying && !state.isRecording) {
+            const bpmVal = (state.presets[index].bpm != null) ? state.presets[index].bpm : (state.presets[0].bpm != null ? state.presets[0].bpm : state.bpm);
+            state.bpm = bpmVal;
+            if (el.bpmValue) el.bpmValue.textContent = state.bpm;
+        }
         }
         state.selectedPadIndex = null;
         state.selectedSampleIndex = null;
@@ -122,15 +128,8 @@ export async function loadPreset(index) {
 }
 
 export function resetRecordingOnBankSwitch() {
-    state.recordedEvents = [];
-    el.playBtn.disabled = !(Array.isArray(state.clips) && state.clips.some(c => c.enabled));
+    el.playBtn.disabled = state.isPlaying ? false : !(Array.isArray(state.clips) && state.clips.some(c => c.enabled));
     el.stopBtn.disabled = false;
-    if (state.isPlaying) stopPlaybackExternal();
-    if (state.isRecording) {
-        state.isRecording = false;
-        el.recordBtn.classList.remove('recording');
-        el.recordBtn.textContent = '⏺ REC';
-    }
 }
 
 let stopPlaybackExternal = () => {};

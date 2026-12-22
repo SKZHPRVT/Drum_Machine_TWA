@@ -1,11 +1,11 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=122';
-import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=122';
+import { state } from '../state.js?v=123';
+import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=123';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=122';
+} from './generators.js?v=123';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -286,6 +286,7 @@ export function playPad(padIndex, time, opts) {
             evTime = evTime % state.loopDuration;
         }
         const recEv = {
+            bankIndex: state.currentPreset,
             padIndex: padIndex,
             sampleIndex: sampleIndex,
             padPitch: padPitch,
