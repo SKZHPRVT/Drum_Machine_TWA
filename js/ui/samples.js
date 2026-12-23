@@ -1,13 +1,13 @@
 // ============ СПИСОК СЭМПЛОВ / ЗАГРУЗКА / НАЗНАЧЕНИЕ ============
-import { state } from '../state.js?v=148';
-import { el } from '../dom.js?v=148';
-import { AUDIO_EXTENSIONS, PRESET_COUNT } from '../config.js?v=148';
-import { saveSampleToDB, deleteSampleFromDB, saveLayoutToDB, updateSampleNameInDB } from '../db.js?v=148';
-import { buildSampleList, updatePadsDisplay } from './pads.js?v=148';
-import { saveCurrentPreset } from './presets.js?v=148';
-import { setStatus } from './transport.js?v=148';
-import { openSampler } from '../audio/sampler.js?v=148';
-import { initAudio, stopAllSources } from '../audio/engine.js?v=148';
+import { state } from '../state.js?v=149';
+import { el } from '../dom.js?v=149';
+import { AUDIO_EXTENSIONS, PRESET_COUNT } from '../config.js?v=149';
+import { saveSampleToDB, deleteSampleFromDB, saveLayoutToDB, updateSampleNameInDB } from '../db.js?v=149';
+import { buildSampleList, updatePadsDisplay } from './pads.js?v=149';
+import { saveCurrentPreset } from './presets.js?v=149';
+import { setStatus } from './transport.js?v=149';
+import { openSampler } from '../audio/sampler.js?v=149';
+import { initAudio, stopAllSources } from '../audio/engine.js?v=149';
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 const MAX_SAMPLE_NAME = 32;
@@ -157,7 +157,7 @@ export function setupSamplesUI() {
             const idx = parseInt(edit.dataset.edit);
             const ci = idx - 16;
             const cs = state.customSamples[ci];
-            if (cs && cs.buffer) openSampler(cs.buffer, cs.name);
+            if (cs && cs.buffer) openSampler(cs.buffer, cs.name, ci);
             return;
         }
         const rename = e.target.closest('.sample-rename');
@@ -409,7 +409,7 @@ export function setupSamplesUI() {
                 saveCurrentPreset();
 
                 // Сразу открываем записанный сэмпл в редакторе волны, чтобы можно было обрезать начало/конец!
-                openSampler(audioBuffer, sampleName);
+                openSampler(audioBuffer, sampleName, state.customSamples.length - 1);
             }
         });
     }

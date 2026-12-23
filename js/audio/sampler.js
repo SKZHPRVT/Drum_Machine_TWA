@@ -1,9 +1,9 @@
 // ============ РЕДАКТОР СЭМПЛА (WAVEFORM) ============
-import { state } from '../state.js?v=148';
-import { el } from '../dom.js?v=148';
-import { saveSampleToDB } from '../db.js?v=148';
-import { buildSampleList, updatePadsDisplay } from '../ui/pads.js?v=148';
-import { saveCurrentPreset } from '../ui/presets.js?v=148';
+import { state } from '../state.js?v=149';
+import { el } from '../dom.js?v=149';
+import { saveSampleToDB, overwriteSampleInDB } from '../db.js?v=149';
+import { buildSampleList, updatePadsDisplay } from '../ui/pads.js?v=149';
+import { saveCurrentPreset } from '../ui/presets.js?v=149';
 
 let canvas = null;
 let ctx2d = null;
@@ -321,7 +321,55 @@ async function saveSlice() {
     }
 }
 
-export function openSampler(buffer, name) {
+
+async function overwriteCurrentSample() {
+    const buf = getBuffer();
+    if (!buf || !state.audioCtx) return;
+    const ci = state.samplerEditingCustomIndex;
+    if (ci == null || !state.customSamples[ci]) {
+        return saveSlice();
+    }
+
+    const startSample = Math.floor(state.samplerStart * buf.sampleRate);
+    const endSample = Math.floor(state.samplerEnd * buf.sampleRate);
+    const length = Math.max(1, endSample - startSample);
+
+    const newBuf = state.audioCtx.createBuffer(buf.numberOfChannels, length, buf.sampleRate);
+    for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+        const src = buf.getChannelData(ch).subarray(startSample, endSample);
+        newBuf.copyToChannel(src, ch);
+    }
+
+    const target = state.customSamples[ci];
+    const name = (el.samplerNameInput && el.samplerNameInput.value.trim())
+        ? el.samplerNameInput.value.trim().toUpperCase().substring(0, 32)
+        : target.name;
+
+    try {
+        if (target.id != null) {
+            await overwriteSampleInDB(target.id, name, newBuf);
+        } else {
+            target.id = await saveSampleToDB(name, newBuf);
+        }
+        target.name = name;
+        target.buffer = newBuf;
+        // Сбрасываем кэш реверс-буферов, чтобы реверс на пэдах тоже подхватил обновлённую волну
+        if (state.reversedBuffers && state.reversedBuffers.clear) {
+            state.reversedBuffers.clear();
+        }
+        buildSampleList();
+        updatePadsDisplay();
+        saveCurrentPreset();
+        window.dispatchEvent(new CustomEvent('samples-changed'));
+        closeSampler();
+    } catch (e) {
+        console.error('overwriteCurrentSample failed', e);
+        alert('Не удалось обновить сэмпл: ' + (e && e.message ? e.message : e));
+    }
+}
+
+export function openSampler(buffer, name, customIndex = null) {
+    state.samplerEditingCustomIndex = customIndex;
     if (!buffer) return;
     state.samplerBuffer = buffer;
     state.samplerName = name || 'SAMPLE';
@@ -331,6 +379,8 @@ export function openSampler(buffer, name) {
     state.samplerOffset = 0;
     state.samplerOpen = true;
     state.samplerPlaying = false;
+    const ovBtn = document.getElementById('samplerOverwriteBtn');
+    if (ovBtn) ovBtn.style.display = (customIndex != null && state.customSamples[customIndex]) ? '' : 'none';
     if (el.samplerNameInput) el.samplerNameInput.value = state.samplerName;
     el.samplerPanel.classList.add('visible');
     requestAnimationFrame(() => {
@@ -349,6 +399,7 @@ export function closeSampler() {
     stopPreview();
     state.samplerOpen = false;
     state.samplerBuffer = null;
+    state.samplerEditingCustomIndex = null;
     state.samplerZoom = 1;
     state.samplerOffset = 0;
     el.samplerPanel.classList.remove('visible');
@@ -439,6 +490,8 @@ function applyGainToBuffer(gainFactor, normalizeToCeiling = false) {
 export function setupSamplerUI() {
     if (el.samplerCloseBtn) el.samplerCloseBtn.addEventListener('click', closeSampler);
     if (el.samplerPlayBtn) el.samplerPlayBtn.addEventListener('click', playPreview);
+    const ovBtn = document.getElementById('samplerOverwriteBtn');
+    if (ovBtn) ovBtn.addEventListener('click', overwriteCurrentSample);
     if (el.samplerSaveBtn) el.samplerSaveBtn.addEventListener('click', saveSlice);
     if (el.samplerReverseBtn) el.samplerReverseBtn.addEventListener('click', reverseSlice);
 

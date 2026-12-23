@@ -1,7 +1,7 @@
-import { initAudio } from './audio/engine.js?v=148';
+import { initAudio } from './audio/engine.js?v=149';
 // ============ INDEXEDDB ============
-import { DB_NAME, DB_VERSION } from './config.js?v=148';
-import { state } from './state.js?v=148';
+import { DB_NAME, DB_VERSION } from './config.js?v=149';
+import { state } from './state.js?v=149';
 
 let db = null;
 
@@ -170,5 +170,27 @@ export function updateSampleNameInDB(id, name) {
         };
         tx.oncomplete = () => resolve();
         tx.onerror = () => resolve();
+    });
+}
+
+export function overwriteSampleInDB(id, name, audioBuffer) {
+    return new Promise((resolve, reject) => {
+        if (!db) return reject(new Error('DB not opened'));
+        const channels = [];
+        for (let ch = 0; ch < audioBuffer.numberOfChannels; ch++) {
+            channels.push(new Float32Array(audioBuffer.getChannelData(ch)));
+        }
+        const tx = db.transaction('samples', 'readwrite');
+        const store = tx.objectStore('samples');
+        const req = store.put({
+            id: id,
+            name: name,
+            sampleRate: audioBuffer.sampleRate,
+            length: audioBuffer.length,
+            numberOfChannels: audioBuffer.numberOfChannels,
+            channels: channels
+        });
+        req.onsuccess = () => resolve(id);
+        req.onerror = (e) => reject(e.target.error);
     });
 }
