@@ -1,6 +1,6 @@
 // ============ ЭКСПОРТ МАСТЕР-КАНАЛА В MP3 ============
-import { state } from '../state.js?v=149';
-import { getMasterTotalBars } from '../ui/master.js?v=149';
+import { state } from '../state.js?v=150';
+import { getMasterTotalBars } from '../ui/master.js?v=150';
 
 let lameLoadPromise = null;
 
@@ -126,7 +126,14 @@ export async function exportMasterToMp3(onProgress) {
                 const evPos = scaledTime % playDur;
                 if (evPos >= windowStart - 0.0001 && evPos < windowEnd - 0.0001) {
                     const playAt = blockStartSec + barInClip * barDuration + (evPos - windowStart);
-                    const blockEndSec = Math.min(songDuration, (bStart + playBars) * barDuration);
+                    let effEnd = bStart + playBars;
+                    let ext = true;
+                    while (ext) {
+                        const nt = blocks.find(nb => nb.clipId === '__TAIL__' && (nb.track || 0) === (block.track || 0) && (nb.startBar || 0) === effEnd);
+                        if (nt) effEnd += Math.max(1, nt.bars || 1);
+                        else ext = false;
+                    }
+                    const blockEndSec = Math.min(songDuration, effEnd * barDuration);
                     if (playAt >= 0 && playAt < blockEndSec) {
                         scheduledEvents.push({
                             time: playAt,

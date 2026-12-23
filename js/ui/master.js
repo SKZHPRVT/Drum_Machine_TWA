@@ -1,8 +1,8 @@
 // ============ МАСТЕР-КАНАЛ (ARRANGEMENT / SONG TIMELINE) ============
-import { state } from '../state.js?v=149';
-import { el } from '../dom.js?v=149';
-import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=149';
-import { exportMasterToMp3 } from '../audio/exporter.js?v=149';
+import { state } from '../state.js?v=150';
+import { el } from '../dom.js?v=150';
+import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=150';
+import { exportMasterToMp3 } from '../audio/exporter.js?v=150';
 
 const MASTER_STORAGE_KEY = 'drummachine_master_v1';
 
@@ -44,12 +44,16 @@ export function loadMasterFromStorage() {
     ensureMasterState();
 }
 
+function isSpecialMasterBlock(b) {
+    return b && (b.clipId === '__MUTE__' || b.clipId === '__TAIL__');
+}
+
 export function getMasterTotalBars() {
     ensureMasterState();
     if (state.masterBlocks.length === 0) return 1;
     let maxEnd = 1;
     state.masterBlocks.forEach(b => {
-        const clip = (state.clips || []).find(c => c.id === b.clipId);
+        const clip = isSpecialMasterBlock(b) ? null : (state.clips || []).find(c => c.id === b.clipId);
         const len = Math.max(1, b.bars || (clip ? (clip.bars || 1) : 1));
         const end = (b.startBar || 0) + len;
         if (end > maxEnd) maxEnd = end;
@@ -60,7 +64,7 @@ export function getMasterTotalBars() {
 export function hasMasterBlocks() {
     ensureMasterState();
     if (state.masterBlocks.length === 0) return false;
-    return state.masterBlocks.some(b => (state.clips || []).some(c => c.id === b.clipId));
+    return state.masterBlocks.some(b => isSpecialMasterBlock(b) || (state.clips || []).some(c => c.id === b.clipId));
 }
 
 export function hasActiveMasterArrangement() {
@@ -110,7 +114,22 @@ export function scheduleMasterBar(iterIndex, barStartTime, barDuration) {
             if (evPos >= windowStart && evPos < windowEnd) {
                 const playAt = barStartTime + (evPos - windowStart);
                 if (playAt < state.audioCtx.currentTime - 0.01) return;
-                const blockEndTime = barStartTime + (bEnd - songBar) * barDuration;
+                // Проверяем, есть ли сразу следом за этим блоком на той же дорожке блок доигрывания '__TAIL__'
+                let effectiveEndBar = bEnd;
+                let keepExtending = true;
+                while (keepExtending) {
+                    const nextTail = state.masterBlocks.find(nb =>
+                        nb.clipId === '__TAIL__' &&
+                        (nb.track || 0) === (block.track || 0) &&
+                        (nb.startBar || 0) === effectiveEndBar
+                    );
+                    if (nextTail) {
+                        effectiveEndBar += Math.max(1, nextTail.bars || 1);
+                    } else {
+                        keepExtending = false;
+                    }
+                }
+                const blockEndTime = barStartTime + (effectiveEndBar - songBar) * barDuration;
                 barEvents.push({ e, playAt, blockEndTime });
             }
         });
@@ -202,7 +221,7 @@ export function renderMasterChannel() {
     // Чистим осиротевшие блоки (если исходный клип был удалён из песочницы)
     const validIds = new Set(clips.map(c => c.id));
     const beforeLen = state.masterBlocks.length;
-    state.masterBlocks = state.masterBlocks.filter(b => validIds.has(b.clipId));
+    state.masterBlocks = state.masterBlocks.filter(b => isSpecialMasterBlock(b) || validIds.has(b.clipId));
     if (state.masterBlocks.length !== beforeLen) saveMasterToStorage();
 
     wrap.classList.add('visible');
@@ -238,10 +257,12 @@ export function renderMasterChannel() {
         return;
     }
 
-    // Палитра добавления клипов на мастер-канал + панель действий с выбранным блоком
+    // Палитра добавления клипов на мастер-канал + 2 вида пустых тактов (Пауза и Доигрывание хвоста)
     const addClipsHtml = clips.map(c =>
         `<button class="master-add-chip" data-madd-clip="${c.id}" type="button">+ ${c.name} (${c.bars}B)</button>`
-    ).join('');
+    ).join('') +
+    `<button class="master-add-chip" data-madd-special="__MUTE__" type="button" title="Пустой такт (тишина)">+ 🔇 ПАУЗА</button>` +
+    `<button class="master-add-chip" data-madd-special="__TAIL__" type="button" title="Пустой такт с доигрыванием хвоста предыдущего клипа">+ ↷ ХВОСТ</button>`;
 
     const actionsHtml = selectedBlock ? `
         <div class="master-block-actions">
@@ -250,6 +271,7 @@ export function renderMasterChannel() {
             <button class="fx-reset-btn" id="mMoveRightBtn" type="button">Такт ▶</button>
             <button class="fx-reset-btn" id="mTrackUpBtn" type="button">▲ Дор.</button>
             <button class="fx-reset-btn" id="mTrackDownBtn" type="button">▼ Дор.</button>
+            ${isSpecialMasterBlock(selectedBlock) ? `<button class="fx-reset-btn" id="mSpecialBarsBtn" type="button">${selectedBlock.bars || 1}B</button>` : ''}
             <button class="fx-reset-btn" id="mCopyBtn" type="button">⧉ Копия</button>
             <button class="fx-reset-btn" id="mDelBtn" type="button" style="background:#e74c3c;color:#fff;border:1.5px solid #000000;" title="Удалить блок">🗑</button>
         </div>
@@ -293,14 +315,17 @@ export function renderMasterChannel() {
         let cellsHtml = '';
 
         blocksOnTrack.forEach(b => {
-            const clip = clips.find(c => c.id === b.clipId);
-            if (!clip) return;
-            const spanBars = Math.max(1, b.bars || clip.bars || 1);
+            const isSpec = isSpecialMasterBlock(b);
+            const clip = isSpec ? null : clips.find(c => c.id === b.clipId);
+            if (!isSpec && !clip) return;
+            const spanBars = Math.max(1, b.bars || (clip ? clip.bars : 1) || 1);
             const start = Math.max(0, b.startBar || 0);
             for (let k = start; k < start + spanBars; k++) occupiedBars.add(k);
             const isSel = (state.selectedMasterBlockId === b.id);
-            cellsHtml += `<div class="master-block ${isSel ? 'selected' : ''}" data-mblock-id="${b.id}" style="grid-column: ${start + 1} / span ${spanBars};">
-                <span>${clip.name}</span>
+            const label = b.clipId === '__MUTE__' ? '🔇 ПАУЗА' : (b.clipId === '__TAIL__' ? '↷ ХВОСТ' : clip.name);
+            const extraStyle = isSpec ? 'background:rgba(128,128,128,0.28);color:var(--btn-text);border:1px dashed var(--control-border);' : '';
+            cellsHtml += `<div class="master-block ${isSel ? 'selected' : ''}" data-mblock-id="${b.id}" style="grid-column: ${start + 1} / span ${spanBars};${extraStyle}">
+                <span>${label}</span>
             </div>`;
         });
 
@@ -397,6 +422,39 @@ export function renderMasterChannel() {
                 track: targetTrack,
                 startBar,
                 bars: clipLen
+            });
+            state.selectedMasterBlockId = newId;
+            state._masterScrollToBlockId = newId;
+            saveMasterToStorage();
+            renderMasterChannel();
+        });
+    });
+
+    // Добавление пустых тактов ('__MUTE__' или '__TAIL__') в выделенную пустую ячейку или в конец выбранной дорожки
+    wrap.querySelectorAll('[data-madd-special]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const specType = btn.dataset.maddSpecial;
+            state.masterCounter = (state.masterCounter || 0) + 1;
+            let targetTrack = 0;
+            let startBar = 0;
+            if (state.selectedMasterSlot) {
+                targetTrack = Math.max(0, state.selectedMasterSlot.track || 0);
+                startBar = Math.max(0, state.selectedMasterSlot.bar || 0);
+                state.selectedMasterSlot = null;
+            } else if (selectedBlock) {
+                targetTrack = selectedBlock.track || 0;
+                startBar = findNextFreeStartBar(targetTrack, 1);
+            } else {
+                targetTrack = 0;
+                startBar = findNextFreeStartBar(0, 1);
+            }
+            const newId = state.masterCounter;
+            state.masterBlocks.push({
+                id: newId,
+                clipId: specType,
+                track: targetTrack,
+                startBar,
+                bars: 1
             });
             state.selectedMasterBlockId = newId;
             state._masterScrollToBlockId = newId;
@@ -505,8 +563,9 @@ export function renderMasterChannel() {
     // Умное перемещение и обмен (swap) блоков на одной дорожке и между дорожками без визуальных наложений
     if (selectedBlock) {
         const getBlockLen = (b) => {
+            if (isSpecialMasterBlock(b)) return Math.max(1, b.bars || 1);
             const c = clips.find(x => x.id === b.clipId);
-            return Math.max(1, c ? (c.bars || 1) : (b.bars || 1));
+            return Math.max(1, b.bars || (c ? (c.bars || 1) : 1));
         };
         const overlaps = (aStart, aLen, bStart, bLen) => {
             return aStart < (bStart + bLen) && (aStart + aLen) > bStart;
@@ -652,6 +711,14 @@ export function renderMasterChannel() {
             });
             state.selectedMasterBlockId = copyId;
             state._masterScrollToBlockId = copyId;
+            saveMasterToStorage();
+            renderMasterChannel();
+        });
+
+        const specBarsBtn = wrap.querySelector('#mSpecialBarsBtn');
+        if (specBarsBtn) specBarsBtn.addEventListener('click', () => {
+            const steps = [1, 2, 4];
+            selectedBlock.bars = steps[(steps.indexOf(selectedBlock.bars || 1) + 1) % steps.length];
             saveMasterToStorage();
             renderMasterChannel();
         });

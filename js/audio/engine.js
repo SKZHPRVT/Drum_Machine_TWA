@@ -1,11 +1,11 @@
 // ============ АУДИО-ДВИЖОК ============
-import { state } from '../state.js?v=149';
-import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=149';
+import { state } from '../state.js?v=150';
+import { registerSyncedRetrig, unregisterSyncedRetrig, clearAllSyncedRetrigs, hasSyncedHoldRetrig } from './clock.js?v=150';
 import {
     generateKick, generateSnare, generateHH, generateTom,
     generateClap, generateRim, generateShaker, generateCrash,
     generateRide, generatePerc
-} from './generators.js?v=149';
+} from './generators.js?v=150';
 
 export function initAudio() {
     if (state.audioCtx) return;
@@ -288,13 +288,12 @@ export function playPad(padIndex, time, opts) {
         cleanupFx();
     };
 
-    const isEarlyPickup = state.isPrecounting && state.precountPickupTime > 0 && when >= state.precountPickupTime;
-    if ((state.isRecording || isEarlyPickup) && !isPb) {
+    if (state.isRecording && !isPb) {
         if (state.waitingFirstHit) {
             state.recordingStartTime = when;
             state.waitingFirstHit = false;
         }
-        let evTime = isEarlyPickup ? 0 : Math.max(0, when - state.recordingStartTime);
+        let evTime = Math.max(0, when - state.recordingStartTime);
         if (state.isPlaying && state.loopDuration > 0) {
             evTime = evTime % state.loopDuration;
         }
