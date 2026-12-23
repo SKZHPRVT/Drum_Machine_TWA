@@ -1,8 +1,8 @@
 // ============ МАСТЕР-КАНАЛ (ARRANGEMENT / SONG TIMELINE) ============
-import { state } from '../state.js?v=151';
-import { el } from '../dom.js?v=151';
-import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=151';
-import { exportMasterToMp3 } from '../audio/exporter.js?v=151';
+import { state } from '../state.js?v=152';
+import { el } from '../dom.js?v=152';
+import { initAudio, playPad, resumeAudio } from '../audio/engine.js?v=152';
+import { exportMasterToMp3 } from '../audio/exporter.js?v=152';
 
 const MASTER_STORAGE_KEY = 'drummachine_master_v1';
 
@@ -257,16 +257,21 @@ export function renderMasterChannel() {
         return;
     }
 
-    // Палитра добавления клипов на мастер-канал + 2 вида пустых тактов (Пауза и Доигрывание хвоста)
+    // Отдельный верхний ряд для Паузы и Хвоста (сразу под шапкой MASTER и над списком клипов)
+    const specialToolsHtml = `
+        <div class="master-special-row">
+            <button class="master-add-chip master-spec-chip" data-madd-special="__MUTE__" type="button" title="Пустой такт (тишина)">+ 🔇 ПАУЗА</button>
+            <button class="master-add-chip master-spec-chip" data-madd-special="__TAIL__" type="button" title="Пустой такт с доигрыванием хвоста предыдущего клипа">+ ↷ ХВОСТ</button>
+        </div>
+    `;
+
+    // Палитра добавления клипов на мастер-канал
     const addClipsHtml = clips.map(c =>
         `<button class="master-add-chip" data-madd-clip="${c.id}" type="button">+ ${c.name} (${c.bars}B)</button>`
-    ).join('') +
-    `<button class="master-add-chip" data-madd-special="__MUTE__" type="button" title="Пустой такт (тишина)">+ 🔇 ПАУЗА</button>` +
-    `<button class="master-add-chip" data-madd-special="__TAIL__" type="button" title="Пустой такт с доигрыванием хвоста предыдущего клипа">+ ↷ ХВОСТ</button>`;
+    ).join('');
 
     const actionsHtml = selectedBlock ? `
-        <div class="master-block-actions">
-            <span class="master-sel-lbl">Блок:</span>
+        <div class="master-block-actions master-fixed-bar">
             <button class="fx-reset-btn" id="mMoveLeftBtn" type="button">◀ Такт</button>
             <button class="fx-reset-btn" id="mMoveRightBtn" type="button">Такт ▶</button>
             <button class="fx-reset-btn" id="mTrackUpBtn" type="button">▲ Дор.</button>
@@ -275,7 +280,7 @@ export function renderMasterChannel() {
             <button class="fx-reset-btn" id="mCopyBtn" type="button">⧉ Копия</button>
             <button class="fx-reset-btn" id="mDelBtn" type="button" style="background:#e74c3c;color:#fff;border:1.5px solid #000000;" title="Удалить блок">🗑</button>
         </div>
-    ` : `<div class="master-hint">Нажми + CLIP чтобы добавить на дорожку, или тапни по блоку чтобы двигать / копировать</div>`;
+    ` : `<div class="master-hint master-fixed-bar">Нажми + CLIP или выбери блок/клетку на дорожке</div>`;
 
     const selSlot = state.selectedMasterSlot || null;
     const conflict = state.pendingMasterConflict || null;
@@ -295,7 +300,7 @@ export function renderMasterChannel() {
     } else if (selectedBlock) {
         hintOrSlotHtml = actionsHtml;
     } else if (selSlot) {
-        hintOrSlotHtml = `<div class="master-hint">Выбрано: Дор. ${selSlot.track + 1}, Такт ${selSlot.bar + 1} — нажми + CLIP сверху чтобы вставить сюда</div>`;
+        hintOrSlotHtml = `<div class="master-hint master-fixed-bar">Выбрано: Дор. ${selSlot.track + 1}, Такт ${selSlot.bar + 1} — нажми + CLIP или Паузу/Хвост</div>`;
     }
 
     // Линейка тактов
@@ -343,6 +348,7 @@ export function renderMasterChannel() {
     wrap.innerHTML = `
         ${headerHtml}
         <div class="master-body">
+            ${specialToolsHtml}
             <div class="master-add-row">${addClipsHtml}</div>
             ${hintOrSlotHtml}
             <div class="master-timeline-scroll">

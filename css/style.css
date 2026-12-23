@@ -1771,3 +1771,35 @@ html, body {
     border: 1.5px dashed var(--accent);
     background: rgba(128, 128, 128, 0.16);
 }
+
+.master-special-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+.master-spec-chip {
+    width: 100%;
+    text-align: center;
+    justify-content: center;
+}
+.master-fixed-bar {
+    height: 28px;
+    min-height: 28px;
+    max-height: 28px;
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 3px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+}
+.master-fixed-bar::-webkit-scrollbar {
+    display: none;
+}
+.master-fixed-bar .fx-reset-btn {
+    padding: 2px 5px;
+    font-size: 9.5px;
+    white-space: nowrap;
+    flex: 0 0 auto;
+}
