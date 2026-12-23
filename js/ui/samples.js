@@ -1,13 +1,13 @@
 // ============ СПИСОК СЭМПЛОВ / ЗАГРУЗКА / НАЗНАЧЕНИЕ ============
-import { state } from '../state.js?v=147';
-import { el } from '../dom.js?v=147';
-import { AUDIO_EXTENSIONS, PRESET_COUNT } from '../config.js?v=147';
-import { saveSampleToDB, deleteSampleFromDB, saveLayoutToDB, updateSampleNameInDB } from '../db.js?v=147';
-import { buildSampleList, updatePadsDisplay } from './pads.js?v=147';
-import { saveCurrentPreset } from './presets.js?v=147';
-import { setStatus } from './transport.js?v=147';
-import { openSampler } from '../audio/sampler.js?v=147';
-import { initAudio, stopAllSources } from '../audio/engine.js?v=147';
+import { state } from '../state.js?v=148';
+import { el } from '../dom.js?v=148';
+import { AUDIO_EXTENSIONS, PRESET_COUNT } from '../config.js?v=148';
+import { saveSampleToDB, deleteSampleFromDB, saveLayoutToDB, updateSampleNameInDB } from '../db.js?v=148';
+import { buildSampleList, updatePadsDisplay } from './pads.js?v=148';
+import { saveCurrentPreset } from './presets.js?v=148';
+import { setStatus } from './transport.js?v=148';
+import { openSampler } from '../audio/sampler.js?v=148';
+import { initAudio, stopAllSources } from '../audio/engine.js?v=148';
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 const MAX_SAMPLE_NAME = 32;
@@ -376,7 +376,7 @@ export function setupSamplesUI() {
                     const rms = Math.sqrt(sumSq / totalSamples);
                     // Целевой плотный уровень с запасом по громкости, но без перегруза
                     const targetRms = 0.22;
-                    const desiredGain = rms > 0.0005 ? Math.min(12.0, Math.max(1.0, targetRms / rms)) : Math.min(8.0, 0.9 / peak);
+                    const desiredGain = Math.min(35.0, Math.max(1.0, 0.92 / peak));
                     const threshold = 0.72;
                     const ceiling = 0.92;
                     const kneeRange = ceiling - threshold;

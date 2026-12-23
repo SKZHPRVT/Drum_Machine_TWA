@@ -1,9 +1,9 @@
 // ============ РЕДАКТОР СЭМПЛА (WAVEFORM) ============
-import { state } from '../state.js?v=147';
-import { el } from '../dom.js?v=147';
-import { saveSampleToDB } from '../db.js?v=147';
-import { buildSampleList, updatePadsDisplay } from '../ui/pads.js?v=147';
-import { saveCurrentPreset } from '../ui/presets.js?v=147';
+import { state } from '../state.js?v=148';
+import { el } from '../dom.js?v=148';
+import { saveSampleToDB } from '../db.js?v=148';
+import { buildSampleList, updatePadsDisplay } from '../ui/pads.js?v=148';
+import { saveCurrentPreset } from '../ui/presets.js?v=148';
 
 let canvas = null;
 let ctx2d = null;
@@ -386,11 +386,68 @@ function reverseSlice() {
     drawWaveform();
 }
 
+
+function applyGainToBuffer(gainFactor, normalizeToCeiling = false) {
+    const buf = getBuffer();
+    if (!buf || !state.audioCtx) return;
+    stopPreview();
+
+    const numCh = buf.numberOfChannels;
+    const len = buf.length;
+    const newBuf = state.audioCtx.createBuffer(numCh, len, buf.sampleRate);
+
+    // Если включён режим NORM — считаем реальный пик внутри выделенного фрагмента (start..end)
+    let mult = gainFactor;
+    if (normalizeToCeiling) {
+        const s0 = Math.max(0, Math.floor((state.samplerStart || 0) * buf.sampleRate));
+        const s1 = Math.min(len, Math.ceil((state.samplerEnd || buf.duration) * buf.sampleRate));
+        let peak = 0;
+        for (let ch = 0; ch < numCh; ch++) {
+            const data = buf.getChannelData(ch);
+            for (let i = s0; i < s1; i++) {
+                const a = Math.abs(data[i]);
+                if (a > peak) peak = a;
+            }
+        }
+        mult = peak > 0.0001 ? Math.min(40.0, 0.95 / peak) : 1.0;
+    }
+
+    const threshold = 0.78;
+    const ceiling = 0.96;
+    const knee = ceiling - threshold;
+
+    for (let ch = 0; ch < numCh; ch++) {
+        const src = buf.getChannelData(ch);
+        const dst = newBuf.getChannelData(ch);
+        for (let i = 0; i < len; i++) {
+            const x = src[i] * mult;
+            const ax = Math.abs(x);
+            if (ax <= threshold) {
+                dst[i] = x;
+            } else {
+                const over = (ax - threshold) / knee;
+                const comp = threshold + knee * Math.tanh(over);
+                dst[i] = (x < 0 ? -1 : 1) * comp;
+            }
+        }
+    }
+
+    state.samplerBuffer = newBuf;
+    drawWaveform();
+}
+
 export function setupSamplerUI() {
     if (el.samplerCloseBtn) el.samplerCloseBtn.addEventListener('click', closeSampler);
     if (el.samplerPlayBtn) el.samplerPlayBtn.addEventListener('click', playPreview);
     if (el.samplerSaveBtn) el.samplerSaveBtn.addEventListener('click', saveSlice);
     if (el.samplerReverseBtn) el.samplerReverseBtn.addEventListener('click', reverseSlice);
+
+    const gDown = document.getElementById('samplerGainDown');
+    const gNorm = document.getElementById('samplerNormalizeBtn');
+    const gUp = document.getElementById('samplerGainUp');
+    if (gDown) gDown.addEventListener('click', () => applyGainToBuffer(0.75, false));
+    if (gNorm) gNorm.addEventListener('click', () => applyGainToBuffer(1.0, true));
+    if (gUp) gUp.addEventListener('click', () => applyGainToBuffer(1.35, false));
 
     const zoomBy = (factor) => {
         const oldZoom = state.samplerZoom || 1;
