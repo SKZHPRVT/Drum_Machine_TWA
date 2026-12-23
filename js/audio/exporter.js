@@ -1,6 +1,6 @@
 // ============ ЭКСПОРТ МАСТЕР-КАНАЛА В MP3 ============
-import { state } from '../state.js?v=150';
-import { getMasterTotalBars } from '../ui/master.js?v=150';
+import { state } from '../state.js?v=151';
+import { getMasterTotalBars } from '../ui/master.js?v=151';
 
 let lameLoadPromise = null;
 
@@ -90,7 +90,7 @@ export async function exportMasterToMp3(onProgress) {
     const barDuration = (60 / bpm) * 4;
     const totalBars = Math.max(1, getMasterTotalBars());
     const songDuration = totalBars * barDuration;
-    const tailSec = 1.6; // запас на хвосты Reverb и Dub Echo
+    const tailSec = 0; // закрываем MP3 строго по окончании последнего блока (клипа, паузы или хвоста)
     const sampleRate = 44100;
     const totalLength = Math.ceil((songDuration + tailSec) * sampleRate);
 
@@ -135,17 +135,24 @@ export async function exportMasterToMp3(onProgress) {
                     }
                     const blockEndSec = Math.min(songDuration, effEnd * barDuration);
                     if (playAt >= 0 && playAt < blockEndSec) {
+                        const evBank = (e.bankIndex !== undefined ? e.bankIndex : 0);
+                        const isCurB = (evBank === state.currentPreset);
+                        const bPres = (!isCurB && state.presets && state.presets[evBank]) ? state.presets[evBank] : null;
+                        const bGains = isCurB ? state.currentGains : (bPres && bPres.gains);
+                        const bRevs = isCurB ? state.reversePads : (bPres && bPres.reverse);
+                        const bFxs = isCurB ? state.fxPads : (bPres && bPres.fx);
+                        const bLay = isCurB ? state.currentLayout : (bPres && bPres.layout);
                         scheduledEvents.push({
                             time: playAt,
                             blockEndSec: blockEndSec,
                             padIndex: e.padIndex,
-                            sampleIndex: e.sampleIndex !== undefined ? e.sampleIndex : state.currentLayout[e.padIndex],
-                            padPitch: e.padPitch !== undefined ? e.padPitch : (state.currentPitches[e.padIndex] || 0),
-                            globalPitch: e.globalPitchShift !== undefined ? e.globalPitchShift : (state.globalPitchShift || 0),
-                            gain: e.gain !== undefined ? e.gain : ((state.currentGains && state.currentGains[e.padIndex] !== undefined ? state.currentGains[e.padIndex] : 100) / 100),
-                            reverse: e.reverse !== undefined ? e.reverse : !!(state.reversePads && state.reversePads[e.padIndex]),
+                            sampleIndex: (bLay && bLay[e.padIndex] !== undefined) ? bLay[e.padIndex] : e.sampleIndex,
+                            padPitch: e.padPitch || 0,
+                            globalPitch: state.globalPitchShift || 0,
+                            gain: (bGains && bGains[e.padIndex] !== undefined) ? (bGains[e.padIndex] / 100) : (e.gain !== undefined ? e.gain : 1),
+                            reverse: bRevs ? !!bRevs[e.padIndex] : !!e.reverse,
                             holdDuration: e.holdDuration,
-                            fx: e.fx || (state.fxPads && state.fxPads[e.padIndex] ? { ...state.fxPads[e.padIndex] } : null)
+                            fx: (bFxs && bFxs[e.padIndex]) ? bFxs[e.padIndex] : e.fx
                         });
                     }
                 }
@@ -202,8 +209,9 @@ export async function exportMasterToMp3(onProgress) {
         const totalPitch = (ev.padPitch || 0) + (ev.globalPitch || 0);
         source.playbackRate.value = Math.pow(2, totalPitch / 12);
 
-        const builtinScale = (sampleIndex < 16) ? 0.65 : 1.0;
-        const clampedGain = Math.max(0, Math.min(1, (ev.gain !== undefined ? ev.gain : 1) * builtinScale));
+        const builtinScale = (sampleIndex < 16) ? 0.85 : 1.0;
+        const curvedGain = Math.pow(Math.max(0, Math.min(1, ev.gain !== undefined ? ev.gain : 1)), 1.6);
+        const clampedGain = Math.max(0, Math.min(1, curvedGain * builtinScale));
         const gainNode = offCtx.createGain();
         gainNode.gain.setValueAtTime(clampedGain, safeWhen);
         source.connect(gainNode);
