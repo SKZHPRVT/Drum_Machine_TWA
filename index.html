@@ -29,7 +29,7 @@
             });
         })();
     </script>
-    <link rel="stylesheet" href="css/style.css?v=152">
+    <link rel="stylesheet" href="css/style.css?v=153">
 </head>
 <body>
     <div id="header-bg"></div>
@@ -73,11 +73,14 @@
 
             <div class="sample-list" id="sampleList"></div>
             <div class="sample-actions">
-                <label for="fileInput" class="sample-action-btn upload-btn" style="cursor:pointer;">📁 ФАЙЛ</label>
+                <label for="fileInput" class="sample-action-btn upload-btn" id="uploadFileLabel" style="cursor:pointer;">📁 ЗАГРУЗИТЬ</label>
                 <input type="file" id="fileInput" multiple style="position:absolute;opacity:0;width:0;height:0;overflow:hidden;">
                 <button class="sample-action-btn" id="micRecordSampleBtn" type="button">🎙 ЗАПИСЬ</button>
                 <button class="sample-action-btn assign-btn" id="assignSampleBtn">✓ НАЗНАЧИТЬ</button>
                 <button class="sample-action-btn delete-btn" id="deleteSampleBtn">🗑</button>
+            </div>
+            <div class="sample-actions" style="margin-top:6px;">
+                <button class="sample-action-btn" id="saveProjectArchiveBtn" type="button">📦 СОХРАНИТЬ ПРОЕКТ</button>
             </div>
         </div>
 
@@ -170,6 +173,6 @@
         </div>
     </div>
 
-    <script type="module" src="js/main.js?v=152"></script>
+    <script type="module" src="js/main.js?v=153"></script>
 </body>
 </html>

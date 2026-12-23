@@ -1,13 +1,14 @@
 // ============ СПИСОК СЭМПЛОВ / ЗАГРУЗКА / НАЗНАЧЕНИЕ ============
-import { state } from '../state.js?v=152';
-import { el } from '../dom.js?v=152';
-import { AUDIO_EXTENSIONS, PRESET_COUNT } from '../config.js?v=152';
-import { saveSampleToDB, deleteSampleFromDB, saveLayoutToDB, updateSampleNameInDB } from '../db.js?v=152';
-import { buildSampleList, updatePadsDisplay } from './pads.js?v=152';
-import { saveCurrentPreset } from './presets.js?v=152';
-import { setStatus } from './transport.js?v=152';
-import { openSampler } from '../audio/sampler.js?v=152';
-import { initAudio, stopAllSources } from '../audio/engine.js?v=152';
+import { state } from '../state.js?v=153';
+import { el } from '../dom.js?v=153';
+import { AUDIO_EXTENSIONS, PRESET_COUNT } from '../config.js?v=153';
+import { saveSampleToDB, deleteSampleFromDB, saveLayoutToDB, updateSampleNameInDB } from '../db.js?v=153';
+import { buildSampleList, updatePadsDisplay } from './pads.js?v=153';
+import { saveCurrentPreset } from './presets.js?v=153';
+import { setStatus } from './transport.js?v=153';
+import { openSampler } from '../audio/sampler.js?v=153';
+import { exportProjectArchive, importProjectArchive } from '../audio/project.js?v=153';
+import { initAudio, stopAllSources } from '../audio/engine.js?v=153';
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 const MAX_SAMPLE_NAME = 32;
@@ -199,8 +200,27 @@ export function setupSamplesUI() {
         for (let i = 0; i < files.length; i++) {
             const file = files[i];
             const ext = file.name.split('.').pop().toLowerCase();
+            if (ext === 'dmtwa' || ext === 'json') {
+                const uploadLbl = document.getElementById('uploadFileLabel');
+                const prevTxt = uploadLbl ? uploadLbl.textContent : '📁 ЗАГРУЗИТЬ';
+                try {
+                    await importProjectArchive(file, (pct) => {
+                        if (uploadLbl) uploadLbl.textContent = '⏳ ' + pct + '%';
+                    });
+                    if (uploadLbl) uploadLbl.textContent = '✓ ПРОЕКТ';
+                    setStatus('ready', 'PROJECT LOADED');
+                    setTimeout(() => {
+                        if (uploadLbl) uploadLbl.textContent = prevTxt;
+                    }, 1200);
+                } catch (err) {
+                    console.error('importProjectArchive failed:', err);
+                    alert(err && err.message ? err.message : 'Ошибка загрузки проекта');
+                    if (uploadLbl) uploadLbl.textContent = prevTxt;
+                }
+                continue;
+            }
             const isAudio = AUDIO_EXTENSIONS.indexOf(ext) !== -1 || file.type.indexOf('audio/') === 0;
-            if (!isAudio) { alert('Пропущен (не аудио): ' + file.name); continue; }
+            if (!isAudio) { alert('Пропущен (не аудио и не проект): ' + file.name); continue; }
             if (file.size > MAX_FILE_SIZE) {
                 alert('Пропущен (слишком большой, > ' + (MAX_FILE_SIZE / 1024 / 1024) + ' МБ): ' + file.name);
                 continue;
@@ -410,6 +430,32 @@ export function setupSamplesUI() {
 
                 // Сразу открываем записанный сэмпл в редакторе волны, чтобы можно было обрезать начало/конец!
                 openSampler(audioBuffer, sampleName, state.customSamples.length - 1);
+            }
+        });
+    }
+
+
+    // ============ СОХРАНЕНИЕ ПРОЕКТА (.dmtwa) ============
+    const saveProjBtn = document.getElementById('saveProjectArchiveBtn');
+    if (saveProjBtn) {
+        saveProjBtn.addEventListener('click', async () => {
+            if (saveProjBtn.dataset.busy === '1') return;
+            saveProjBtn.dataset.busy = '1';
+            const prevTxt = saveProjBtn.textContent;
+            try {
+                await exportProjectArchive((pct) => {
+                    saveProjBtn.textContent = '⏳ ' + pct + '%';
+                });
+                saveProjBtn.textContent = '✓ ПРОЕКТ СОХРАНЁН';
+                setTimeout(() => {
+                    saveProjBtn.textContent = prevTxt;
+                    saveProjBtn.dataset.busy = '0';
+                }, 1400);
+            } catch (err) {
+                console.error('exportProjectArchive failed:', err);
+                alert(err && err.message ? err.message : 'Ошибка сохранения проекта');
+                saveProjBtn.textContent = prevTxt;
+                saveProjBtn.dataset.busy = '0';
             }
         });
     }
